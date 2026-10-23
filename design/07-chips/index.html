@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+
+<html class="dark" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KaMSA Fantasy League - الرقاقات • Chips Manager</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: Outfit, Space Grotesk, Plus Jakarta Sans, Tajawal -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ffb95f",
+            "surface-container": "#111f38",
+            "on-surface-variant": "#bbc9cc",
+            "on-secondary-fixed": "#001c38",
+            "inverse-primary": "#006876",
+            "surface-container-lowest": "#000e26",
+            "on-error": "#690005",
+            "surface-container-low": "#0d1b33",
+            "on-background": "#d7e2ff",
+            "on-surface": "#d7e2ff",
+            "surface-container-high": "#1c2a43",
+            "primary-fixed-dim": "#44d8f1",
+            "surface-dim": "#04132b",
+            "background": "#04132b",
+            "surface-bright": "#2c3953",
+            "on-tertiary": "#472a00",
+            "primary-fixed": "#a1efff",
+            "primary-container": "#00bcd4",
+            "secondary-fixed-dim": "#a2c9ff",
+            "surface": "#04132b",
+            "primary": "#44d8f1",
+            "on-primary-fixed": "#001f25",
+            "secondary": "#a2c9ff",
+            "outline": "#869396",
+            "on-error-container": "#ffdad6",
+            "secondary-container": "#3394f1",
+            "surface-container-highest": "#27354e",
+            "tertiary-fixed": "#ffddb8",
+            "tertiary-container": "#ee9800",
+            "on-primary-fixed-variant": "#004e59",
+            "outline-variant": "#3c494c",
+            "on-secondary-container": "#002b50",
+            "error": "#ffb4ab",
+            "on-secondary-fixed-variant": "#004881",
+            "tertiary-fixed-dim": "#ffb95f",
+            "surface-tint": "#44d8f1",
+            "on-tertiary-fixed": "#2a1700",
+            "on-primary-container": "#004650",
+            "surface-variant": "#27354e",
+            "error-container": "#93000a",
+            "on-primary": "#00363e",
+            "secondary-fixed": "#d3e4ff",
+            "on-tertiary-fixed-variant": "#653e00",
+            "inverse-surface": "#d7e2ff",
+            "on-tertiary-container": "#5b3700",
+            "on-secondary": "#00315b",
+            "inverse-on-surface": "#23304a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-md": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin-mobile": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Tajawal", "Plus Jakarta Sans"],
+            "label-sm": ["Space Grotesk", "Tajawal"],
+            "body-lg": ["Tajawal", "Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Outfit", "Tajawal"],
+            "label-md": ["Space Grotesk", "Tajawal"],
+            "body-md": ["Tajawal", "Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Outfit", "Tajawal"],
+            "label-lg": ["Space Grotesk", "Tajawal"],
+            "headline-xl": ["Outfit", "Tajawal"],
+            "headline-sm": ["Outfit", "Tajawal"],
+            "headline-lg": ["Outfit", "Tajawal"]
+          },
+          "fontSize": {
+            "body-sm": ["0.8125rem", { "lineHeight": "1.25rem", "fontWeight": "400" }],
+            "label-sm": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.06em", "fontWeight": "600" }],
+            "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "fontWeight": "400" }],
+            "headline-lg-mobile": ["1.5rem", { "lineHeight": "1.8rem", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.05em", "fontWeight": "500" }],
+            "body-md": ["0.9375rem", { "lineHeight": "1.45rem", "fontWeight": "400" }],
+            "headline-xl-mobile": ["2rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-lg": ["0.875rem", { "lineHeight": "1.15rem", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "headline-xl": ["3rem", { "lineHeight": "3.25rem", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-sm": ["1.25rem", { "lineHeight": "1.6rem", "fontWeight": "600" }],
+            "headline-lg": ["2.25rem", { "lineHeight": "2.6rem", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Medical & Sports High-Contrast Glows */
+    .glow-cyan {
+      box-shadow: 0 0 16px -2px rgba(0, 188, 212, 0.35);
+    }
+    .glow-amber {
+      box-shadow: 0 0 16px -2px rgba(245, 158, 11, 0.3);
+    }
+    .hud-line {
+      background: radial-gradient(circle at 50% 50%, rgba(68, 216, 241, 0.15), transparent 70%);
+    }
+    /* Hide scrollbars for clean HUD */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    body {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex justify-center selection:bg-primary-container selection:text-surface-dim antialiased font-body-md overflow-x-hidden">
+<!-- Mobile Viewport Container (Strict 390px - 430px) -->
+<div class="w-full max-w-[430px] min-h-screen bg-surface-dim relative flex flex-col pb-28 border-x border-outline-variant/15 shadow-2xl">
+<!-- Subtle Stadium Pitch HUD Backing -->
+<div class="absolute inset-0 pointer-events-none hud-line opacity-40 z-0"></div>
+<!-- 1. Top App Bar (Anchored from Shared Component Specs) -->
+<header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-outline-variant/30 px-4 py-3 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="الرجوع" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-on-surface active:scale-95 transition-transform duration-150 border border-outline-variant/20">
+<span class="material-symbols-outlined text-[20px] rtl:rotate-180">arrow_back</span>
+</button>
+<div>
+<div class="flex items-center gap-1.5">
+<h1 class="text-headline-sm font-headline-sm font-bold text-primary tracking-tight">الرقاقات</h1>
+<span class="text-label-md font-label-md text-on-surface-variant font-medium">• Chips</span>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant">لكل رقاقة استخدام واحد في الموسم • One use per season</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="قواعد الرقاقات" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container text-primary-container hover:bg-surface-container-high active:scale-95 transition-transform duration-150 relative border border-primary-container/20">
+<span class="material-symbols-outlined text-[22px]">info</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container ring-2 ring-surface"></span>
+</button>
+</div>
+</header>
+<!-- Header Info Pill Banner: Current Gameweek & Deadline -->
+<div class="px-4 pt-3 pb-1 z-10">
+<div class="bg-surface-container-low border border-outline-variant/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-container"></span>
+</span>
+<span class="text-label-md font-label-md font-bold text-on-surface">الجولة الحالية: جولة 5</span>
+<span class="text-label-sm font-label-sm text-secondary bg-surface-container-high px-1.5 py-0.5 rounded">GW 5</span>
+</div>
+<div class="flex items-center gap-1 text-tertiary">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="text-label-sm font-label-sm font-bold tracking-wider">الديدلاين: السبت 1:30 م</span>
+</div>
+</div>
+</div>
+<!-- Main Content Canvas (Vertical Scroll) -->
+<main class="flex-1 px-4 py-2 space-y-4 z-10">
+<!-- 2. Summary / Guidance Tactical Banner -->
+<section class="bg-gradient-to-l from-surface-container to-surface-container-low border border-primary-container/20 rounded-2xl p-4 relative overflow-hidden">
+<div class="absolute -right-6 -bottom-6 w-24 h-24 bg-primary-container/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-container/15 flex items-center justify-center text-primary-container shrink-0 mt-0.5 border border-primary-container/30">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+</div>
+<div class="space-y-1">
+<h2 class="text-label-lg font-label-lg font-bold text-on-surface flex items-center gap-1.5">
+<span>استراتيجية الرقاقات</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant font-normal">• Tactical Guidance</span>
+</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant leading-relaxed">
+              يمكن تفعيل رقاقة واحدة فقط في كل جولة. بمجرد انتهاء موعد الجولة (Deadline) لا يمكن التراجع أو إلغاء الرقاقة المفعلة نهائياً طوال الموسم.
+            </p>
+</div>
+</div>
+</section>
+<!-- 3. Stacked Full-Width Chip Cards -->
+<!-- Card 1: Bench Boost (Available) -->
+<article class="bg-surface-container border border-outline-variant/30 rounded-2xl p-4 transition-all duration-200 hover:border-primary-container/40 glow-cyan relative overflow-hidden">
+<div class="flex items-start justify-between mb-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary-container border border-primary-container/30 shadow-inner">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">weekend</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-label-lg font-label-lg font-bold text-on-surface">راحة البنك</h3>
+<span class="text-label-sm font-label-sm text-primary font-medium">Bench Boost</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">الاحتياط بالكامل + الأساسيين</span>
+</div>
+</div>
+<!-- Status Pill: Available -->
+<div class="inline-flex items-center gap-1.5 bg-primary-container/15 border border-primary-container/30 text-primary-container px-2.5 py-1 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+<span class="text-label-sm font-label-sm font-bold">متاحة • Available</span>
+</div>
+</div>
+<!-- Descriptions -->
+<div class="bg-surface-container-low/70 rounded-xl p-3 border border-outline-variant/20 mb-3 space-y-1">
+<p class="text-body-sm font-body-sm text-on-surface font-medium leading-snug">
+            جميع لاعبي التشكيلة والاحتياط (15 لاعباً) تُحسب نقاطهم بالكامل في هذه الجولة.
+          </p>
+<p class="text-label-sm font-label-sm text-on-surface-variant" dir="ltr">
+            Points scored by bench players are included in your total.
+          </p>
+</div>
+<!-- Footnote Warning -->
+<div class="flex items-center gap-1.5 text-error mb-3.5">
+<span class="material-symbols-outlined text-[16px] shrink-0">error</span>
+<p class="text-label-sm font-label-sm font-medium">تنبيه: تُستهلك الرقاقة حتى لو لم يلعب الاحتياط</p>
+</div>
+<!-- Action Button -->
+<button class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary-fixed-dim text-surface-dim font-label-lg font-label-lg font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all duration-150 shadow-md" onclick="document.getElementById('confirmationSheet').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[20px]">bolt</span>
+<span>تفعيل الرقاقة (استخدام)</span>
+</button>
+</article>
+<!-- Card 2: Triple Captain (Available) -->
+<article class="bg-surface-container border border-outline-variant/30 rounded-2xl p-4 transition-all duration-200 hover:border-tertiary/40 relative overflow-hidden">
+<div class="flex items-start justify-between mb-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-tertiary border border-tertiary/30 shadow-inner">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-label-lg font-label-lg font-bold text-on-surface">الكابتن ثلاثي</h3>
+<span class="text-label-sm font-label-sm text-tertiary font-medium">Triple Captain</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">نقاط مضاعفة 3X للقائد</span>
+</div>
+</div>
+<!-- Status Pill -->
+<div class="inline-flex items-center gap-1.5 bg-primary-container/15 border border-primary-container/30 text-primary-container px-2.5 py-1 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="text-label-sm font-label-sm font-bold">متاحة • Available</span>
+</div>
+</div>
+<!-- Descriptions -->
+<div class="bg-surface-container-low/70 rounded-xl p-3 border border-outline-variant/20 mb-3 space-y-1">
+<p class="text-body-sm font-body-sm text-on-surface font-medium leading-snug">
+            قائد الفريق (الكابتن) يحصل على 3x أضعاف النقاط بدلاً من 2x.
+          </p>
+<p class="text-label-sm font-label-sm text-on-surface-variant" dir="ltr">
+            Your captain points are tripled instead of doubled.
+          </p>
+</div>
+<!-- Footnote Warning -->
+<div class="flex items-center gap-1.5 text-tertiary mb-3.5">
+<span class="material-symbols-outlined text-[16px] shrink-0">info</span>
+<p class="text-label-sm font-label-sm font-medium">تنبيه: في حال غياب الكابتن، تنتقل الخاصية تلقائياً للنائب (Vice-Captain)</p>
+</div>
+<!-- Action Button -->
+<button class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary-fixed-dim text-surface-dim font-label-lg font-label-lg font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all duration-150 shadow-md">
+<span class="material-symbols-outlined text-[20px]">star</span>
+<span>تفعيل الرقاقة (استخدام)</span>
+</button>
+</article>
+<!-- Card 3: Free Hit (Available) -->
+<article class="bg-surface-container border border-outline-variant/30 rounded-2xl p-4 transition-all duration-200 hover:border-primary-container/40 relative overflow-hidden">
+<div class="flex items-start justify-between mb-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-primary-fixed-dim border border-primary-fixed-dim/30 shadow-inner">
+<span class="material-symbols-outlined text-[28px]">published_with_changes</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-label-lg font-label-lg font-bold text-on-surface">اللياقة الجنونية</h3>
+<span class="text-label-sm font-label-sm text-primary font-medium">Free Hit</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">انتقالات مفتوحة لجولة واحدة</span>
+</div>
+</div>
+<!-- Status Pill -->
+<div class="inline-flex items-center gap-1.5 bg-primary-container/15 border border-primary-container/30 text-primary-container px-2.5 py-1 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="text-label-sm font-label-sm font-bold">متاحة • Available</span>
+</div>
+</div>
+<!-- Descriptions -->
+<div class="bg-surface-container-low/70 rounded-xl p-3 border border-outline-variant/20 mb-3 space-y-1">
+<p class="text-body-sm font-body-sm text-on-surface font-medium leading-snug">
+            انتقالات مجانية غير محدودة لتشكيلتك في هذه الجولة بدون خصم نقاط.
+          </p>
+<p class="text-label-sm font-label-sm text-on-surface-variant" dir="ltr">
+            Make unlimited free transfers for this Gameweek.
+          </p>
+</div>
+<!-- Footnote Warning -->
+<div class="flex items-center gap-1.5 text-error mb-3.5">
+<span class="material-symbols-outlined text-[16px] shrink-0">history</span>
+<p class="text-label-sm font-label-sm font-medium">تنبيه: تعود تشكيلتك الأصلية السابقة في الجولة التالية تلقائياً</p>
+</div>
+<!-- Action Button -->
+<button class="w-full h-11 rounded-xl bg-primary-container hover:bg-primary-fixed-dim text-surface-dim font-label-lg font-label-lg font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition-all duration-150 shadow-md">
+<span class="material-symbols-outlined text-[20px]">autorenew</span>
+<span>تفعيل الرقاقة (استخدام)</span>
+</button>
+</article>
+<!-- Card 4: Wildcard (Already Used Example) -->
+<article class="bg-surface-container/60 border border-outline-variant/20 rounded-2xl p-4 opacity-75 relative overflow-hidden">
+<div class="flex items-start justify-between mb-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high/50 flex items-center justify-center text-outline border border-outline-variant/20">
+<span class="material-symbols-outlined text-[28px]">lock_reset</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="text-label-lg font-label-lg font-bold text-on-surface-variant">الوايلد كارد</h3>
+<span class="text-label-sm font-label-sm text-outline font-medium">Wildcard 1</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline">تغيير جذري دائم للتشكيلة</span>
+</div>
+</div>
+<!-- Status Pill: Consumed -->
+<div class="inline-flex items-center gap-1.5 bg-surface-container-high border border-outline-variant/40 text-on-surface-variant px-2.5 py-1 rounded-full">
+<span class="material-symbols-outlined text-[14px] text-primary">check</span>
+<span class="text-label-sm font-label-sm font-medium">مُستخدَمة في جولة 2</span>
+</div>
+</div>
+<!-- Descriptions -->
+<div class="bg-surface-container-lowest/40 rounded-xl p-3 border border-outline-variant/10 mb-3 space-y-1">
+<p class="text-body-sm font-body-sm text-outline font-normal leading-snug">
+            تم إجراء تعديلات جذرية وتغيير دائم لكافة عناصر التشكيلة دون أي خصم.
+          </p>
+<p class="text-label-sm font-label-sm text-outline/80" dir="ltr">
+            Permanently transferred players without taking point hits.
+          </p>
+</div>
+<!-- Disabled Action Button -->
+<button class="w-full h-11 rounded-xl bg-surface-container-high text-outline cursor-not-allowed font-label-lg font-label-lg font-medium flex items-center justify-center gap-2 border border-outline-variant/20" disabled="">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>غير متاحة (مستهلكة) • Activated</span>
+</button>
+</article>
+</main>
+<!-- 4. Interactive Confirmation Floating Modal / Bottom Sheet -->
+<div class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm p-4 transition-all" id="confirmationSheet">
+<div class="w-full max-w-[400px] bg-surface-container-high border border-outline-variant/40 rounded-2xl p-5 shadow-2xl relative animate-in slide-in-from-bottom duration-200">
+<!-- Close Handle -->
+<div class="w-10 h-1 bg-outline-variant/60 rounded-full mx-auto mb-4"></div>
+<div class="flex items-center gap-3 mb-3">
+<div class="w-11 h-11 rounded-xl bg-error-container/40 flex items-center justify-center text-error border border-error/20 shrink-0">
+<span class="material-symbols-outlined text-[24px]">warning</span>
+</div>
+<div>
+<h3 class="text-label-lg font-label-lg font-bold text-on-surface">تأكيد تفعيل الرقاقة؟</h3>
+<p class="text-label-sm font-label-sm text-on-surface-variant font-medium">Confirm Chip Activation</p>
+</div>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface leading-relaxed mb-4 bg-surface-container-lowest/60 p-3 rounded-xl border border-outline-variant/20">
+          هل أنت متأكد من رغبتك في تفعيل <span class="font-bold text-primary-container">"راحة البنك • Bench Boost"</span> للجولة 5؟ لا يمكن التراجع أو استرجاع الرقاقة بعد إغلاق الديدلاين.
+        </p>
+<div class="flex items-center gap-2.5">
+<button class="flex-1 h-11 rounded-xl bg-gradient-to-r from-error-container to-error text-white font-label-md font-label-md font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform duration-150 shadow-md" onclick="document.getElementById('confirmationSheet').classList.add('hidden')">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>تأكيد نهائي • Confirm</span>
+</button>
+<button class="flex-1 h-11 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md font-label-md font-medium flex items-center justify-center border border-outline-variant/30 active:scale-95 transition-transform duration-150" onclick="document.getElementById('confirmationSheet').classList.add('hidden')">
+<span>إلغاء • Cancel</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 5. Bottom Navigation Bar (Docked Semantic Shell, Active: تشكيلتي / My Team) -->
+<nav class="fixed bottom-0 inset-x-0 w-full z-40 bg-surface-container-low/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.5)] border-t border-outline-variant/20">
+<div class="max-w-[430px] mx-auto flex justify-around items-center px-2 py-1.5 h-16">
+<!-- Tab 1: الرئيسية (Home) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container py-1 transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="text-label-sm font-label-sm mt-0.5">الرئيسية</span>
+</a>
+<!-- Tab 2: فريقي / تشكيلتي (My Team - Contextual ACTIVE for Chips Manager) -->
+<a class="flex flex-col items-center justify-center text-primary-container font-semibold py-1 active:scale-90 transition-transform duration-150 relative" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">stadium</span>
+<span class="text-label-sm font-label-sm mt-0.5">تشكيلتي</span>
+<span class="absolute -top-1 w-6 h-1 bg-primary-container rounded-full shadow-[0_0_8px_#00bcd4]"></span>
+</a>
+<!-- Tab 3: الانتقالات (Transfers) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container py-1 transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[22px]">swap_horiz</span>
+<span class="text-label-sm font-label-sm mt-0.5">الانتقالات</span>
+</a>
+<!-- Tab 4: المباريات (Fixtures) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container py-1 transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[22px]">calendar_month</span>
+<span class="text-label-sm font-label-sm mt-0.5">المباريات</span>
+</a>
+<!-- Tab 5: الترتيب (Standings) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container py-1 transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined text-[22px]">leaderboard</span>
+<span class="text-label-sm font-label-sm mt-0.5">الترتيب</span>
+</a>
+</div>
+</nav>
+</div>
+<script>
+    // Dismiss confirmation modal by default, interactive preview ready
+    document.addEventListener('DOMContentLoaded', () => {
+      const modal = document.getElementById('confirmationSheet');
+      // Set to visible as interactive preview per prompt requirement
+      modal.classList.remove('hidden');
+    });
+  </script>
+</body></html>

@@ -1,0 +1,574 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قواعد اللعبة - Rules &amp; How to Play | KaMSA FPL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&amp;family=Tajawal:wght@400;500;700;800;900&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'canvas-bg': '#04132b',
+            'ocean-navy': '#0a1930',
+            'card-surface': '#102444',
+            'elevated-surface': '#17315a',
+            'surgical-cyan': '#00bcd4',
+            'cyan-bright': '#26c6da',
+            'cyan-glow': 'rgba(0, 188, 212, 0.25)',
+            'amber-gold': '#f59e0b',
+            'amber-subtle': '#d97706',
+            'coral-danger': '#ef4444',
+            'emerald-success': '#10b981',
+            'slate-muted': '#8da2c0',
+            'border-subtle': 'rgba(0, 188, 212, 0.18)',
+            'border-highlight': 'rgba(0, 188, 212, 0.35)',
+          },
+          fontFamily: {
+            sans: ['Tajawal', 'Outfit', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #04132b;
+      font-family: 'Tajawal', 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #17315a;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#04132b] text-slate-100 antialiased selection:bg-surgical-cyan selection:text-slate-900 min-h-screen pb-24">
+
+  <!-- Mobile Wrapper Container -->
+  <div class="w-full max-w-md mx-auto min-h-screen flex flex-col relative bg-[#04132b] shadow-2xl overflow-x-hidden border-x border-surgical-cyan/15">
+
+    <!-- Top App Bar (Sticky) -->
+    <header class="sticky top-0 z-40 w-full px-4 h-16 flex items-center justify-between border-b border-surgical-cyan/20 backdrop-blur-md bg-[#04132b]/95 shadow-md">
+  <div class="flex items-center gap-2.5">
+    <button type="button" aria-label="الرجوع" class="w-9 h-9 rounded-xl bg-card-surface hover:bg-elevated-surface text-slate-200 hover:text-surgical-cyan flex items-center justify-center border border-surgical-cyan/20 transition-all active:scale-95 shadow-sm">
+      <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+    </button>
+    <div class="w-9 h-9 rounded-xl overflow-hidden bg-[#0a1930] border border-surgical-cyan/40 flex items-center justify-center p-0.5 shadow-sm shrink-0">
+      <img alt="KaMSA Crest" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8V5N8EQoP_MUx31RKJWwBzTQqqy2JeDLvuKEoEBM_VDlCH2xMi7xArg6c4rmpv3oSPzZCi5HAsRlCzQETVzKFdU-NcmwUu_hrhrMbmXLvicapifVt-WOsDTq7ymp2cjsrkUwd336mjcQqOOICE-pv8xMIBtltyMxxS0OJDeC3japkaNm-edoTPxcSjtdfvpM000tn1S6RHUNusfFy8XUBWpNKAn7Sq69UNl1VKVob-Htegv5sjk4L7EEh5UlTK_Pkxpc">
+    </div>
+    <div class="flex flex-col">
+      <div class="flex items-center gap-1.5">
+        <span class="text-sm text-white font-bold tracking-tight">قواعد اللعبة</span>
+        <span class="text-surgical-cyan text-xs font-outfit font-bold tracking-wider">• HOW TO PLAY</span>
+      </div>
+      <span class="text-[10px] text-slate-400 font-medium tracking-wide">KaMSA FPL • دوري أطباء كسلا</span>
+    </div>
+  </div>
+  <div class="flex items-center gap-1.5 bg-[#0a1930] px-2.5 py-1 rounded-lg border border-surgical-cyan/30 shadow-sm">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    <span class="text-[10px] font-outfit font-bold text-surgical-cyan tracking-wider">GW5 LIVE</span>
+  </div>
+</header>
+
+    <!-- Main Scrollable Content (No bottom bar as requested) -->
+    <main class="flex-1 px-4 py-4 space-y-4 pb-12 custom-scrollbar">
+
+      <!-- Hero Strip / Welcome Card -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-card-surface via-card-surface to-elevated-surface p-4 border border-surgical-cyan/25 shadow-lg">
+        <div class="absolute -left-10 -bottom-10 w-40 h-40 bg-surgical-cyan/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -right-10 -top-10 w-32 h-32 bg-amber-gold/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="flex items-start gap-3.5 relative z-10">
+          <div class="w-14 h-14 shrink-0 rounded-xl bg-[#04132b] p-1.5 border border-surgical-cyan/30 shadow-md flex items-center justify-center overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpfiXLWXi8ABswZdZ3VZeuW4EvzxvHfjDDLXQOaiE-R57aoXb9rpvoAOtv5OZ1aeh7kbQr0tRtcxBeMCfMNrDS2C3M8jqYIeSBcThfvSlmFy59Vij9OGfMuTNHRahXp0rOLW128tnFY5HYCJ3ZoHZsqMhEVzNfC0TmVX403E9Bw8ckYQjrFMiD_KJJkjAlg3fBUsZlUUQpSPJZMXVdhzCHvM4cXxEU7EWMeUf2AhqKStA8wu4KCGEe6ki79h162r9yO4AD2DUv8L3u" alt="KaMSA Logo" class="w-full h-full object-contain">
+          </div>
+          <div class="flex-1">
+            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-gold/15 border border-amber-gold/30 text-[10px] font-bold text-amber-300 mb-1">
+              <span class="material-symbols-outlined text-xs">local_fire_department</span>
+              <span class="">دليل فانتزي رابطة طلاب طب جامعة كسلا</span>
+            </div>
+            <h2 class="text-sm font-extrabold text-white leading-snug">
+              مرحباً بك في فانتزي <span class="text-surgical-cyan font-outfit">KaMSA League</span>
+            </h2>
+            <p class="text-[11.5px] text-slate-300 mt-1 leading-relaxed">
+              تنافس مع زملائك في الكلية وأطباء الامتياز بذكائك التكتيكي، ابنِ تشكيلتك بذكاء، واجمع أعلى النقاط أسبوعياً لتتصدر ترتيب الدفعات والترتيب العام!
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1: Squad & Budget (التشكيلة والميزانية) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-700/50 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-surgical-cyan/15 text-surgical-cyan flex items-center justify-center border border-surgical-cyan/25">
+              <span class="material-symbols-outlined text-lg">groups</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">1. التشكيلة والميزانية</h3>
+              <p class="text-[10px] text-slate-muted font-outfit">Squad &amp; Budget Allocation</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-surgical-cyan/10 text-surgical-cyan text-[11px] font-outfit font-bold border border-surgical-cyan/20">£100.0m Max</span>
+        </div>
+
+        <!-- Rules Grid -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-white/5">
+            <div class="flex items-center gap-1.5 text-surgical-cyan mb-1">
+              <span class="material-symbols-outlined text-base">account_balance_wallet</span>
+              <span class="text-[11px] font-bold">الميزانية الإجمالية</span>
+            </div>
+            <p class="text-xs text-slate-200 font-bold font-outfit">£100.0m</p>
+            <p class="text-[10px] text-slate-muted mt-0.5">ثابتة لاختيار كامل الـ 7 لاعبين</p>
+          </div>
+
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-white/5">
+            <div class="flex items-center gap-1.5 text-surgical-cyan mb-1">
+              <span class="material-symbols-outlined text-base">format_list_numbered</span>
+              <span class="text-[11px] font-bold">قوام الفريق</span>
+            </div>
+            <p class="text-xs text-slate-200 font-bold font-outfit">7 لاعبين فقط</p>
+            <p class="text-[10px] text-slate-muted mt-0.5">1 حارس مرمى + 6 لاعبي ميدان</p>
+          </div>
+
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-white/5">
+            <div class="flex items-center gap-1.5 text-amber-gold mb-1">
+              <span class="material-symbols-outlined text-base">sports</span>
+              <span class="text-[11px] font-bold">التشكيل الأساسي</span>
+            </div>
+            <p class="text-xs text-slate-200 font-bold font-outfit">5 أساسيين + 2 بدلاء</p>
+            <p class="text-[10px] text-slate-muted mt-0.5">النقاط تُحتسب فقط للأساسيين</p>
+          </div>
+
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-white/5">
+            <div class="flex items-center gap-1.5 text-amber-gold mb-1">
+              <span class="material-symbols-outlined text-base">domain</span>
+              <span class="text-[11px] font-bold">حد الفريق الحقيقي</span>
+            </div>
+            <p class="text-xs text-slate-200 font-bold">لاعبَين كحد أقصى (Max 2)</p>
+            <p class="text-[10px] text-slate-muted mt-0.5">من الدفعة الواحدة / الفريق نفسه</p>
+          </div>
+        </div>
+
+        <!-- Auto-Sub Mechanism Info -->
+        <div class="bg-[#04132b]/80 rounded-xl p-3 border border-surgical-cyan/20">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="material-symbols-outlined text-surgical-cyan text-base">sync_alt</span>
+            <span class="text-xs font-bold text-slate-200">نظام التبديل التلقائي (Auto-Sub)</span>
+          </div>
+          <div class="space-y-1.5 text-[11px] text-slate-300">
+            <div class="flex items-start gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-surgical-cyan mt-1.5 shrink-0"></span>
+              <p class="">إذا لم يشارك لاعب أساسي لأي دقيقة في الجولة، يدخل بدله أول لاعب في الدكة (حسب ترتيب مقاعد البدلاء 1 ثم 2).</p>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-surgical-cyan mt-1.5 shrink-0"></span>
+              <p class="">حارس المرمى البديل يحل تلقائياً فقط مكان الحارس الأساسي إذا غاب.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Scoring System (نظام احتساب النقاط) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-700/50 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/25">
+              <span class="material-symbols-outlined text-lg">scoreboard</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">2. نظام احتساب النقاط</h3>
+              <p class="text-[10px] text-slate-muted font-outfit">Official Scoring Data Table</p>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-bold">معتمد رسمياً</span>
+        </div>
+
+        <!-- Scoring Table -->
+        <div class="overflow-hidden rounded-xl border border-slate-700/70 bg-[#04132b]/60">
+          <table class="w-full text-right text-xs">
+            <thead>
+              <tr class="bg-elevated-surface/90 text-slate-300 font-semibold border-b border-slate-700 text-[11px]">
+                <th class="py-2.5 px-3">الحدث / الإنجاز</th>
+                <th class="py-2.5 px-2.5 text-center font-outfit">Metric</th>
+                <th class="py-2.5 px-3 text-left font-outfit">النقاط (Pts)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 font-medium">
+              <!-- Goal -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-emerald-400 text-sm">sports_soccer</span>
+                  <span class="">تسجيل هدف (لاعب ميدان)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Goal (Outfield)</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-emerald-400">+4</td>
+              </tr>
+              <!-- GK Goal -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors bg-emerald-500/5">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-emerald-400 text-sm">sports_handball</span>
+                  <span class="text-emerald-300 font-bold">هدف حارس المرمى</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">GK Goal</td>
+                <td class="py-2 px-3 text-left font-outfit font-extrabold text-emerald-300 text-sm">+6</td>
+              </tr>
+              <!-- Assist -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-surgical-cyan text-sm">share</span>
+                  <span class="">صناعة هدف (أسيست)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Assist</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-surgical-cyan">+3</td>
+              </tr>
+              <!-- MOTM -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors bg-amber-gold/5">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-amber-gold text-sm">hotel_class</span>
+                  <span class="text-amber-200">رجل المباراة (MOTM)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">BPS Star</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-amber-400">+3</td>
+              </tr>
+              <!-- GK Saves -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-sky-400 text-sm">shield</span>
+                  <span class="">تصديات (لكل 3 تصديات)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Every 3 Saves</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-sky-400">+1</td>
+              </tr>
+              <!-- Appearance -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-slate-300 text-sm">timer</span>
+                  <span class="">المشاركة في المباراة</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Appearance</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-slate-200">+1</td>
+              </tr>
+              <!-- Own Goal -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-slate-400 text-sm">close</span>
+                  <span class="">هدف عكسي</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Own Goal</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-slate-400">0</td>
+              </tr>
+              <!-- GK Goals Conceded -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-coral-danger text-sm">remove_moderator</span>
+                  <span class="">استقبال أهداف (لكل 3 أهداف للحارس)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Conceded (3 Goals)</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-coral-danger">-1</td>
+              </tr>
+              <!-- Yellow Card -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="w-3.5 h-4 bg-amber-400 rounded-sm shadow-sm"></span>
+                  <span class="">بطاقة صفراء (إنذار)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Yellow Card</td>
+                <td class="py-2 px-3 text-left font-outfit font-bold text-amber-400">-2</td>
+              </tr>
+              <!-- Red Card -->
+              <tr class="hover:bg-elevated-surface/30 transition-colors bg-coral-danger/5">
+                <td class="py-2 px-3 flex items-center gap-2">
+                  <span class="w-3.5 h-4 bg-red-600 rounded-sm shadow-sm"></span>
+                  <span class="text-red-300 font-bold">بطاقة حمراء (طرد مباشر أو إنذارين)</span>
+                </td>
+                <td class="py-2 px-2.5 text-center text-slate-400 text-[10px] font-outfit">Red Card</td>
+                <td class="py-2 px-3 text-left font-outfit font-extrabold text-coral-danger text-sm">-5</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 3: Captain & Vice-Captain (الكابتن والنائب) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700/50 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-gold/15 text-amber-gold flex items-center justify-center border border-amber-gold/25">
+            <span class="material-symbols-outlined text-lg">star</span>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">3. الكابتن ونائب الكابتن</h3>
+            <p class="text-[10px] text-slate-muted font-outfit">Captain (C) &amp; Vice-Captain (V)</p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs text-slate-200">
+          <div class="flex items-start gap-3 bg-elevated-surface/60 p-3 rounded-xl border border-white/5">
+            <div class="w-7 h-7 rounded-full bg-amber-gold text-slate-900 font-outfit font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+              C
+            </div>
+            <div>
+              <p class="font-bold text-white">مضاعفة النقاط x2</p>
+              <p class="text-[11px] text-slate-300 mt-0.5">يتم مضاعفة نقاط قائد فريقك بالكامل (إيجاباً أو سلباً). اختيار الكابتن هو العامل الحاسم في صعود الترتيب.</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3 bg-elevated-surface/60 p-3 rounded-xl border border-white/5">
+            <div class="w-7 h-7 rounded-full bg-slate-700 text-slate-200 font-outfit font-black text-xs flex items-center justify-center shrink-0 border border-slate-500">
+              V
+            </div>
+            <div>
+              <p class="font-bold text-white">تفعيل النائب التلقائي</p>
+              <p class="text-[11px] text-slate-300 mt-0.5">إذا لم يشارك الكابتن (C) لأي دقيقة في الجولة، تنتقل شارة الكابتنة ومضاعفة النقاط تلقائياً إلى نائب الكابتن (V).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Transfers (الانتقالات) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-700/50 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-surgical-cyan/15 text-surgical-cyan flex items-center justify-center border border-surgical-cyan/25">
+              <span class="material-symbols-outlined text-lg">swap_horiz</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">4. سوق الانتقالات وقواعد الخصم</h3>
+              <p class="text-[10px] text-slate-muted font-outfit">Transfers &amp; Penalty Hits</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-coral-danger/15 text-coral-danger font-outfit font-bold text-[10px] border border-coral-danger/30">
+            -2 Pts / Extra
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+          <div class="bg-elevated-surface/70 p-3 rounded-xl border border-white/5">
+            <p class="text-[11px] text-slate-400">الانتقال المجاني الدوري</p>
+            <p class="text-base font-extrabold text-surgical-cyan font-outfit mt-0.5">1 انتقال / جولة</p>
+            <p class="text-[10px] text-slate-400 mt-1">يُمنح مجاناً مع بداية كل جولة جديدة.</p>
+          </div>
+
+          <div class="bg-elevated-surface/70 p-3 rounded-xl border border-white/5">
+            <p class="text-[11px] text-slate-400">الحد الأقصى للتراكم</p>
+            <p class="text-base font-extrabold text-emerald-400 font-outfit mt-0.5">2 انتقال كحد أقصى</p>
+            <p class="text-[10px] text-slate-400 mt-1">إذا لم تستخدم انتقالك، يُرحل لمرة واحدة فقط.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-[#04132b]/90 p-2.5 rounded-xl border border-coral-danger/25">
+          <span class="material-symbols-outlined text-coral-danger text-lg shrink-0">report_problem</span>
+          <p class="text-[11px] text-slate-200 leading-snug">
+            أي انتقال إضافي يتجاوز رصيدك المجاني المتاح يكلف <strong class="text-coral-danger font-outfit font-bold text-xs">خصم (-2 نقطة)</strong> تُحسم من إجمالي نقاطك فور تأكيد التبديل.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 5: Chips (الرقاقات ومزاياها) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700/50 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center border border-purple-500/25">
+            <span class="material-symbols-outlined text-lg">token</span>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">5. الرقاقات المساعدة (Chips)</h3>
+            <p class="text-[10px] text-slate-muted font-outfit">Special Booster Chips (مرة واحدة لكل رقاقة)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <!-- Triple Captain -->
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-amber-gold/20 flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 text-amber-400 font-bold text-[11px]">
+              <span class="material-symbols-outlined text-sm">offline_bolt</span>
+              <span class="">Triple Captain (3x)</span>
+            </div>
+            <p class="text-[10px] text-slate-300 mt-1.5 leading-snug">تضاعف نقاط قائد فريقك 3 مرات بدلاً من مرتين خلال الجولة المحددة.</p>
+          </div>
+
+          <!-- Bench Boost -->
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-surgical-cyan/20 flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 text-surgical-cyan font-bold text-[11px]">
+              <span class="material-symbols-outlined text-sm">airline_seat_recline_normal</span>
+              <span class="">Bench Boost</span>
+            </div>
+            <p class="text-[10px] text-slate-300 mt-1.5 leading-snug">تُحتسب نقاط لاعبي الدكة (البديلين الـ 2) وتُضاف تلقائياً إلى مجموع جولتك.</p>
+          </div>
+
+          <!-- Free Hit -->
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-sky-400/20 flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 text-sky-400 font-bold text-[11px]">
+              <span class="material-symbols-outlined text-sm">magic_button</span>
+              <span class="">Free Hit</span>
+            </div>
+            <p class="text-[10px] text-slate-300 mt-1.5 leading-snug">تبديلات غير محدودة ومجانية لجولة واحدة فقط، ثم يعود فريقك القديم كما كان.</p>
+          </div>
+
+          <!-- Wildcard -->
+          <div class="bg-elevated-surface/80 p-2.5 rounded-xl border border-emerald-400/20 flex flex-col justify-between">
+            <div class="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
+              <span class="material-symbols-outlined text-sm">published_with_changes</span>
+              <span class="">Wildcard</span>
+            </div>
+            <p class="text-[10px] text-slate-300 mt-1.5 leading-snug">إعادة بناء وتغيير تشكيلتك كاملة بدون أي خصم نقاط، والتعديلات تستمر بشكل دائم.</p>
+          </div>
+        </div>
+
+        <div class="mt-2 text-[10.5px] text-slate-400 text-center font-medium bg-[#04132b]/50 py-1.5 px-2 rounded-lg border border-white/5">
+          * تنبيه: لا يمكن تفعيل أكثر من رقاقة واحدة في نفس الجولة.
+        </div>
+      </section>
+
+      <!-- Section 6: Postponements (التأجيلات والأسابيع المزدوجة) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700/50 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/25">
+            <span class="material-symbols-outlined text-lg">calendar_clock</span>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">6. سياسة تأجيل المباريات</h3>
+            <p class="text-[10px] text-slate-muted font-outfit">Postponements &amp; DGW Rule</p>
+          </div>
+        </div>
+
+        <!-- Amber Info Alert Card -->
+        <div class="bg-gradient-to-r from-amber-500/15 via-amber-600/10 to-amber-500/5 border border-amber-500/35 rounded-xl p-3.5 mb-2.5 shadow-sm">
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-amber-400 text-xl shrink-0 mt-0.5">info</span>
+            <div>
+              <h4 class="text-xs font-extrabold text-amber-300">القاعدة الذهبية للمؤجلات الطبية</h4>
+              <p class="text-[11.5px] text-slate-200 mt-1 leading-relaxed">
+                <span class="text-amber-200 font-bold">«المباراة المؤجلة تُنسب وتُحتسب نقاطها للجولة التي تُلعب فيها فعلياً».</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 text-[11px] text-slate-300">
+          <div class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-amber-400 text-sm mt-0.5 shrink-0">emergency</span>
+            <p class=""><strong class="text-white">أسباب التأجيل المقبولة:</strong> نبطشيات الطوارئ والعناية المكثفة بمستشفى كسلا المرجعي أو امتحانات المعادلة السريرية الرسمية للدفعات.</p>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-amber-400 text-sm mt-0.5 shrink-0">event_repeat</span>
+            <p class=""><strong class="text-white">الجولة المزدوجة (DGW):</strong> عندما تُلعب المباراة المؤجلة في جولة لاحقة، يحصل لاعبو الفريقين على فرصة احتساب نقاط مباراتين في تلك الجولة!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7: Tiebreakers (معايير كسر التعادل) -->
+      <section class="rounded-2xl bg-card-surface p-4 border border-border-subtle shadow-md">
+        <div class="flex items-center gap-2 pb-3 border-b border-slate-700/50 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-surgical-cyan/15 text-surgical-cyan flex items-center justify-center border border-surgical-cyan/25">
+            <span class="material-symbols-outlined text-lg">equalizer</span>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white">7. معايير كسر التعادل في الترتيب</h3>
+            <p class="text-[10px] text-slate-muted font-outfit">Rank Tiebreakers</p>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-300 mb-2.5">
+          في حال تساوي مدربين أو أكثر في إجمالي النقاط التراكمية، يُحدد المركز الأعلى حسب الترتيب الصارم التالي:
+        </p>
+
+        <div class="space-y-1.5 text-xs">
+          <div class="flex items-center gap-2.5 bg-elevated-surface/70 px-3 py-2 rounded-xl border border-white/5">
+            <span class="w-5 h-5 rounded-full bg-surgical-cyan text-slate-900 font-outfit font-black text-[11px] flex items-center justify-center shrink-0">1</span>
+            <span class="text-slate-200 font-semibold">أقل عدد من الانتقالات الإضافية المخصومة (Fewer Transfer Hits)</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-elevated-surface/70 px-3 py-2 rounded-xl border border-white/5">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 font-outfit font-black text-[11px] flex items-center justify-center shrink-0">2</span>
+            <span class="text-slate-200 font-semibold">إجمالي الأهداف المسجلة بواسطة لاعبي التشكيل الأساسي</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-elevated-surface/70 px-3 py-2 rounded-xl border border-white/5">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 font-outfit font-black text-[11px] flex items-center justify-center shrink-0">3</span>
+            <span class="text-slate-200 font-semibold">أعلى مجموع نقاط تم تحصيله في الجولة الأخيرة المنتهية</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 bg-elevated-surface/70 px-3 py-2 rounded-xl border border-white/5">
+            <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 font-outfit font-black text-[11px] flex items-center justify-center shrink-0">4</span>
+            <span class="text-slate-200 font-semibold">القرعة المباشرة بحضور مندوبي الدفعات في اللجنة الرياضية</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer: Contact & Support (استفسارات وتواصل) -->
+      <footer class="pt-2">
+        <div class="rounded-2xl bg-gradient-to-r from-card-surface to-elevated-surface p-4 border border-surgical-cyan/30 shadow-lg text-center relative overflow-hidden">
+          <div class="flex flex-col items-center justify-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+              <span class="material-symbols-outlined text-2xl">chat</span>
+            </div>
+            
+            <h4 class="text-sm font-bold text-white">هل لديك استفسار أو اعتراض تحكيمي؟</h4>
+            <p class="text-[11.5px] text-slate-300 max-w-xs leading-relaxed">
+              تواصل مباشرة مع <strong class="text-surgical-cyan">لجنة النشاط الرياضي والدوري (KaMSA Sports Board)</strong> عبر واتساب.
+            </p>
+
+            <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition-all active:scale-95 shadow-md shadow-emerald-500/20">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"></path>
+              </svg>
+              <span class="">مراسلة لجنة الدوري عبر واتساب</span>
+            </a>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800 text-[10.5px] text-slate-400">
+            رابطة طلاب طب جامعة كسلا • KaMSA FPL 2024/2025
+          </div>
+        </div>
+      </footer>
+
+    </main>
+
+  <nav class="fixed bottom-0 inset-x-0 w-full z-50 flex justify-around items-center px-2 py-1.5 h-16 max-w-md mx-auto bg-[#04132b]/95 backdrop-blur-md border-t border-surgical-cyan/20 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]">
+  <!-- 1. الرئيسية (Home) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-surgical-cyan transition-colors duration-150 py-1 active:scale-90 flex-1" href="#">
+    <span class="material-symbols-outlined text-xl">home</span>
+    <span class="text-[11px] font-semibold mt-0.5">الرئيسية</span>
+  </a>
+  <!-- 2. المباريات (Fixtures) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-surgical-cyan transition-colors duration-150 py-1 active:scale-90 flex-1" href="#">
+    <span class="material-symbols-outlined text-xl">calendar_month</span>
+    <span class="text-[11px] font-semibold mt-0.5">المباريات</span>
+  </a>
+  <!-- 3. تشكيلتي (Pitch / Team) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-surgical-cyan transition-colors duration-150 py-1 active:scale-90 flex-1" href="#">
+    <span class="material-symbols-outlined text-xl">stadium</span>
+    <span class="text-[11px] font-semibold mt-0.5">تشكيلتي</span>
+  </a>
+  <!-- 4. الانتقالات (Transfers) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-surgical-cyan transition-colors duration-150 py-1 active:scale-90 flex-1" href="#">
+    <span class="material-symbols-outlined text-xl">swap_horiz</span>
+    <span class="text-[11px] font-semibold mt-0.5">الانتقالات</span>
+  </a>
+  <!-- 5. حسابي (My Profile) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-surgical-cyan transition-colors duration-150 py-1 active:scale-90 flex-1" href="#">
+    <span class="material-symbols-outlined text-xl">account_circle</span>
+    <span class="text-[11px] font-semibold mt-0.5">حسابي</span>
+  </a>
+</nav></div>
+
+
+
+
+
+</body></html>

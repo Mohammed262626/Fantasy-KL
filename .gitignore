@@ -1,0 +1,28 @@
+# --- Secrets ---------------------------------------------------------------
+# .env holds the Supabase URL + publishable key and is also bundled as a
+# Flutter asset. Keep the real file out of version control.
+.env
+.env.*
+!.env.example
+
+# --- Build & tooling output ------------------------------------------------
+build/
+.dart_tool/
+.flutter-plugins-dependencies
+node_modules/
+coverage/
+
+# --- Logs ------------------------------------------------------------------
+*.log
+
+# --- IDE / editors ---------------------------------------------------------
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# --- OS --------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+
+<html class="dark" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KaMSA Fantasy League - حسابي (My Profile)</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#23304a",
+            "tertiary-fixed": "#ffddb8",
+            "on-secondary-fixed-variant": "#004881",
+            "surface-container-low": "#0d1b33",
+            "on-surface": "#d7e2ff",
+            "on-tertiary-fixed-variant": "#653e00",
+            "background": "#04132b",
+            "outline-variant": "#3c494c",
+            "tertiary-fixed-dim": "#ffb95f",
+            "on-secondary-container": "#002b50",
+            "surface-container-highest": "#27354e",
+            "surface-container-lowest": "#000e26",
+            "error-container": "#93000a",
+            "secondary-fixed-dim": "#a2c9ff",
+            "surface-variant": "#27354e",
+            "on-primary-fixed": "#001f25",
+            "on-tertiary-fixed": "#2a1700",
+            "inverse-surface": "#d7e2ff",
+            "secondary-fixed": "#d3e4ff",
+            "tertiary-container": "#ee9800",
+            "surface": "#04132b",
+            "primary": "#44d8f1",
+            "on-error-container": "#ffdad6",
+            "outline": "#869396",
+            "on-primary": "#00363e",
+            "surface-container": "#111f38",
+            "secondary-container": "#3394f1",
+            "primary-fixed": "#a1efff",
+            "inverse-primary": "#006876",
+            "primary-fixed-dim": "#44d8f1",
+            "on-primary-fixed-variant": "#004e59",
+            "surface-container-high": "#1c2a43",
+            "surface-dim": "#04132b",
+            "on-secondary-fixed": "#001c38",
+            "on-secondary": "#00315b",
+            "on-error": "#690005",
+            "on-surface-variant": "#bbc9cc",
+            "error": "#ffb4ab",
+            "tertiary": "#ffb95f",
+            "surface-tint": "#44d8f1",
+            "surface-bright": "#2c3953",
+            "on-tertiary": "#472a00",
+            "secondary": "#a2c9ff",
+            "on-primary-container": "#004650",
+            "on-background": "#d7e2ff",
+            "primary-container": "#00bcd4",
+            "on-tertiary-container": "#5b3700"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "3xl": "1.5rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter-mobile": "0.75rem",
+            "space-md": "0.75rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "margin-mobile": "1rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Space Grotesk"],
+            "body-md": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Outfit"],
+            "headline-xl": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "label-sm": ["Space Grotesk"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Space Grotesk"],
+            "headline-lg-mobile": ["Outfit"],
+            "body-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["0.875rem", { "lineHeight": "1.15rem", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-md": ["0.9375rem", { "lineHeight": "1.45rem", "fontWeight": "400" }],
+            "headline-xl-mobile": ["2rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-xl": ["3rem", { "lineHeight": "3.25rem", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-sm": ["1.25rem", { "lineHeight": "1.6rem", "fontWeight": "600" }],
+            "headline-lg": ["2.25rem", { "lineHeight": "2.6rem", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.06em", "fontWeight": "600" }],
+            "body-sm": ["0.8125rem", { "lineHeight": "1.25rem", "fontWeight": "400" }],
+            "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.05em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["1.5rem", { "lineHeight": "1.8rem", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .hud-cyan-glow {
+      box-shadow: 0 0 20px -2px rgba(0, 188, 212, 0.35);
+    }
+    .hud-amber-glow {
+      box-shadow: 0 0 16px -2px rgba(245, 158, 11, 0.35);
+    }
+    .tactical-border {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tactical-cyan-border {
+      border: 1px solid rgba(0, 188, 212, 0.25);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased font-body-md min-h-screen selection:bg-primary-container selection:text-surface-container-lowest pb-28">
+<!-- Mobile Viewport Shell (390px - 430px) -->
+<div class="w-full max-w-md mx-auto min-h-screen flex flex-col relative bg-background shadow-2xl overflow-x-hidden">
+<!-- Top Navigation Header (TopAppBar Anchor execution) -->
+<header class="bg-surface sticky top-0 z-40 w-full px-4 h-16 flex items-center justify-between border-b border-outline-variant/30 backdrop-blur-md bg-opacity-95"><div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl overflow-hidden bg-surface-container-high border border-primary-container/40 flex items-center justify-center p-0.5 shadow-sm shrink-0">
+<img alt="KaMSA Crest" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC8V5N8EQoP_MUx31RKJWwBzTQqqy2JeDLvuKEoEBM_VDlCH2xMi7xArg6c4rmpv3oSPzZCi5HAsRlCzQETVzKFdU-NcmwUu_hrhrMbmXLvicapifVt-WOsDTq7ymp2cjsrkUwd336mjcQqOOICE-pv8xMIBtltyMxxS0OJDeC3japkaNm-edoTPxcSjtdfvpM000tn1S6RHUNusfFy8XUBWpNKAn7Sq69UNl1VKVob-Htegv5sjk4L7EEh5UlTK_Pkxpc"/>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-base text-on-surface font-bold tracking-tight">حسابي</span>
+<span class="text-outline text-xs">•</span>
+<span class="font-label-md text-xs text-primary-container font-bold tracking-wider">MY PROFILE</span>
+</div>
+<span class="text-[10px] text-on-surface-variant font-label-sm tracking-wide">KaMSA FPL • DRAFT &amp; SURGERY</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Settings" class="w-9 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary transition-all flex items-center justify-center active:scale-95 border border-white/5">
+<span class="material-symbols-outlined text-xl" data-icon="tune">tune</span>
+</button>
+</div></header>
+<!-- Main Content Stream -->
+<main class="flex-1 px-4 py-4 space-y-4">
+<!-- 1. Manager Profile Hero Card -->
+<section class="bg-surface-container-low rounded-2xl tactical-cyan-border p-4 relative overflow-hidden hud-cyan-glow">
+<!-- Tactical Ambient Graphic Background -->
+<div class="absolute -right-8 -top-8 w-36 h-36 bg-primary-container/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="absolute -left-6 -bottom-6 w-32 h-32 bg-secondary-container/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="flex items-start gap-4 relative z-10">
+<!-- Avatar with Doctor Stethoscope Glow -->
+<div class="relative shrink-0">
+<div class="w-18 h-18 p-0.5 rounded-full ring-2 ring-primary-container/70 ring-offset-2 ring-offset-surface-container-low shadow-[0_0_16px_rgba(0,188,212,0.4)]">
+<div class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center overflow-hidden border border-primary-container/40">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="medical_services" data-weight="fill" style="font-variation-settings: 'FILL' 1;">medical_services</span>
+</div>
+</div>
+<span class="absolute -bottom-1 -right-1 bg-tertiary-container text-surface-container-lowest font-label-sm text-[10px] px-1.5 py-0.5 rounded-full font-bold shadow-md">
+              MD
+            </span>
+</div>
+<!-- Manager Credentials -->
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-on-surface truncate">
+                د. محمد الترابي
+              </h1>
+<span class="font-label-sm text-[11px] text-primary bg-primary-container/15 px-2 py-0.5 rounded-full font-semibold border border-primary-container/30">
+                #KSA-4092
+              </span>
+</div>
+<!-- Team Name with Edit -->
+<div class="flex items-center gap-1.5 mt-1 group">
+<span class="material-symbols-outlined text-tertiary text-base" data-icon="shield">shield</span>
+<span class="font-headline-sm text-sm font-semibold text-tertiary-fixed truncate">أطباء الخلدون</span>
+<button aria-label="Edit Team Name" class="text-on-surface-variant hover:text-primary transition-colors p-0.5 active:scale-90">
+<span class="material-symbols-outlined text-xs" data-icon="edit">edit</span>
+</button>
+</div>
+<!-- Badges Bar -->
+<div class="flex items-center flex-wrap gap-2 mt-2.5">
+<span class="inline-flex items-center gap-1 font-label-sm text-[11px] bg-surface-container-high text-primary px-2.5 py-0.5 rounded-md border border-primary/20">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="school">school</span>
+                دفعة 22 (Batch 22 - الامتياز)
+              </span>
+<span class="inline-flex items-center gap-1 font-label-sm text-[11px] bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-md border border-white/5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                نشط الآن
+              </span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Featured Manager Performance Card (High Impact HUD) -->
+<section class="bg-surface-container rounded-2xl tactical-border p-4 space-y-4">
+<!-- Big Points Display & Header -->
+<div class="flex items-end justify-between border-b border-white/5 pb-3">
+<div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-primary-container text-base" data-icon="workspace_premium">workspace_premium</span>
+<span>النقاط الكلية • Total Points</span>
+</div>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline-xl-mobile text-headline-xl-mobile font-bold text-primary tracking-tight">428</span>
+<span class="font-label-sm text-xs text-on-surface-variant">نقطة تراكمية</span>
+</div>
+</div>
+<div class="text-left" dir="ltr">
+<span class="inline-flex items-center gap-1 text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded-full text-xs font-label-sm">
+<span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+              +6 مراكز
+            </span>
+<div class="text-[11px] text-outline mt-1 font-label-sm">آخر تحديث: الجولة 5</div>
+</div>
+</div>
+<!-- GW Performance Sparkline Wave -->
+<div class="space-y-1.5 bg-surface-container-low/60 rounded-xl p-3 tactical-border">
+<div class="flex justify-between items-center text-xs font-label-sm">
+<span class="text-on-surface-variant">منحنى النقاط (آخر 5 جولات)</span>
+<span class="text-primary font-bold">معدل: 73.4 ن/جولة</span>
+</div>
+<!-- Mini SVG Sparkline -->
+<div class="h-14 w-full pt-2">
+<svg class="w-full h-full overflow-visible" preserveaspectratio="none" viewbox="0 0 320 60">
+<defs>
+<lineargradient id="cyanArea" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#00bcd4" stop-opacity="0.35"></stop>
+<stop offset="100%" stop-color="#00bcd4" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<!-- Fill Area -->
+<polygon fill="url(#cyanArea)" points="10,48 85,25 160,12 235,42 310,34 310,60 10,60"></polygon>
+<!-- Trajectory Line -->
+<polyline fill="none" points="10,48 85,25 160,12 235,42 310,34" stroke="#00bcd4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Points Dots -->
+<circle class="fill-surface stroke-primary" cx="10" cy="48" r="3.5" stroke-width="2"></circle>
+<circle class="fill-surface stroke-primary" cx="85" cy="25" r="3.5" stroke-width="2"></circle>
+<circle class="fill-tertiary stroke-surface" cx="160" cy="12" r="4.5" stroke-width="2"></circle>
+<circle class="fill-surface stroke-primary" cx="235" cy="42" r="3.5" stroke-width="2"></circle>
+<circle class="fill-primary stroke-surface" cx="310" cy="34" r="4.5" stroke-width="2"></circle>
+</svg>
+</div>
+<!-- Sparkline Labels -->
+<div class="flex justify-between items-center text-[10px] font-label-sm text-outline px-1">
+<span>GW1 (65)</span>
+<span>GW2 (78)</span>
+<span class="text-tertiary font-bold">GW3 (84) ★</span>
+<span>GW4 (68)</span>
+<span class="text-primary font-bold">GW5 (72)</span>
+</div>
+</div>
+<!-- 4-Stat Metric Tiles Grid -->
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Overall Rank Tile -->
+<div class="bg-surface-container-low rounded-xl p-3 tactical-border flex flex-col justify-between">
+<span class="text-[11px] font-label-md text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="leaderboard">leaderboard</span>
+              الترتيب العام
+            </span>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">#14</span>
+<span class="font-label-sm text-[11px] text-outline">من 120 مدرب</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- Batch Rank Tile -->
+<div class="bg-surface-container-low rounded-xl p-3 tactical-border flex flex-col justify-between">
+<span class="text-[11px] font-label-md text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-tertiary" data-icon="military_tech">military_tech</span>
+              ترتيب الدفعة
+            </span>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-headline-sm text-headline-sm font-bold text-tertiary">#2</span>
+<span class="font-label-sm text-[11px] text-outline">في دفعة 22</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded-full mt-2 overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 95%"></div>
+</div>
+</div>
+<!-- Gameweek Rank Tile -->
+<div class="bg-surface-container-low rounded-xl p-3 tactical-border flex flex-col justify-between">
+<span class="text-[11px] font-label-md text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="alarm">alarm</span>
+              ترتيب الجولة 5
+            </span>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">#8</span>
+<span class="font-label-sm text-[11px] text-primary-container font-semibold">72 نقطة</span>
+</div>
+</div>
+<!-- Team Value Tile -->
+<div class="bg-surface-container-low rounded-xl p-3 tactical-border flex flex-col justify-between">
+<span class="text-[11px] font-label-md text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary" data-icon="payments">payments</span>
+              قيمة الفريق
+            </span>
+<div class="mt-2 flex items-baseline justify-between">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">£101.4m</span>
+<span class="font-label-sm text-[10px] text-emerald-400">بنك £1.5m</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Chips Status Section (HUD Tactile Badges) -->
+<section class="bg-surface-container rounded-2xl tactical-border p-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="token">token</span>
+<h2 class="font-headline-sm text-sm font-bold text-on-surface">الرقاقات • Chips Status</h2>
+</div>
+<span class="font-label-sm text-[11px] text-outline">2 متاحة / 4</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<!-- Wildcard (Used) -->
+<div class="bg-surface-container-low/70 rounded-xl p-2.5 border border-white/5 flex items-center justify-between opacity-80">
+<div>
+<div class="font-label-md text-xs font-bold text-on-surface-variant">Wildcard</div>
+<div class="font-label-sm text-[10px] text-outline mt-0.5">مستخدمة ✓ (الجولة 2)</div>
+</div>
+<span class="material-symbols-outlined text-outline text-base" data-icon="check_circle">check_circle</span>
+</div>
+<!-- Bench Boost (Used) -->
+<div class="bg-surface-container-low/70 rounded-xl p-2.5 border border-white/5 flex items-center justify-between opacity-80">
+<div>
+<div class="font-label-md text-xs font-bold text-on-surface-variant">Bench Boost</div>
+<div class="font-label-sm text-[10px] text-outline mt-0.5">مستخدمة ✓ (الجولة 4)</div>
+</div>
+<span class="material-symbols-outlined text-outline text-base" data-icon="check_circle">check_circle</span>
+</div>
+<!-- Triple Captain (Available) -->
+<div class="bg-surface-container-low rounded-xl p-2.5 border border-tertiary/40 flex items-center justify-between hud-amber-glow relative">
+<div>
+<div class="font-label-md text-xs font-bold text-tertiary">Triple Captain</div>
+<div class="font-label-sm text-[10px] text-tertiary-fixed font-semibold mt-0.5">متاحة (Available)</div>
+</div>
+<span class="material-symbols-outlined text-tertiary text-lg" data-icon="bolt">bolt</span>
+</div>
+<!-- Free Hit (Available) -->
+<div class="bg-surface-container-low rounded-xl p-2.5 border border-primary/40 flex items-center justify-between hud-cyan-glow relative">
+<div>
+<div class="font-label-md text-xs font-bold text-primary">Free Hit</div>
+<div class="font-label-sm text-[10px] text-primary-fixed font-semibold mt-0.5">متاحة (Available)</div>
+</div>
+<span class="material-symbols-outlined text-primary text-lg" data-icon="flare">flare</span>
+</div>
+</div>
+</section>
+<!-- 4. Transfer Log Section (Timeline Matrix) -->
+<section class="bg-surface-container rounded-2xl tactical-border p-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="sync_alt">sync_alt</span>
+<h2 class="font-headline-sm text-sm font-bold text-on-surface">سجل الانتقالات الأخيرة • Recent Transfers</h2>
+</div>
+<span class="font-label-sm text-[11px] text-primary hover:underline cursor-pointer">عرض الكل</span>
+</div>
+<div class="space-y-2.5">
+<!-- Transfer 1 (GW 5) -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-white/5 space-y-2">
+<div class="flex items-center justify-between text-xs font-label-sm">
+<span class="text-primary font-bold">الجولة 5 (GW 5)</span>
+<span class="text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30 text-[10px]">
+                انتقال مجاني (0 خصم)
+              </span>
+</div>
+<div class="flex items-center justify-between text-xs font-body-sm pt-1 border-t border-white/5">
+<div class="flex items-center gap-1.5 text-emerald-400">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+<span class="font-semibold">داخل: د. أوسام الفكي</span>
+<span class="text-[10px] text-outline font-label-sm">(£7.5m)</span>
+</div>
+<div class="flex items-center gap-1.5 text-error">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_back">arrow_back</span>
+<span>خارج: د. خالد النور</span>
+<span class="text-[10px] text-outline font-label-sm">(£6.8m)</span>
+</div>
+</div>
+</div>
+<!-- Transfer 2 (GW 4) -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-white/5 space-y-2">
+<div class="flex items-center justify-between text-xs font-label-sm">
+<span class="text-primary font-bold">الجولة 4 (GW 4)</span>
+<span class="text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30 text-[10px]">
+                انتقال مجاني (0 خصم)
+              </span>
+</div>
+<div class="flex items-center justify-between text-xs font-body-sm pt-1 border-t border-white/5">
+<div class="flex items-center gap-1.5 text-emerald-400">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+<span class="font-semibold">داخل: د. مهند التاج</span>
+<span class="text-[10px] text-outline font-label-sm">(£6.8m)</span>
+</div>
+<div class="flex items-center gap-1.5 text-error">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_back">arrow_back</span>
+<span>خارج: د. علي عثمان</span>
+<span class="text-[10px] text-outline font-label-sm">(£6.2m)</span>
+</div>
+</div>
+</div>
+<!-- Transfer 3 (GW 3) With Hit -->
+<div class="bg-surface-container-low rounded-xl p-3 border border-white/5 space-y-2">
+<div class="flex items-center justify-between text-xs font-label-sm">
+<span class="text-primary font-bold">الجولة 3 (GW 3)</span>
+<span class="text-error bg-error-container/40 px-2 py-0.5 rounded border border-error/30 text-[10px] font-bold">
+                -4 نقاط خصم كرت إضافي
+              </span>
+</div>
+<div class="flex items-center justify-between text-xs font-body-sm pt-1 border-t border-white/5">
+<div class="flex items-center gap-1.5 text-emerald-400">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+<span class="font-semibold">داخل: د. معاذ توتيل</span>
+<span class="text-[10px] text-outline font-label-sm">(£8.0m)</span>
+</div>
+<div class="flex items-center gap-1.5 text-error">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_back">arrow_back</span>
+<span>خارج: د. وليد البشير</span>
+<span class="text-[10px] text-outline font-label-sm">(£7.2m)</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Gameweek History Section (Clinical Ledger Table) -->
+<section class="bg-surface-container rounded-2xl tactical-border p-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="history">history</span>
+<h2 class="font-headline-sm text-sm font-bold text-on-surface">سجل الجولات السابقة • History</h2>
+</div>
+<span class="font-label-sm text-[10px] text-outline">مكتمل 5/38</span>
+</div>
+<div class="space-y-1.5">
+<!-- Row GW5 -->
+<div class="bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-xl p-2.5 flex items-center justify-between border border-white/5 text-xs">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center font-label-sm font-bold text-primary">GW5</span>
+<div>
+<div class="font-semibold text-on-surface">72 نقطة</div>
+<div class="text-[10px] text-outline font-label-sm">ترتيب: #8</div>
+</div>
+</div>
+<div class="text-left flex items-center gap-1.5">
+<div class="text-[11px] font-label-sm">
+<span class="text-tertiary">الكابتن: </span>د. مهند التاج
+              </div>
+<span class="bg-tertiary/20 text-tertiary px-1.5 py-0.5 rounded text-[10px] font-bold">24 ن</span>
+</div>
+</div>
+<!-- Row GW4 -->
+<div class="bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-xl p-2.5 flex items-center justify-between border border-white/5 text-xs">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center font-label-sm font-bold text-primary">GW4</span>
+<div>
+<div class="font-semibold text-on-surface">68 نقطة</div>
+<div class="text-[10px] text-outline font-label-sm">ترتيب: #14</div>
+</div>
+</div>
+<div class="text-left flex items-center gap-1.5">
+<div class="text-[11px] font-label-sm">
+<span class="text-tertiary">الكابتن: </span>د. أوسام الفكي
+              </div>
+<span class="bg-tertiary/20 text-tertiary px-1.5 py-0.5 rounded text-[10px] font-bold">16 ن</span>
+</div>
+</div>
+<!-- Row GW3 (Best Week Highlight) -->
+<div class="bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-xl p-2.5 flex items-center justify-between border border-tertiary/30 text-xs">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-tertiary-container/30 border border-tertiary/50 flex items-center justify-center font-label-sm font-bold text-tertiary">GW3</span>
+<div>
+<div class="font-bold text-tertiary">84 نقطة ★</div>
+<div class="text-[10px] text-outline font-label-sm">ترتيب: #4</div>
+</div>
+</div>
+<div class="text-left flex items-center gap-1.5">
+<div class="text-[11px] font-label-sm">
+<span class="text-tertiary">الكابتن: </span>د. معاذ توتيل
+              </div>
+<span class="bg-tertiary/20 text-tertiary px-1.5 py-0.5 rounded text-[10px] font-bold">30 ن</span>
+</div>
+</div>
+<!-- Row GW2 -->
+<div class="bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-xl p-2.5 flex items-center justify-between border border-white/5 text-xs">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center font-label-sm font-bold text-primary">GW2</span>
+<div>
+<div class="font-semibold text-on-surface">78 نقطة</div>
+<div class="text-[10px] text-outline font-label-sm">ترتيب: #11</div>
+</div>
+</div>
+<div class="text-left flex items-center gap-1.5">
+<div class="text-[11px] font-label-sm">
+<span class="text-tertiary">الكابتن: </span>د. محمد عثمان
+              </div>
+<span class="bg-tertiary/20 text-tertiary px-1.5 py-0.5 rounded text-[10px] font-bold">18 ن</span>
+</div>
+</div>
+<!-- Row GW1 -->
+<div class="bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-xl p-2.5 flex items-center justify-between border border-white/5 text-xs">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center font-label-sm font-bold text-primary">GW1</span>
+<div>
+<div class="font-semibold text-on-surface">65 نقطة</div>
+<div class="text-[10px] text-outline font-label-sm">ترتيب: #22</div>
+</div>
+</div>
+<div class="text-left flex items-center gap-1.5">
+<div class="text-[11px] font-label-sm">
+<span class="text-tertiary">الكابتن: </span>د. طارق الجزولي
+              </div>
+<span class="bg-tertiary/20 text-tertiary px-1.5 py-0.5 rounded text-[10px] font-bold">12 ن</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. Account Settings & Preferences Card -->
+<section class="bg-surface-container rounded-2xl tactical-border overflow-hidden divide-y divide-white/5">
+<!-- Team Details Row -->
+<button class="w-full p-3.5 flex items-center justify-between hover:bg-surface-container-high transition-colors text-right">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg" data-icon="badge">badge</span>
+</div>
+<div>
+<div class="font-body-md text-sm font-semibold text-on-surface">تغيير اسم الفريق والشعار</div>
+<div class="font-label-sm text-[10px] text-outline">Team Details &amp; Crest</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-lg" data-icon="chevron_left">chevron_left</span>
+</button>
+<!-- Push Notifications Row with Active Toggle -->
+<div class="p-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg" data-icon="notifications_active">notifications_active</span>
+</div>
+<div>
+<div class="font-body-md text-sm font-semibold text-on-surface">إشعارات الديدلاين وتحديث البونص</div>
+<div class="font-label-sm text-[10px] text-outline">Deadline &amp; Bonus Alerts</div>
+</div>
+</div>
+<!-- Toggle Switch Active -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-surface after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<!-- Language Selector Row -->
+<div class="p-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg" data-icon="language">language</span>
+</div>
+<div>
+<div class="font-body-md text-sm font-semibold text-on-surface">اللغة / Language</div>
+<div class="font-label-sm text-[10px] text-outline">System Locale</div>
+</div>
+</div>
+<div class="flex items-center bg-surface-container-low rounded-lg p-1 border border-white/5 font-label-sm text-xs">
+<span class="bg-primary-container text-surface-container-lowest px-2.5 py-0.5 rounded-md font-bold">العربية</span>
+<span class="text-outline px-2 py-0.5 hover:text-on-surface cursor-pointer">English</span>
+</div>
+</div>
+<!-- Logout Action Button -->
+<div class="p-3">
+<button class="w-full py-2.5 px-4 rounded-xl bg-error-container/20 hover:bg-error-container/40 text-error tactical-border border-error/30 flex items-center justify-center gap-2 font-label-md text-sm font-semibold transition-all active:scale-98">
+<span class="material-symbols-outlined text-base" data-icon="logout">logout</span>
+<span>تسجيل الخروج • Log Out</span>
+</button>
+</div>
+</section>
+<!-- Medical League Signature Footer -->
+<footer class="pt-2 pb-6 text-center text-outline">
+<div class="flex items-center justify-center gap-1.5 text-xs font-label-sm">
+<span>رابطة أطباء السودان الخرطوم</span>
+<span>•</span>
+<span>KaMSA FPL Hub v3.4</span>
+</div>
+</footer>
+</main>
+<!-- 7. BottomNavBar Component (JSON Anchor Execution) -->
+<!-- Fixed 80px Shell layout with exact items and surgical cyan active state on Profile -->
+<nav class="fixed bottom-0 inset-x-0 w-full z-50 flex justify-around items-center px-2 py-1.5 h-16 max-w-md mx-auto bg-surface-container-low border-t border-outline-variant/20 shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"><!-- 1. الرئيسية (Home) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container transition-colors duration-150 py-1 active:scale-90 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="home">home</span>
+<span class="text-label-sm font-label-sm text-[11px] mt-0.5">الرئيسية</span>
+</a>
+<!-- 2. المباريات (Fixtures) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container transition-colors duration-150 py-1 active:scale-90 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="calendar_month">calendar_month</span>
+<span class="text-label-sm font-label-sm text-[11px] mt-0.5">المباريات</span>
+</a>
+<!-- 3. تشكيلتي (Pitch / Team) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container transition-colors duration-150 py-1 active:scale-90 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="stadium">stadium</span>
+<span class="text-label-sm font-label-sm text-[11px] mt-0.5">تشكيلتي</span>
+</a>
+<!-- 4. الانتقالات (Transfers) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary-container transition-colors duration-150 py-1 active:scale-90 transition-transform flex-1" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="swap_horiz">swap_horiz</span>
+<span class="text-label-sm font-label-sm text-[11px] mt-0.5">الانتقالات</span>
+</a>
+<!-- 5. الترتيب / حسابي (Active) -->
+<a class="flex flex-col items-center justify-center text-primary-container font-semibold py-1 active:scale-90 transition-transform flex-1" href="#">
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-xl" data-icon="account_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+<span class="w-1.5 h-1.5 bg-primary-container rounded-full absolute -top-0.5 -right-0.5 animate-pulse shadow-[0_0_8px_#00bcd4]"></span>
+</div>
+<span class="text-label-sm font-label-sm text-[11px] mt-0.5 text-primary-container font-bold">حسابي</span>
+</a></nav>
+</div>
+</body></html>

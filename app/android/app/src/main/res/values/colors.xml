@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand tile colour behind the launcher icon art -->
+    <color name="ic_launcher_background">#000000</color>
+    <!-- Launch / window background so the app never flashes white -->
+    <color name="brand_black">#000000</color>
+</resources>

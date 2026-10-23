@@ -1,0 +1,323 @@
+<!DOCTYPE html><html class="dark" dir="rtl" lang="ar"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_stack" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#04132b;}body{overscroll-behavior:none;direction:rtl;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-fixed": "#ffddb8", "surface-container-lowest": "#000e26", "inverse-primary": "#006876", "tertiary-container": "#ee9800", "secondary": "#a2c9ff", "surface-dim": "#04132b", "primary-fixed-dim": "#44d8f1", "on-secondary-fixed-variant": "#004881", "surface-bright": "#2c3953", "on-primary": "#00363e", "background": "#04132b", "primary": "#44d8f1", "surface-container-highest": "#27354e", "tertiary": "#ffb95f", "secondary-fixed-dim": "#a2c9ff", "inverse-surface": "#d7e2ff", "outline": "#869396", "secondary-fixed": "#d3e4ff", "on-tertiary-fixed": "#2a1700", "on-secondary-fixed": "#001c38", "primary-container": "#00bcd4", "on-secondary-container": "#002b50", "on-primary-fixed-variant": "#004e59", "outline-variant": "#3c494c", "on-surface-variant": "#bbc9cc", "surface-container-high": "#1c2a43", "inverse-on-surface": "#23304a", "error-container": "#93000a", "surface-tint": "#44d8f1", "surface-container-low": "#0d1b33", "on-error": "#690005", "primary-fixed": "#a1efff", "error": "#ffb4ab", "on-tertiary": "#472a00", "on-primary-fixed": "#001f25", "on-error-container": "#ffdad6", "secondary-container": "#3394f1", "surface": "#04132b", "on-tertiary-container": "#5b3700", "surface-variant": "#27354e", "on-primary-container": "#004650", "on-background": "#d7e2ff", "surface-container": "#111f38", "on-surface": "#d7e2ff", "tertiary-fixed-dim": "#ffb95f", "on-secondary": "#00315b", "on-tertiary-fixed-variant": "#653e00" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin": "1.5rem", "space-lg": "1.25rem", "gutter": "1rem", "space-xl": "2rem", "margin-mobile": "1rem", "space-sm": "0.5rem", "gutter-mobile": "0.75rem", "space-xs": "0.25rem", "space-md": "0.75rem" }, "fontFamily": { "headline-xl-mobile": ["Outfit"], "body-lg": ["Plus Jakarta Sans"], "label-md": ["Space Grotesk"], "label-lg": ["Space Grotesk"], "body-sm": ["Plus Jakarta Sans"], "headline-xl": ["Outfit"], "headline-lg-mobile": ["Outfit"], "headline-sm": ["Outfit"], "label-sm": ["Space Grotesk"], "headline-lg": ["Outfit"], "body-md": ["Plus Jakarta Sans"] }, "fontSize": { "headline-xl-mobile": ["2rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "800" }], "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "fontWeight": "400" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.05em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.15rem", "letterSpacing": "0.04em", "fontWeight": "600" }], "body-sm": ["0.8125rem", { "lineHeight": "1.25rem", "fontWeight": "400" }], "headline-xl": ["3rem", { "lineHeight": "3.25rem", "letterSpacing": "-0.03em", "fontWeight": "800" }], "headline-lg-mobile": ["1.5rem", { "lineHeight": "1.8rem", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-sm": ["1.25rem", { "lineHeight": "1.6rem", "fontWeight": "600" }], "label-sm": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.06em", "fontWeight": "600" }], "headline-lg": ["2.25rem", { "lineHeight": "2.6rem", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["0.9375rem", { "lineHeight": "1.45rem", "fontWeight": "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md flex flex-col min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.25)]"><div class="h-16 px-gutter-mobile flex items-center justify-between"><div class="flex items-center gap-space-sm"><button class="w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container text-on-surface hover:text-primary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_forward</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface">Transfer Confirmation</h1></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-lg bg-surface-container-high overflow-hidden flex items-center justify-center p-0.5 shadow-sm ring-1 ring-outline-variant/30"><img alt="KaMSA Kassala Logo" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDr2LNfels5Ypmp27cAWD0jK6Pvk01gWiPpwHF0naoCJq9ie3MT-XqD5SGE9Nx0Y6NjIxcHF0C7WVeUmPVFToKEyLd28R9ru0rtbMfe0C9dJ5WMOFwaJyH5rP14x-PBNVE6Pc5FPavJE6o3Eu4sYyU4NePelDhpVn6XygY6AaGtMHEk4AXEwh8vr67cmqUaitcPJ4ZnKpFqjX0T8Lnln1PctB6SU9BlM-_ZJMlPpWDSDvMpBr4c5mPH_h0gb6A4Q_9Zy4"></div><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary/40" src="https://lh3.googleusercontent.com/aida/AEtjO1UB5_DMm1wu5Gg1ZTZT3iKEFiMB95rAsjEIG5L_NkPipPmA8rz2rmU1MZ4GpotaiSaSxcq4B7DWyaG2zoONjty7Tt0C9E-ygbs3gaf57hwitXdFutgKygbuO5qoeL4JbPSNBGlWS_kl_Y09bbygGa_wMopZWy7rExcSO0o_lrg8faiTFbY4j5NIc-xdlsydlyMT0zcyIlCs6BUAivAaR2yR9ci9V6knfGhxp-0zvRtqR5L4ej0y2zwXGwEdjjBg__KetFPfxWIHKNY"></div></div></header><main class="flex flex-col relative w-full pt-16 pb-safe px-margin-mobile bg-surface min-h-screen"><div class="flex flex-col w-full pb-8 space-y-4">
+<!-- Gameweek Deadline Pulse Alert -->
+<div class="flex items-center justify-between p-space-sm bg-surface-container-high rounded-xl">
+<div class="flex items-center gap-space-xs text-primary">
+<span class="material-symbols-outlined text-[18px]">timer</span>
+<span class="font-label-sm text-label-sm">الموعد النهائي للجولة 24: الجمعة 20:30</span>
+</div>
+<span class="bg-primary/10 text-primary px-2 py-0.5 rounded-full font-label-sm text-label-sm font-semibold">مفتوح الآن</span>
+</div>
+<!-- 1. Header Summary Stats Grid -->
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm">التبديلات المجهزة</span>
+<span class="material-symbols-outlined text-[16px] text-primary">sync_alt</span>
+</div>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">2</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">تبديل</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary mt-1">1 مجاني متاح</span>
+</div>
+<div class="flex flex-col p-space-md bg-error-container/20 rounded-xl shadow-md">
+<div class="flex items-center justify-between text-error mb-1">
+<span class="font-label-sm text-label-sm">النقاط المخصومة</span>
+<span class="material-symbols-outlined text-[16px] text-error" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-error font-bold tracking-tight" id="costDisplay">-4</span>
+<span class="font-body-sm text-body-sm text-error">نقاط</span>
+</div>
+<span class="font-label-sm text-label-sm text-error/80 mt-1" id="costSubtext">تكلفة سلبية فورية</span>
+</div>
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm">الرصيد المتبقي (البنك)</span>
+<span class="material-symbols-outlined text-[16px] text-tertiary">account_balance_wallet</span>
+</div>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-tertiary">£1.3m</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-1">صافي الميزانية التقديرية</span>
+</div>
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm">تأثير القيمة الإجمالية</span>
+<span class="material-symbols-outlined text-[16px] text-primary">trending_up</span>
+</div>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-primary">+£0.2m</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-1">فارق كلفة التشكيلة</span>
+</div>
+</div>
+<!-- 2. Detailed Transfer Comparison Cards (Out / In) -->
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md space-y-space-md">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-space-xs text-on-surface">
+<span class="material-symbols-outlined text-[20px] text-primary">swap_horiz</span>
+<h2 class="font-headline-sm text-headline-sm">سجل الانتقال التكتيكي</h2>
+</div>
+<span class="font-label-sm text-label-sm bg-surface-container-high px-2 py-0.5 rounded-full text-on-surface-variant">مدافع DEF</span>
+</div>
+<!-- OUT PLAYER CARD -->
+<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="relative shrink-0">
+<div class="w-12 h-12 rounded-xl bg-error/10 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[24px]">person_remove</span>
+</div>
+<span class="absolute -top-1 -right-1 bg-error text-surface-container-lowest font-label-sm text-label-sm px-1.5 py-0.2 rounded-full font-bold">خروج</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">د. خالد إبراهيم</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">دفعة 29 • جراحة عظام</span>
+<div class="flex items-center gap-space-xs mt-0.5">
+<span class="font-label-sm text-label-sm text-error flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">arrow_downward</span> بيع
+            </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">• 42 نقطة</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">£5.4m</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">السعر البيعي</span>
+</div>
+</div>
+<!-- Transfer Arrow Flow Indicator -->
+<div class="flex items-center justify-center -my-2 relative z-10">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shadow-lg">
+<span class="material-symbols-outlined text-[18px]">south</span>
+</div>
+</div>
+<!-- IN PLAYER CARD -->
+<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="relative shrink-0">
+<div class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">person_add</span>
+</div>
+<span class="absolute -top-1 -right-1 bg-primary text-on-primary font-label-sm text-label-sm px-1.5 py-0.2 rounded-full font-bold">دخول</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">د. وليد البشير</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">دفعة 31 • طب أطفال</span>
+<div class="flex items-center gap-space-xs mt-0.5">
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">arrow_upward</span> شراء
+            </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">• 68 نقطة</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col items-end shrink-0">
+<span class="font-headline-sm text-headline-sm text-primary">£5.6m</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">السعر الشامل</span>
+</div>
+</div>
+</div>
+<!-- 3. Mini Tactical Preview Pitch (4-3-3 formation) -->
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-on-surface">
+<span class="material-symbols-outlined text-[20px] text-primary">sports_soccer</span>
+<h3 class="font-headline-sm text-headline-sm">المخطط التكتيكي الميداني (4-3-3)</h3>
+</div>
+<span class="font-label-sm text-label-sm bg-primary/10 text-primary px-2 py-0.5 rounded-full">مركز الدفاع</span>
+</div>
+<!-- Pitch Graphic Board -->
+<div class="relative w-full rounded-xl bg-surface-container-lowest p-space-sm overflow-hidden flex flex-col justify-between" style="min-height: 250px;">
+<!-- Subtle pitch visual lines -->
+<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-surface-container-high/40 via-surface-container-lowest to-surface-container-lowest pointer-events-none"></div>
+<div class="absolute top-1/2 left-0 right-0 h-[1px] bg-outline-variant/30"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-outline-variant/10"></div>
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-12 bg-outline-variant/10 rounded-b-xl"></div>
+<div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-28 h-12 bg-outline-variant/10 rounded-t-xl"></div>
+<!-- Attackers (3) -->
+<div class="relative z-10 flex justify-around w-full pt-1">
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. عمر</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. سامي</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. مصطفى</span>
+</div>
+</div>
+<!-- Midfielders (3) -->
+<div class="relative z-10 flex justify-around w-full py-1">
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. يحيى</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. حمزة</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. فارس</span>
+</div>
+</div>
+<!-- Defenders (4) - Highlight Slot -->
+<div class="relative z-10 flex justify-around w-full py-1">
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. مازن</span>
+</div>
+<!-- NEW INCOMING PLAYER HIGHLIGHT -->
+<div class="flex flex-col items-center scale-110 -translate-y-1">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-[0_0_12px_rgba(0,188,212,0.6)] animate-pulse">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-bold mt-0.5 whitespace-nowrap">البشير (جديد)</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. باسل</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. كريم</span>
+</div>
+</div>
+<!-- Goalkeeper (1) -->
+<div class="relative z-10 flex justify-center w-full pb-1">
+<div class="flex flex-col items-center">
+<div class="w-7 h-7 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">sports_handball</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">د. عبد الرحمن</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Chip Activations / Checkbox Options -->
+<div class="flex flex-col p-space-md bg-surface-container rounded-xl shadow-md space-y-space-sm">
+<div class="flex items-center justify-between pb-1">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">بطاقات تعزيز إضافية (Chips)</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">اختياري</span>
+</div>
+<!-- Wildcard Option -->
+<label class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<div class="flex items-center gap-space-sm">
+<div class="relative flex items-center">
+<input class="peer sr-only" id="wildcardCheckbox" onchange="toggleChip('wildcard')" type="checkbox">
+<div class="w-6 h-6 rounded-lg bg-surface-container-highest peer-checked:bg-primary-container peer-checked:text-on-primary-container flex items-center justify-center transition-all">
+<span class="material-symbols-outlined text-[16px] scale-0 peer-checked:scale-100 transition-transform">done</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">تفعيل الوايلد كارد (Wildcard)</span>
+<span class="font-body-sm text-body-sm text-primary">إلغاء خصم النقاط نهائياً لهذا الأسبوع</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">bolt</span>
+</label>
+<!-- Free Hit Option -->
+<label class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl cursor-pointer hover:bg-surface-container-high transition-colors">
+<div class="flex items-center gap-space-sm">
+<div class="relative flex items-center">
+<input class="peer sr-only" id="freeHitCheckbox" onchange="toggleChip('freeHit')" type="checkbox">
+<div class="w-6 h-6 rounded-lg bg-surface-container-highest peer-checked:bg-primary-container peer-checked:text-on-primary-container flex items-center justify-center transition-all">
+<span class="material-symbols-outlined text-[16px] scale-0 peer-checked:scale-100 transition-transform">done</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">تفعيل الفري هيت (Free Hit)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">تبديلات لا محدودة لجولة واحدة فقط</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px]">magic_button</span>
+</label>
+</div>
+<!-- 5 & 6. Primary and Secondary Action Buttons -->
+<div class="flex flex-col space-y-space-sm pt-2">
+<!-- Primary CTA: Confirm Transfer with Points Hit -->
+<button class="w-full flex items-center justify-center gap-space-xs py-3.5 px-space-md bg-primary-container text-on-primary-container rounded-xl font-label-lg text-label-lg font-bold shadow-lg hover:opacity-95 active:scale-[0.99] transition-all" id="confirmBtn" onclick="executeTransferConfirm()">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+<span id="confirmBtnText" class="">تأكيد التبديلات وخصم 4 نقاط</span>
+</button>
+<!-- Secondary CTA: Cancel and Adjust Transfers -->
+<button class="w-full flex items-center justify-center gap-space-xs py-3 px-space-md bg-surface-container-high text-on-surface rounded-xl font-label-lg text-label-lg hover:bg-surface-container-highest active:scale-[0.99] transition-all" onclick="history.back()">
+<span class="material-symbols-outlined text-[18px]">reply</span>
+<span class="">تراجع وتعديل التبديلات</span>
+</button>
+</div>
+</div>
+<script>
+  function toggleChip(activeType) {
+    const wildcard = document.getElementById('wildcardCheckbox');
+    const freeHit = document.getElementById('freeHitCheckbox');
+    const costDisplay = document.getElementById('costDisplay');
+    const costSubtext = document.getElementById('costSubtext');
+    const confirmBtnText = document.getElementById('confirmBtnText');
+
+    if (activeType === 'wildcard' && wildcard.checked) {
+      freeHit.checked = false;
+    } else if (activeType === 'freeHit' && freeHit.checked) {
+      wildcard.checked = false;
+    }
+
+    if (wildcard.checked) {
+      costDisplay.textContent = "0";
+      costDisplay.className = "font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold tracking-tight";
+      costSubtext.textContent = "مفعّل عبر الوايلد كارد";
+      confirmBtnText.textContent = "تأكيد التبديلات مجاناً (Wildcard)";
+    } else if (freeHit.checked) {
+      costDisplay.textContent = "0";
+      costDisplay.className = "font-headline-lg-mobile text-headline-lg-mobile text-secondary font-bold tracking-tight";
+      costSubtext.textContent = "مفعّل عبر الفري هيت";
+      confirmBtnText.textContent = "تأكيد التبديلات مؤقتاً (Free Hit)";
+    } else {
+      costDisplay.textContent = "-4";
+      costDisplay.className = "font-headline-lg-mobile text-headline-lg-mobile text-error font-bold tracking-tight";
+      costSubtext.textContent = "تكلفة سلبية فورية";
+      confirmBtnText.textContent = "تأكيد التبديلات وخصم 4 نقاط";
+    }
+  }
+
+  function executeTransferConfirm() {
+    const btn = document.getElementById('confirmBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[20px]">autorenew</span><span>جارٍ حفظ التبديل بالدوري الطبي...</span>`;
+    setTimeout(() => {
+      btn.innerHTML = `<span class="material-symbols-outlined text-[20px]">verified</span><span>تم تأكيد التشكيلة بنجاح!</span>`;
+      btn.classList.remove('bg-primary-container');
+      btn.classList.add('bg-primary');
+    }, 1200);
+  }
+</script></main>
+
+</body></html>

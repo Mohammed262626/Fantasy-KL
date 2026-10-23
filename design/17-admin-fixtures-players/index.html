@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+
+<html class="dark" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KaMSA Fantasy League - Admin Fixtures &amp; Players Manager</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Fonts: Outfit, Space Grotesk, Plus Jakarta Sans, Cairo -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&amp;family=Outfit:wght@400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#ee9800",
+            "on-background": "#d7e2ff",
+            "on-tertiary-container": "#5b3700",
+            "inverse-on-surface": "#23304a",
+            "secondary-container": "#3394f1",
+            "secondary": "#a2c9ff",
+            "on-tertiary-fixed": "#2a1700",
+            "on-secondary-container": "#002b50",
+            "surface-dim": "#04132b",
+            "on-primary-container": "#004650",
+            "on-error-container": "#ffdad6",
+            "on-surface": "#d7e2ff",
+            "on-error": "#690005",
+            "surface-container": "#111f38",
+            "inverse-surface": "#d7e2ff",
+            "inverse-primary": "#006876",
+            "on-secondary": "#00315b",
+            "on-secondary-fixed-variant": "#004881",
+            "error": "#ffb4ab",
+            "surface-container-high": "#1c2a43",
+            "surface-container-highest": "#27354e",
+            "primary-fixed": "#a1efff",
+            "on-secondary-fixed": "#001c38",
+            "surface-bright": "#2c3953",
+            "tertiary-fixed-dim": "#ffb95f",
+            "tertiary": "#ffb95f",
+            "surface-tint": "#44d8f1",
+            "on-tertiary": "#472a00",
+            "on-primary-fixed": "#001f25",
+            "on-surface-variant": "#bbc9cc",
+            "on-tertiary-fixed-variant": "#653e00",
+            "secondary-fixed-dim": "#a2c9ff",
+            "primary-fixed-dim": "#44d8f1",
+            "error-container": "#93000a",
+            "outline": "#869396",
+            "primary-container": "#00bcd4",
+            "secondary-fixed": "#d3e4ff",
+            "tertiary-fixed": "#ffddb8",
+            "surface-container-lowest": "#000e26",
+            "on-primary": "#00363e",
+            "surface": "#04132b",
+            "surface-container-low": "#0d1b33",
+            "outline-variant": "#3c494c",
+            "background": "#04132b",
+            "primary": "#44d8f1",
+            "surface-variant": "#27354e",
+            "on-primary-fixed-variant": "#004e59"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "0.75rem",
+            "margin-mobile": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Cairo", "Plus Jakarta Sans", "sans-serif"],
+            "headline-lg-mobile": ["Cairo", "Outfit", "sans-serif"],
+            "label-sm": ["Space Grotesk", "Cairo", "sans-serif"],
+            "headline-xl-mobile": ["Cairo", "Outfit", "sans-serif"],
+            "headline-xl": ["Outfit", "sans-serif"],
+            "headline-lg": ["Outfit", "sans-serif"],
+            "label-md": ["Space Grotesk", "Cairo", "sans-serif"],
+            "headline-sm": ["Cairo", "Outfit", "sans-serif"],
+            "label-lg": ["Space Grotesk", "Cairo", "sans-serif"],
+            "body-lg": ["Cairo", "Plus Jakarta Sans", "sans-serif"],
+            "body-sm": ["Cairo", "Plus Jakarta Sans", "sans-serif"]
+          },
+          "fontSize": {
+            "body-md": ["0.9375rem", { "lineHeight": "1.45rem", "fontWeight": "400" }],
+            "headline-lg-mobile": ["1.5rem", { "lineHeight": "1.8rem", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.06em", "fontWeight": "600" }],
+            "headline-xl-mobile": ["2rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-xl": ["3rem", { "lineHeight": "3.25rem", "letterSpacing": "-0.03em", "fontWeight": "800" }],
+            "headline-lg": ["2.25rem", { "lineHeight": "2.6rem", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.05em", "fontWeight": "500" }],
+            "headline-sm": ["1.25rem", { "lineHeight": "1.6rem", "fontWeight": "600" }],
+            "label-lg": ["0.875rem", { "lineHeight": "1.15rem", "letterSpacing": "0.04em", "fontWeight": "600" }],
+            "body-lg": ["1.125rem", { "lineHeight": "1.75rem", "fontWeight": "400" }],
+            "body-sm": ["0.8125rem", { "lineHeight": "1.25rem", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Custom scrollbar hiding for horizontal pill selectors */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 16px -2px rgba(0, 188, 212, 0.35);
+    }
+    .glow-dot {
+      box-shadow: 0 0 8px 1px rgba(0, 188, 212, 0.8);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased font-body-md min-h-screen selection:bg-primary-container selection:text-on-primary-container pb-36">
+<!-- Mobile Shell Wrapper (strict ~390px - 430px) -->
+<div class="w-full max-w-md mx-auto min-h-screen flex flex-col bg-surface relative overflow-x-hidden">
+<!-- Top App Bar (Task-Focused Admin screen with back action) -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-outline-variant/30 transition-all">
+<div class="flex items-center gap-3">
+<button aria-label="الرجوع" class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface flex items-center justify-center border border-white/5 active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_forward</span>
+</button>
+<div>
+<h1 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">إدارة الجولات واللاعبين</h1>
+<p class="font-label-sm text-label-sm text-primary tracking-wide">Admin Fixtures &amp; Squads</p>
+</div>
+</div>
+<!-- Trailing Admin Live Badge -->
+<div class="flex items-center gap-1.5 bg-primary-container/10 border border-primary-container/30 px-2.5 py-1 rounded-full">
+<span class="w-2 h-2 rounded-full bg-primary-container glow-dot animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-primary-container font-semibold">أدمن • Live Ops</span>
+</div>
+</header>
+<!-- Segmented Tabs (Sticky) -->
+<nav class="sticky top-[65px] z-30 bg-surface-container-low/95 backdrop-blur-md px-4 pt-2 border-b border-outline-variant/20 flex gap-4">
+<button class="flex-1 pb-3 text-center border-b-2 border-primary-container text-primary font-bold font-body-md transition-colors flex items-center justify-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">calendar_month</span>
+<span>المباريات • Fixtures</span>
+</button>
+<button class="flex-1 pb-3 text-center border-b-2 border-transparent text-on-surface-variant font-medium font-body-md hover:text-on-surface transition-colors flex items-center justify-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-lg">groups</span>
+<span>اللاعبون • Players</span>
+</button>
+</nav>
+<!-- Main Content Container -->
+<main class="flex-1 px-4 py-4 flex flex-col gap-4">
+<!-- Gameweek Filter Chips Bar (Horizontal Pill Scroll) -->
+<section aria-label="اختيار الجولة">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-on-surface-variant text-label-md font-label-md hover:border-white/20 active:scale-95 transition-all" type="button">
+            جولة 4 <span class="text-xs text-outline">(انتهت)</span>
+</button>
+<button class="shrink-0 px-4 py-1.5 rounded-full bg-primary-container text-on-primary-container font-bold text-label-md font-label-md glow-cyan flex items-center gap-1 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">radio_button_checked</span>
+<span>جولة 5 (الحالية - نشطة)</span>
+</button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container-high border border-white/10 text-on-surface-variant text-label-md font-label-md hover:border-white/20 active:scale-95 transition-all" type="button">
+            جولة 6 (القادمة)
+          </button>
+<button class="shrink-0 px-3 py-1.5 rounded-full bg-tertiary-container/15 border border-tertiary-container/40 text-tertiary text-label-md font-label-md flex items-center gap-1 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-xs">history_toggle_off</span>
+<span>المؤجلات (3)</span>
+</button>
+</div>
+</section>
+<!-- Quick Add Fixture CTA -->
+<section>
+<button class="w-full py-3.5 px-4 rounded-xl bg-primary-container text-on-primary-container font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-2 glow-cyan hover:brightness-110 active:scale-[0.98] transition-transform" type="button">
+<span class="material-symbols-outlined text-xl">add_circle</span>
+<span>إضافة مباراة جديدة (Add Fixture)</span>
+</button>
+</section>
+<!-- Section Title & Status Counter -->
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg">event_available</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">جدول مباريات الجولة (5)</h2>
+</div>
+<span class="text-label-sm font-label-sm text-outline bg-surface-container-high px-2 py-0.5 rounded-md">4 مباريات مدرجة</span>
+</div>
+<!-- Fixtures Cards Stack -->
+<section aria-label="قائمة المباريات" class="flex flex-col gap-3.5">
+<!-- Match Card 1: Postponed Amber State -->
+<article class="p-3.5 rounded-2xl bg-surface-container-low border border-tertiary-container/40 relative overflow-hidden">
+<div class="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-tertiary-container via-tertiary to-transparent"></div>
+<div class="flex items-center justify-between mb-2.5">
+<span class="inline-flex items-center gap-1 bg-tertiary-container/20 text-tertiary border border-tertiary-container/40 px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-bold">
+<span class="material-symbols-outlined text-xs">pending</span>
+              مؤجلة • Postponed
+            </span>
+<span class="text-label-sm font-label-sm text-outline">مباراة #17 • GW5 ➔ GW6</span>
+</div>
+<div class="bg-surface-container px-3 py-2.5 rounded-xl border border-white/5 mb-3">
+<div class="flex items-center justify-between font-headline-sm text-headline-sm text-on-surface font-bold">
+<span class="flex-1 text-right">أطباء الامتياز (الهاوس)</span>
+<span class="text-tertiary text-sm px-2 font-mono">VS</span>
+<span class="flex-1 text-left">دفعة 30 (الخريجون)</span>
+</div>
+</div>
+<!-- Schedule Change Indicators -->
+<div class="space-y-1.5 text-body-sm font-body-sm bg-surface-dim/70 p-2.5 rounded-xl border border-white/5 mb-3">
+<div class="flex items-center justify-between text-outline">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-error">event_busy</span>
+                الموعد السابق:
+              </span>
+<span class="line-through text-error/90 font-label-md font-label-md">الجمعة 24 أكتوبر • 4:30 م</span>
+</div>
+<div class="flex items-center justify-between text-tertiary">
+<span class="flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-xs">update</span>
+                الموعد المعتمد:
+              </span>
+<span class="font-bold font-label-md font-label-md">الخميس 30 أكتوبر • 8:30 م (DGW 6)</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant pt-1 text-label-sm font-label-sm border-t border-white/5">
+<span class="material-symbols-outlined text-xs text-primary">location_on</span>
+<span>ميدان المستشفى المرجعي (كسلا)</span>
+</div>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-2 pt-1 border-t border-white/5">
+<button class="flex-1 py-1.5 px-3 rounded-lg bg-surface-container-high border border-primary-container/40 text-primary hover:bg-primary-container/10 active:scale-95 text-label-md font-label-md font-bold transition-all flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-sm">edit_calendar</span>
+<span>تعديل الموعد / الميدان</span>
+</button>
+<button class="py-1.5 px-3 rounded-lg text-error hover:bg-error-container/20 active:scale-95 text-label-md font-label-md font-medium transition-all flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-sm">delete_outline</span>
+<span>إلغاء نهائي</span>
+</button>
+</div>
+</article>
+<!-- Match Card 2: Upcoming Outlined State -->
+<article class="p-3.5 rounded-2xl bg-surface-container-low border border-primary-container/30 relative">
+<div class="flex items-center justify-between mb-2.5">
+<span class="inline-flex items-center gap-1 bg-primary-container/15 text-primary border border-primary-container/30 px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-bold">
+<span class="material-symbols-outlined text-xs">schedule</span>
+              قادمة • Scheduled
+            </span>
+<span class="text-label-sm font-label-sm text-outline">الجولة 5 • ديربي السناير</span>
+</div>
+<div class="bg-surface-container px-3 py-2.5 rounded-xl border border-white/5 mb-2.5">
+<div class="flex items-center justify-between font-headline-sm text-headline-sm text-on-surface font-bold">
+<span class="flex-1 text-right">دفعة 31 (السناير)</span>
+<span class="text-primary-container text-xs px-2 font-mono bg-primary-container/10 py-1 rounded">4:30 م</span>
+<span class="flex-1 text-left">دفعة 32 (البرنسات)</span>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-2 text-label-sm font-label-sm text-on-surface-variant mb-2">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary">calendar_today</span>
+<span>الجمعة 24 أكتوبر • 4:30 م</span>
+</div>
+<div class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-xs">sports</span>
+<span>الحكم: د. أسامة</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-white/5 text-label-sm font-label-sm">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary">stadium</span>
+              ملعب الكلية 1 (شريحة موقع مدمجة)
+            </span>
+<button aria-label="تعديل" class="w-8 h-8 rounded-lg bg-surface-container-high border border-white/10 text-primary flex items-center justify-center hover:border-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+</article>
+<!-- Match Card 3: Cancelled Coral State -->
+<article class="p-3.5 rounded-2xl bg-surface-container-low border border-error/30 relative">
+<div class="flex items-center justify-between mb-2">
+<span class="inline-flex items-center gap-1 bg-error-container text-on-error-container px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-bold">
+<span class="material-symbols-outlined text-xs">cancel</span>
+              ملغاة • Blank GW
+            </span>
+<span class="text-label-sm font-label-sm text-error/80">غير محتسبة</span>
+</div>
+<div class="bg-surface-container/60 px-3 py-2 rounded-xl border border-white/5 mb-2 opacity-85">
+<div class="flex items-center justify-between font-headline-sm text-headline-sm text-on-surface/90 font-bold">
+<span class="flex-1 text-right">دفعة 33 (الجدد)</span>
+<span class="text-error text-xs px-2 font-mono">B-GW</span>
+<span class="flex-1 text-left">أطباء مستشفى كسلا</span>
+</div>
+</div>
+<div class="bg-error-container/20 border border-error/30 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-error text-body-sm font-body-sm">
+<span class="material-symbols-outlined text-xs shrink-0">info</span>
+<span>سبب الإلغاء: تعارض امتحانات المعادلة السريرية للباطنية والجراحة.</span>
+</div>
+</article>
+<!-- Match Card 4: Played Completed State -->
+<article class="p-3.5 rounded-2xl bg-surface-container-low border border-white/10 relative">
+<div class="flex items-center justify-between mb-2">
+<span class="inline-flex items-center gap-1 bg-primary-container text-on-primary-container px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-bold">
+<span class="material-symbols-outlined text-xs">done_all</span>
+              لعبت • FT Result
+            </span>
+<span class="text-label-sm font-label-sm text-primary">تم الرصد بالكامل</span>
+</div>
+<div class="bg-surface-container px-3 py-2.5 rounded-xl border border-white/5 mb-2">
+<div class="flex items-center justify-between font-headline-sm text-headline-sm text-on-surface font-bold">
+<span class="flex-1 text-right">دفعة 31 (السناير)</span>
+<div class="px-3 py-1 bg-surface-dim rounded-md border border-white/10 font-mono text-primary font-bold text-base">
+                3 - 2
+              </div>
+<span class="flex-1 text-left">دفعة 30 (الخريجون)</span>
+</div>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-primary-container">verified</span>
+<span>تم اعتماد نقاط BPS والمكافآت وتحديث ترتيب الفانتزي.</span>
+</p>
+</article>
+</section>
+<!-- Modal / Form Sheet Preview Section (Embedded Active Drawer) -->
+<section aria-label="نموذج الجدولة والتأجيل" class="mt-2 p-4 rounded-2xl bg-surface-container border border-primary-container/40 glow-cyan relative">
+<div class="flex items-center justify-between border-b border-white/10 pb-3 mb-3.5">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 text-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-lg">tune</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">نموذج جدولة وتأجيل المباراة</h3>
+<p class="font-label-sm text-label-sm text-primary">Fixture Rescheduling &amp; Setup Drawer</p>
+</div>
+</div>
+<span class="w-2.5 h-2.5 rounded-full bg-primary animate-ping"></span>
+</div>
+<form class="space-y-3.5" onsubmit="event.preventDefault();">
+<!-- Dropdown Team A -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">الفريق المستضيف (Home Team)</label>
+<div class="relative">
+<select class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2.5 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container appearance-none transition-colors">
+<option selected="">أطباء الامتياز (المستضيف)</option>
+<option>دفعة 31 (السناير)</option>
+<option>دفعة 32 (البرنسات)</option>
+<option>دفعة 33 (الجدد)</option>
+</select>
+<span class="material-symbols-outlined text-outline absolute left-3 top-3 pointer-events-none text-base">expand_more</span>
+</div>
+</div>
+<!-- Dropdown Team B -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">الفريق الضيف (Away Team)</label>
+<div class="relative">
+<select class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2.5 text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container appearance-none transition-colors">
+<option selected="">دفعة 30 الخريجون (الضيف)</option>
+<option>أطباء مستشفى كسلا</option>
+<option>دفعة 31 (السناير)</option>
+<option>دفعة 32 (البرنسات)</option>
+</select>
+<span class="material-symbols-outlined text-outline absolute left-3 top-3 pointer-events-none text-base">expand_more</span>
+</div>
+</div>
+<!-- Date & Time Split Pickers -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">تاريخ المباراة</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2 text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-primary-container transition-colors" type="text" value="30 أكتوبر 2024"/>
+<span class="material-symbols-outlined text-outline absolute left-2.5 top-2.5 pointer-events-none text-base">calendar_month</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">توقيت الانطلاق</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2 text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-primary-container transition-colors" type="text" value="08:30 مساءً"/>
+<span class="material-symbols-outlined text-outline absolute left-2.5 top-2.5 pointer-events-none text-base">schedule</span>
+</div>
+</div>
+</div>
+<!-- Venue Picker -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">الميدان المعتمد</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border border-outline-variant/50 rounded-xl px-3 py-2.5 text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-primary-container transition-colors" type="text" value="ميدان مستشفى كسلا المرجعي"/>
+<span class="material-symbols-outlined text-outline absolute left-3 top-3 pointer-events-none text-base">location_on</span>
+</div>
+</div>
+<!-- Gameweek Stepper / Selector -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1 font-medium">جولة الاحتساب (GW Tagging)</label>
+<div class="flex items-center justify-between bg-surface-container-low border border-outline-variant/50 rounded-xl p-1.5">
+<button class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface hover:text-primary flex items-center justify-center active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-base">remove</span>
+</button>
+<div class="text-center">
+<span class="font-headline-sm text-headline-sm font-bold text-primary block leading-none">الجولة 6</span>
+<span class="font-label-sm text-label-sm text-tertiary">Double Gameweek (DGW)</span>
+</div>
+<button class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface hover:text-primary flex items-center justify-center active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-base">add</span>
+</button>
+</div>
+</div>
+<!-- Postponement Alert Action Box -->
+<div class="p-3 rounded-xl bg-tertiary-container/10 border border-tertiary-container/40">
+<div class="flex items-center gap-1.5 text-tertiary font-bold text-body-sm font-body-sm mb-1.5">
+<span class="material-symbols-outlined text-base">warning</span>
+<span>إجراء التأجيل الرسمي: إعادة الجدولة المباشرة</span>
+</div>
+<div class="flex items-center justify-between text-label-md font-label-md py-1 border-y border-white/5 mb-2">
+<span class="line-through text-outline">الجمعة 24 أكتوبر 4:30 م</span>
+<span class="material-symbols-outlined text-tertiary text-sm">trending_flat</span>
+<span class="text-primary font-bold">الخميس 30 أكتوبر 8:30 م</span>
+</div>
+<p class="text-label-sm font-label-sm text-on-surface-variant leading-relaxed">
+              ⚠️ <strong class="text-tertiary">تنبيه النظام:</strong> سيتم إشعار جميع مدربي الفانتزي تلقائياً عبر تنبيهات الديدلاين وقواعد الـ Blank/Double Gameweek مع تحديث جداول الشرائح.
+            </p>
+</div>
+</form>
+</section>
+</main>
+<!-- Sticky Footer (No bottom nav bar on this focused admin manager screen) -->
+<footer class="fixed bottom-0 inset-x-0 z-50 bg-surface-dim/95 backdrop-blur-xl border-t border-white/10 px-4 py-3 max-w-md mx-auto">
+<div class="flex flex-col gap-2">
+<button class="w-full py-3.5 px-4 rounded-xl bg-primary-container text-on-primary-container font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-2 glow-cyan active:scale-[0.98] transition-transform" type="button">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>حفظ ونشر التعديلات (Save &amp; Publish)</span>
+</button>
+<button class="w-full py-2 text-center text-outline hover:text-on-surface font-label-md font-label-md transition-colors active:scale-95" type="button">
+          إلغاء التغييرات (Discard)
+        </button>
+</div>
+</footer>
+</div>
+</body></html>

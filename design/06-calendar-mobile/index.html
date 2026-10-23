@@ -1,0 +1,399 @@
+<!DOCTYPE html><html class="dark" dir="rtl" lang="ar"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>التقويم والتأجيل - Calendar &amp; Postponements</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&amp;family=Noto+Sans+Arabic:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'canvas-navy': '#04132b',
+            'card-navy': '#0d1b33',
+            'card-elevated': '#172847',
+            'cyan-accent': '#00bcd4',
+            'cyan-glow': 'rgba(0, 188, 212, 0.35)',
+            'amber-gold': '#f59e0b',
+            'amber-glow': 'rgba(245, 158, 11, 0.25)',
+            'coral-danger': '#ef4444'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans Arabic"', 'Outfit', 'sans-serif'],
+            mono: ['Outfit', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #04132b;
+      color: #f1f5f9;
+      font-family: 'Noto Sans Arabic', 'Outfit', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .cyan-halo {
+      box-shadow: 0 0 16px rgba(0, 188, 212, 0.3);
+    }
+    .cyan-border-glow {
+      box-shadow: 0 0 14px rgba(0, 188, 212, 0.2), inset 0 0 8px rgba(0, 188, 212, 0.1);
+    }
+    .amber-halo {
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.2);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .custom-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#04132b] text-slate-100 font-sans min-h-screen overflow-x-hidden antialiased selection:bg-[#00bcd4] selection:text-slate-950">
+<!-- Mobile Frame Container: strict compact mobile 390px, max-w-[430px] mx-auto, single column -->
+<main class="w-full max-w-[430px] mx-auto min-h-screen relative flex flex-col pb-28 px-4 overflow-x-hidden">
+<!-- Top App Bar: Sticky top-0 -->
+<header class="sticky top-0 bg-[#04132b]/95 backdrop-blur-md z-40 -mx-4 px-4 py-3 border-b border-cyan-500/20 flex items-center justify-between"><div class="flex items-center gap-2.5">
+  <div class="w-10 h-10 rounded-xl overflow-hidden bg-[#0d1b33] border border-[#00bcd4]/40 flex items-center justify-center p-0.5 shadow-sm shrink-0">
+    <img alt="KaMSA Crest" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCaW8Wr-fWLR9td7EqVniIviWzpjixwz2sb7gGdQY0gL1OynRNLEbGGQ9keTpNyU41xYhrC0lZv-kSkLjsSXyzVOEsS8SG-fVvfG_Ej391poyTicrAOSPqzGtPpo3O3Ojut2YvuRH7mSlunWK72R2VV-uBXMPhAHNZfNFggiUeubYPPHvY7poakxDPFRbbreREMU7L51vxjOe3octbhUDcPBNbJaWAo2lbwRHBqsMFbm1DudmLy57jXn3kKp2J2p9qP2h0">
+  </div>
+  <div class="flex flex-col">
+    <div class="flex items-center gap-1.5">
+      <span class="text-base text-white font-bold tracking-tight">التقويم والتأجيل</span>
+      <span class="text-slate-400 text-xs">•</span>
+      <span class="text-xs text-[#00bcd4] font-bold tracking-wider">CALENDAR</span>
+    </div>
+    <span class="text-[10px] text-slate-400 font-medium tracking-wide">KaMSA FPL • دوري طلاب طب كسلا</span>
+  </div>
+</div>
+<div class="flex items-center gap-1.5">
+  <button aria-label="Settings and Filter" class="w-9 h-9 rounded-xl bg-[#0d1b33] hover:border-[#00bcd4]/50 border border-white/10 text-slate-300 hover:text-[#00bcd4] transition-all flex items-center justify-center active:scale-95 shadow-sm">
+    <span class="material-symbols-outlined text-[20px]">tune</span>
+  </button>
+</div></header>
+<!-- Horizontal Filter Pills Row -->
+<nav aria-label="فلتر الجولات" class="flex items-center gap-2 py-3 overflow-x-auto custom-scroll -mx-4 px-4 shrink-0">
+<button class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0d1b33] text-slate-300 border border-slate-700/60 hover:border-cyan-500/30 transition">
+        الكل • All
+      </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0d1b33] text-slate-300 border border-slate-700/60 hover:border-cyan-500/30 transition">
+        جولة 4
+      </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#00bcd4] text-slate-950 cyan-halo border border-[#00bcd4] flex items-center gap-1.5 shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-950 animate-pulse"></span>
+        جولة 5 (الحالية)
+      </button>
+<button class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0d1b33] text-slate-300 border border-slate-700/60 hover:border-cyan-500/30 transition">
+        جولة 6
+      </button>
+<button class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0d1b33] text-amber-300 border border-amber-500/30 hover:border-amber-400/50 flex items-center gap-1.5 transition">
+<span class="">مؤجلات • Postponed</span>
+<span class="w-4 h-4 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-bold flex items-center justify-center">1</span>
+</button>
+</nav>
+<!-- Top Urgent Notice Card -->
+<section class="mb-4 p-3.5 rounded-2xl bg-[#0d1b33]/90 border border-amber-500/40 amber-halo relative overflow-hidden">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">warning</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-1 mb-1">
+<h2 class="text-xs font-bold text-amber-300 truncate">تنبيه طبي وتأجيل مواعيد</h2>
+<span class="text-[10px] text-amber-400/90 font-mono font-medium shrink-0">طوارئ المستشفى</span>
+</div>
+<p class="text-[11px] text-slate-300 leading-relaxed">
+            تأجيل ديربي دفعة 30 ضد أطباء الامتياز بسبب طوارئ ونبطشيات العناية المكثفة بمستشفى كسلا المرجعي.
+          </p>
+</div>
+</div>
+</section>
+<!-- Stacked Gameweek Cards (Single Column) -->
+<div class="space-y-4">
+<!-- ================= GW 5 (ACTIVE CURRENT GAMEWEEK) ================= -->
+<article class="bg-[#0d1b33] rounded-2xl border border-cyan-500/40 p-4 cyan-border-glow relative">
+<!-- GW Card Header Row -->
+<div class="flex items-center justify-between pb-3 border-b border-white/10 gap-2">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#00bcd4] animate-ping"></span>
+<h2 class="text-base font-extrabold text-white flex items-center gap-1.5">
+<span class="">جولة 5 (الحالية)</span>
+<span class="text-[11px] font-normal text-slate-400 font-mono hidden xs:inline">• GW 5</span>
+</h2>
+</div>
+<!-- Cyan pill for current GW deadline with #00bcd4 glow -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#00bcd4]/15 border border-[#00bcd4]/50 text-[#00bcd4] text-[11px] font-bold shrink-0">
+<span class="material-symbols-outlined text-[14px]">lock_clock</span>
+<span class="">الخميس 8:00م</span>
+</div>
+</div>
+<!-- Fixtures Container -->
+<div class="mt-3 space-y-3">
+<!-- FIXTURE 1: NORMAL PENDING -->
+<div class="bg-card-elevated/80 rounded-xl p-3 border border-white/5">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] text-slate-300 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px] text-[#00bcd4]">calendar_today</span>
+                الجمعة 24 أكتوبر • 4:30 م
+              </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-600 text-slate-300 bg-slate-800/80">
+                قادمة Pending
+              </span>
+</div>
+<!-- Teams VS Row -->
+<div class="flex items-center justify-between py-1.5">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<div class="w-7 h-7 rounded-lg bg-[#00bcd4]/15 border border-[#00bcd4]/30 flex items-center justify-center font-bold text-xs text-[#00bcd4] shrink-0">31</div>
+<span class="font-bold text-sm text-white truncate">دفعة 31 (السناير)</span>
+</div>
+<div class="px-2.5 py-0.5 rounded bg-black/40 text-[11px] font-mono font-bold text-[#00bcd4] mx-2 shrink-0">
+                VS
+              </div>
+<div class="flex items-center justify-end gap-2 flex-1 min-w-0 text-left">
+<span class="font-bold text-sm text-white truncate">دفعة 32 (البرنسات)</span>
+<div class="w-7 h-7 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center font-bold text-xs text-slate-200 shrink-0">32</div>
+</div>
+</div>
+<!-- Venue Chip -->
+<div class="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+<span class="flex items-center gap-1 truncate">
+<span class="material-symbols-outlined text-[13px] text-[#00bcd4]">stadium</span>
+<span class="">ملعب الكلية 1 (شريحة موقع مدمجة)</span>
+</span>
+<span class="text-[10px] text-[#00bcd4]/90 font-medium shrink-0 mr-2">ديربي العيادات</span>
+</div>
+</div>
+<!-- FIXTURE 2: POSTPONED FIXTURE -->
+<div class="bg-card-elevated/90 rounded-xl p-3 border border-amber-500/40 amber-halo relative overflow-hidden">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span class="text-[11px] text-slate-400 line-through decoration-amber-400">
+                  الجمعة 24 أكتوبر • 4:30 م
+                </span>
+</div>
+<!-- Status: Postponed (Amber-gold pill) -->
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f59e0b] text-slate-950 flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[13px]">schedule</span>
+                مؤجل Postponed
+              </span>
+</div>
+<!-- Teams VS Row -->
+<div class="flex items-center justify-between py-1.5">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<div class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-bold text-xs text-amber-300 shrink-0">30</div>
+<span class="font-bold text-sm text-amber-100 truncate">أطباء الامتياز</span>
+</div>
+<div class="px-2.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-[11px] font-mono font-bold text-amber-300 mx-2 shrink-0">
+                VS
+              </div>
+<div class="flex items-center justify-end gap-2 flex-1 min-w-0 text-left">
+<span class="font-bold text-sm text-amber-100 truncate">دفعة 30 (الخريجون)</span>
+<div class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-bold text-[10px] text-amber-300 shrink-0">امتياز</div>
+</div>
+</div>
+<!-- Rescheduled Banner Box -->
+<div class="mt-2.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-1">
+<div class="flex items-center gap-1 text-[11px] font-bold text-amber-300 truncate">
+<span class="material-symbols-outlined text-[15px] text-amber-400 shrink-0">arrow_forward</span>
+<span class="truncate">نُقلت إلى: الخميس 30 أكتوبر • 8:30 م</span>
+</div>
+<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 shrink-0">DGW 6 محتمل</span>
+</div>
+<!-- Venue Chip -->
+<div class="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+<span class="flex items-center gap-1 truncate">
+<span class="material-symbols-outlined text-[13px] text-amber-400">location_on</span>
+<span class="">ميدان المستشفى المرجعي (طوارئ الباطنية)</span>
+</span>
+</div>
+</div>
+<!-- FIXTURE 3: CANCELLED FIXTURE -->
+<div class="bg-card-elevated/70 rounded-xl p-3 border border-red-500/30 relative">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] text-slate-400 line-through">
+                السبت 25 أكتوبر • 6:00 م
+              </span>
+<!-- Status: Cancelled -->
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#ef4444] text-white flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">cancel</span>
+                أُلغيت Cancelled
+              </span>
+</div>
+<!-- Teams VS Row -->
+<div class="flex items-center justify-between py-1.5 opacity-75">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs text-slate-300 shrink-0">33</div>
+<span class="font-bold text-sm text-slate-300 truncate">دفعة 33 (الجدد)</span>
+</div>
+<div class="px-2.5 py-0.5 rounded bg-black/40 text-[11px] font-mono font-bold text-red-400 mx-2 shrink-0">
+                X
+              </div>
+<div class="flex items-center justify-end gap-2 flex-1 min-w-0 text-left">
+<span class="font-bold text-sm text-slate-300 truncate">أطباء مستشفى كسلا</span>
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-[10px] text-slate-300 shrink-0">طب</div>
+</div>
+</div>
+<div class="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+<span class="flex items-center gap-1 truncate">
+<span class="material-symbols-outlined text-[13px] text-red-400">info</span>
+<span class="">إلغاء لتعارض مع امتحانات المعادلة</span>
+</span>
+<span class="text-[10px] text-red-300/80 font-medium shrink-0 mr-1">Blank GW</span>
+</div>
+</div>
+</div>
+</article>
+<!-- ================= GW 4 (COMPLETED / PLAYED) ================= -->
+<article class="bg-[#0d1b33] rounded-2xl border border-cyan-500/20 p-4">
+<!-- GW Card Header Row -->
+<div class="flex items-center justify-between pb-3 border-b border-white/10">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+<h2 class="text-base font-extrabold text-slate-300 flex items-center gap-1.5">
+<span class="">جولة 4</span>
+<span class="text-[11px] font-normal text-slate-500 font-mono">• GW 4</span>
+</h2>
+</div>
+<div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/60 text-slate-300 text-[11px]">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">check_circle</span>
+<span class="">مكتملة وانتهت</span>
+</div>
+</div>
+<!-- Fixture 1: Played -->
+<div class="mt-3 bg-card-elevated/50 rounded-xl p-3 border border-white/5">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] text-slate-400">
+              الجمعة 17 أكتوبر • انتهت
+            </span>
+<!-- Status: Played -->
+<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#00bcd4] text-slate-950 flex items-center gap-1 cyan-halo">
+<span class="material-symbols-outlined text-[13px] font-bold">done</span>
+              لعبت Played
+            </span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<div class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center font-bold text-xs text-[#00bcd4] shrink-0">31</div>
+<span class="font-bold text-sm text-white truncate">دفعة 31 (السناير)</span>
+</div>
+<!-- Score result -->
+<div class="px-3 py-1 rounded-lg bg-slate-950 border border-cyan-500/40 text-sm font-mono font-black text-[#00bcd4] mx-2 shrink-0 shadow-inner">
+              3 - 2
+            </div>
+<div class="flex items-center justify-end gap-2 flex-1 min-w-0 text-left">
+<span class="font-bold text-sm text-slate-300 truncate">دفعة 30 (الخريجون)</span>
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs text-slate-300 shrink-0">30</div>
+</div>
+</div>
+<div class="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+<span class="flex items-center gap-1 truncate">
+<span class="material-symbols-outlined text-[13px] text-[#00bcd4]">sports_soccer</span>
+<span class="">أهداف: د. مهند (2) • د. عثمان (1)</span>
+</span>
+<span class="text-[10px] text-[#00bcd4] font-bold shrink-0 mr-1">BPS معتمد</span>
+</div>
+</div>
+</article>
+<!-- ================= GW 6 (UPCOMING GAMEWEEK) ================= -->
+<article class="bg-[#0d1b33] rounded-2xl border border-cyan-500/20 p-4">
+<div class="flex items-center justify-between pb-3 border-b border-white/10">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+<h2 class="text-base font-extrabold text-slate-300 flex items-center gap-1.5">
+<span class="">جولة 6 (القادمة)</span>
+<span class="text-[11px] font-normal text-slate-500 font-mono">• GW 6</span>
+</h2>
+</div>
+<div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/60 text-slate-300 text-[11px]">
+<span class="material-symbols-outlined text-[13px]">lock_clock</span>
+<span class="">الجمعة 31 أكتوبر 5:00م</span>
+</div>
+</div>
+<div class="mt-3 bg-card-elevated/50 rounded-xl p-3 border border-white/5">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] text-slate-400">
+              الجمعة 31 أكتوبر • أسبوع الديربي الإكلينيكي
+            </span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-600 text-slate-400">
+              قادمة Pending
+            </span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<div class="flex items-center gap-2 flex-1 min-w-0">
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-xs text-slate-200 shrink-0">33</div>
+<span class="font-bold text-sm text-white truncate">دفعة 33 (الجدد)</span>
+</div>
+<div class="px-2.5 py-0.5 rounded bg-black/40 text-[11px] font-mono font-bold text-slate-400 mx-2 shrink-0">
+              VS
+            </div>
+<div class="flex items-center justify-end gap-2 flex-1 min-w-0 text-left">
+<span class="font-bold text-sm text-white truncate">أطباء المستشفى</span>
+<div class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center font-bold text-[10px] text-[#00bcd4] shrink-0">مستشفى</div>
+</div>
+</div>
+<!-- Highlight Double Gameweek note -->
+<div class="mt-2.5 p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-between gap-1 text-[11px] text-cyan-300">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[15px] text-[#00bcd4] shrink-0">sync_alt</span>
+<span class="truncate">تشمل المباراة المؤجلة لدفعة 30 (أسبوع مزدوج DGW)</span>
+</div>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-[#00bcd4] border border-cyan-500/30 shrink-0">DGW</span>
+</div>
+</div>
+</article>
+</div>
+<!-- Official Rule Info Banner Bottom -->
+<section class="mt-4 mb-2 p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/30 flex items-start gap-3">
+<div class="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-[#00bcd4] shrink-0 mt-0.5 cyan-halo">
+<span class="material-symbols-outlined text-[20px]">info</span>
+</div>
+<div>
+<h3 class="text-xs font-bold text-cyan-300">قاعدة احتساب نقاط الفانتزي للمباريات المؤجلة</h3>
+<p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+          الجولات المؤجلة تُنسب للجولة التي تلعب فيها فعلياً — Postponed fixtures count in the gameweek they are actually played in (تُطبق قواعد Double / Blank Gameweek الرسمية لطوارئ المستشفى).
+        </p>
+</div>
+</section>
+<!-- Fixed Bottom Navigation Bar (80px height, fixed bottom-0 max-w-[430px] mx-auto) -->
+<nav class="fixed bottom-0 inset-x-0 w-full max-w-[430px] mx-auto z-50 flex justify-around items-center px-2 py-1.5 h-16 bg-[#04132b]/95 backdrop-blur-md border-t border-cyan-500/20 shadow-2xl">
+  <!-- 1. الرئيسية (Home) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-[#00bcd4] transition-colors py-1 active:scale-95 flex-1" href="#">
+    <span class="material-symbols-outlined text-[20px]">home</span>
+    <span class="text-[11px] font-semibold mt-0.5">الرئيسية</span>
+  </a>
+  <!-- 2. المباريات (Active) -->
+  <a class="flex flex-col items-center justify-center text-[#00bcd4] font-bold py-1 active:scale-95 flex-1 relative" href="#">
+    <div class="relative flex items-center justify-center">
+      <span class="material-symbols-outlined text-[20px] text-[#00bcd4]">calendar_month</span>
+      <span class="w-1.5 h-1.5 bg-[#00bcd4] rounded-full absolute -top-0.5 -right-0.5 animate-pulse shadow-sm"></span>
+    </div>
+    <span class="text-[11px] font-bold mt-0.5 text-[#00bcd4]">المباريات</span>
+  </a>
+  <!-- 3. تشكيلتي (Pitch) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-[#00bcd4] transition-colors py-1 active:scale-95 flex-1" href="#">
+    <span class="material-symbols-outlined text-[20px]">stadium</span>
+    <span class="text-[11px] font-semibold mt-0.5">تشكيلتي</span>
+  </a>
+  <!-- 4. الانتقالات (Transfers) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-[#00bcd4] transition-colors py-1 active:scale-95 flex-1" href="#">
+    <span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+    <span class="text-[11px] font-semibold mt-0.5">الانتقالات</span>
+  </a>
+  <!-- 5. حسابي (Profile) -->
+  <a class="flex flex-col items-center justify-center text-slate-400 hover:text-[#00bcd4] transition-colors py-1 active:scale-95 flex-1" href="#">
+    <span class="material-symbols-outlined text-[20px]">account_circle</span>
+    <span class="text-[11px] font-semibold mt-0.5">حسابي</span>
+  </a>
+</nav>
+</main>
+
+
+</body></html>
