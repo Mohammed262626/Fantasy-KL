@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
@@ -319,53 +320,11 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
   // ---------- segmented tabs ----------
 
   Widget _segments(String myBatch) {
-    Widget tab(String label, bool active, VoidCallback onTap) {
-      return Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            decoration: BoxDecoration(
-              color: active ? K.cyan : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
-              boxShadow: active
-                  ? [BoxShadow(color: K.cyan.withValues(alpha: 0.35), blurRadius: 12)]
-                  : null,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                color: active ? K.canvas : _muted.withValues(alpha: 0.8),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF081730),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF1A2C4E)),
-      ),
-      child: Row(
-        children: [
-          tab('الترتيب العام', _batchFilter == null, () => setState(() => _batchFilter = null)),
-          if (myBatch.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            tab('دوري دفعتك (دفعة $myBatch)', _batchFilter == myBatch,
-                () => setState(() => _batchFilter = myBatch)),
-          ],
-        ],
-      ),
+    return KamsaSegments(
+      style: KamsaSegmentStyle.filled,
+      labels: ['الترتيب العام', if (myBatch.isNotEmpty) 'دوري دفعتك (دفعة $myBatch)'],
+      index: myBatch.isNotEmpty && _batchFilter == myBatch ? 1 : 0,
+      onChanged: (i) => setState(() => _batchFilter = i == 1 ? myBatch : null),
     );
   }
 

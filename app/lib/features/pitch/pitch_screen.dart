@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
+import '../transfers/transfers_screen.dart';
 import 'pitch_providers.dart';
 import 'player_picker_sheet.dart';
 
@@ -34,10 +36,26 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   bool _initialized = false;
   FEntry? _entry;
 
+  /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
+  int _tab = 0;
+  final ScrollController _scroll = ScrollController();
+
   @override
   void initState() {
     super.initState();
     _restorePrefs();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _setTab(int i) {
+    if (i == _tab) return;
+    setState(() => _tab = i);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _restorePrefs() async {
@@ -657,6 +675,134 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     return FittedBox(fit: BoxFit.scaleDown, child: row);
   }
 
+  // ---------------------------------------------------------- tab 1 · النقاط
+
+  /// النقاط — real numbers only: the last published gameweek result (when one
+  /// exists) plus each squad player's season points. Nothing is invented.
+  Widget _pointsTab(List<FSquadPlayer> squadList) {
+    final last = ref.watch(latestGwResultProvider).value;
+    final season = ref.watch(playerSeasonPointsProvider).value;
+    final hasSeason = season != null && season.isNotEmpty;
+
+    final ranked = [...squadList]
+      ..sort((a, b) => (season?[b.playerId] ?? 0).compareTo(season?[a.playerId] ?? 0));
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: K.panel,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: K.lineDark),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(last == null ? 'آخر جولة منشورة' : 'الجولة ${last.gameweek.number}',
+                          style: GoogleFonts.spaceGrotesk(
+                              fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                      const SizedBox(height: 4),
+                      Text(
+                        last == null
+                            ? 'لم تُنشر أي جولة بعد — تُحسب النقاط بعد نشر الجولة.'
+                            : 'منها ${last.basePoints} نقطة أساسية',
+                        style: const TextStyle(fontSize: 10.5, color: K.textDim, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  last == null ? '—' : '${last.totalPoints}',
+                  style: GoogleFonts.jetBrainsMono(
+                      fontSize: 24, fontWeight: FontWeight.w700, color: K.primary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            decoration: BoxDecoration(
+              color: K.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: K.outline),
+            ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                  child: Row(
+                    children: [
+                      Text('نقاط الموسم',
+                          style: GoogleFonts.spaceGrotesk(
+                              fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                      const Spacer(),
+                      const Text('لكل لاعب من فريقك',
+                          style: TextStyle(fontSize: 10, color: K.textDim)),
+                    ],
+                  ),
+                ),
+                if (!hasSeason)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text('لم تُحتسب أي نقاط بعد.',
+                          style: TextStyle(fontSize: 11, color: K.textDim)),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < ranked.length; i++) ...[
+                    if (i > 0)
+                      Divider(height: 1, thickness: 1, color: K.outline.withValues(alpha: 0.5)),
+                    _pointsRow(ranked[i], season[ranked[i].playerId] ?? 0),
+                  ],
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pointsRow(FSquadPlayer p, int points) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: K.canvas,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: K.outline),
+            ),
+            child: Text(p.player.positionAr,
+                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: K.cyan)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(p.player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: Colors.white)),
+          ),
+          Text('$points',
+              style: GoogleFonts.jetBrainsMono(
+                  fontSize: 12.5, fontWeight: FontWeight.w700, color: K.primary)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final entryA = ref.watch(entryProvider);
@@ -678,6 +824,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
+          controller: _scroll,
           slivers: [
             // shared top bar — KaMSA Fantasy + GW + budget (design/05-pitch)
             SliverToBoxAdapter(
@@ -708,190 +855,216 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                       ),
               ),
             ),
+            // ---------------- تشكيلتي · النقاط · الانتقالات ----------------
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text('تشكيلتي',
-                          style: GoogleFonts.spaceGrotesk(
-                              fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                    ),
-                    if (entryA.value != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                            color: K.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: K.outline)),
-                        child: Text(
-                            '${_formationLabel(squadList)} • ${_validXI(squadList) ? 'صالح' : 'غير صالح'}',
-                            style: const TextStyle(
-                                fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
-                      ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                child: KamsaSegments(
+                  labels: const ['تشكيلتي', 'النقاط', 'الانتقالات'],
+                  index: _tab,
+                  onChanged: _setTab,
                 ),
               ),
             ),
-            if (entryA.value == null)
+
+            // ------------------------ tab 0 · تشكيلتي (the board) ----------
+            if (_tab == 0) ...[
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 24, 14, 24),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        const Icon(Icons.sports_soccer, size: 48, color: K.textDim),
-                        const SizedBox(height: 8),
-                        const Text('أنشئ فريقك أولاً',
-                            style: TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                        const SizedBox(height: 6),
-                        FilledButton(
-                            onPressed: _createEntryIfNeeded,
-                            child: const Text('إنشاء الفريق')),
-                      ],
-                    ),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text('تشكيلتي',
+                            style: GoogleFonts.spaceGrotesk(
+                                fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                      if (entryA.value != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                              color: K.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: K.outline)),
+                          child: Text(
+                              '${_formationLabel(squadList)} • ${_validXI(squadList) ? 'صالح' : 'غير صالح'}',
+                              style: const TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
+                        ),
+                    ],
                   ),
                 ),
-              )
-            else
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (squadList.length < 15)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: K.amber.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: K.amber.withValues(alpha: 0.45)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.warning_amber_rounded, color: K.amber, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'فريقك ناقص ${15 - squadList.length} لاعباً (${squadList.length}/15) — أكمل التشكيلة من الانتقالات',
-                                  style: const TextStyle(fontSize: 11, color: Colors.white, height: 1.3),
+              ),
+              if (entryA.value == null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 24, 14, 24),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const Icon(Icons.sports_soccer, size: 48, color: K.textDim),
+                          const SizedBox(height: 8),
+                          const Text('أنشئ فريقك أولاً',
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                          const SizedBox(height: 6),
+                          FilledButton(
+                              onPressed: _createEntryIfNeeded,
+                              child: const Text('إنشاء الفريق')),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (squadList.length < 15)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: K.amber.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: K.amber.withValues(alpha: 0.45)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.warning_amber_rounded, color: K.amber, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'فريقك ناقص ${15 - squadList.length} لاعباً (${squadList.length}/15) — أكمل التشكيلة من الانتقالات',
+                                    style: const TextStyle(fontSize: 11, color: Colors.white, height: 1.3),
+                                  ),
                                 ),
-                              ),
-                              TextButton(
-                                onPressed: () => context.go('/transfers'),
-                                child: const Text('الانتقالات'),
-                              ),
-                            ],
+                                TextButton(
+                                  onPressed: () => context.go('/transfers'),
+                                  child: const Text('الانتقالات'),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    const SizedBox(height: 4),
-                    // pitch board — grows to fill the remaining height
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                        child: Container(
-                          decoration: BoxDecoration(
-                              color: K.header,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: K.lineDark)),
-                          child: CustomPaint(
-                            painter: const _PitchPainter(),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 280),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: [
-                                  _slotRow(squadList, rows.gk, bench: false, position: 'GK'),
-                                  _slotRow(squadList, rows.def, bench: false, position: 'DEF'),
-                                  _slotRow(squadList, rows.mid, bench: false, position: 'MID'),
-                                  _slotRow(squadList, rows.fwd, bench: false, position: 'FWD'),
-                                ],
+                      const SizedBox(height: 4),
+                      // pitch board — grows to fill the remaining height
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                          child: Container(
+                            decoration: BoxDecoration(
+                                color: K.header,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: K.lineDark)),
+                            child: CustomPaint(
+                              painter: const _PitchPainter(),
+                              child: Container(
+                                constraints: const BoxConstraints(minHeight: 280),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    _slotRow(squadList, rows.gk, bench: false, position: 'GK'),
+                                    _slotRow(squadList, rows.def, bench: false, position: 'DEF'),
+                                    _slotRow(squadList, rows.mid, bench: false, position: 'MID'),
+                                    _slotRow(squadList, rows.fwd, bench: false, position: 'FWD'),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (!_dragHintSeen)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                              color: K.surface,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: K.cyan.withValues(alpha: 0.3))),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.touch_app, color: K.cyan, size: 18),
-                              const SizedBox(width: 6),
-                              const Expanded(
-                                  child: Text('اسحب اللاعبين لمبادلة المواقع',
-                                      style: TextStyle(fontSize: 11, color: Colors.white))),
-                              TextButton(onPressed: _markDragSeen, child: const Text('فهمت')),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.event_seat, size: 16, color: K.textDim),
-                              const SizedBox(width: 6),
-                              Text('البدلاء',
-                                  style: GoogleFonts.spaceGrotesk(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white)),
-                              const Spacer(),
-                              const Text('رتّبهم بالسحب',
-                                  style: TextStyle(fontSize: 10, color: K.textDim)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                      if (!_dragHintSeen)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                                 color: K.surface,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: K.outline)),
-                            child: Center(
-                                child: _slotRow(squadList, const [100, 101, 102, 103],
-                                    bench: true)),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: K.cyan.withValues(alpha: 0.3))),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.touch_app, color: K.cyan, size: 18),
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                    child: Text('اسحب اللاعبين لمبادلة المواقع',
+                                        style: TextStyle(fontSize: 11, color: Colors.white))),
+                                TextButton(onPressed: _markDragSeen, child: const Text('فهمت')),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _saving ? null : _saveLineup,
-                          icon: _saving
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.save_outlined),
-                          label: const Text('حفظ التشكيلة'),
-                          style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14)),
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.event_seat, size: 16, color: K.textDim),
+                                const SizedBox(width: 6),
+                                Text('البدلاء',
+                                    style: GoogleFonts.spaceGrotesk(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white)),
+                                const Spacer(),
+                                const Text('رتّبهم بالسحب',
+                                    style: TextStyle(fontSize: 10, color: K.textDim)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                  color: K.surface,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: K.outline)),
+                              child: Center(
+                                  child: _slotRow(squadList, const [100, 101, 102, 103],
+                                      bench: true)),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _saving ? null : _saveLineup,
+                            icon: _saving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.save_outlined),
+                            label: const Text('حفظ التشكيلة'),
+                            style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 14)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+            ],
+
+            // ------------------------ tab 1 · النقاط -----------------------
+            if (_tab == 1)
+              SliverToBoxAdapter(child: _pointsTab(squadList)),
+
+            // ------------------------ tab 2 · الانتقالات -------------------
+            if (_tab == 2)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: TransfersScreen(embedded: true),
               ),
           ],
         ),

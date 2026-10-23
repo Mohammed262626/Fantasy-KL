@@ -27,7 +27,11 @@ class _Pending {
 
 /// سوق الانتقالات — design/10-transfers (+ 09-transfer-confirm sheet).
 class TransfersScreen extends ConsumerStatefulWidget {
-  const TransfersScreen({super.key});
+  const TransfersScreen({super.key, this.embedded = false});
+
+  /// When true only the body is rendered — no [Scaffold], no `SafeArea` and no
+  /// top bar — so the screen can live inside the pitch screen's tabs.
+  final bool embedded;
 
   @override
   ConsumerState<TransfersScreen> createState() => _TransfersScreenState();
@@ -132,42 +136,59 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
     final canTrade = openGw != null && squad.length == 15;
 
-    return Scaffold(
-      backgroundColor: K.canvas,
-      body: Column(
-        children: [
-          _header(gwNumber),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 12),
-              children: [
-                _statsRibbon(freeLeft, remaining, totalHits),
-                if (openGw == null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                    child: _notice(
-                      latestGw == null
-                          ? 'لم يُعلن أي جولة بعد — سيُفتح سوق الانتقالات مع إعلان الجولة الأولى.'
-                          : 'انتهت مهلة الجولة $latestGw — سوق الانتقالات مغلق حتى إعلان الجولة القادمة.',
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                  child: _pendingCard(activePending, delta, remaining),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                  child: _filters(teamNames),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                  child: _marketTable(market, points, fixtures, squad, activePending, canTrade),
-                ),
-              ],
+    final list = ListView(
+      padding: const EdgeInsets.only(bottom: 12),
+      children: [
+        _statsRibbon(freeLeft, remaining, totalHits),
+        if (openGw == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+            child: _notice(
+              latestGw == null
+                  ? 'لم يُعلن أي جولة بعد — سيُفتح سوق الانتقالات مع إعلان الجولة الأولى.'
+                  : 'انتهت مهلة الجولة $latestGw — سوق الانتقالات مغلق حتى إعلان الجولة القادمة.',
             ),
           ),
-          _cta(activePending, totalHits, canTrade),
-        ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+          child: _pendingCard(activePending, delta, remaining),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          child: _filters(teamNames),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          child: _marketTable(market, points, fixtures, squad, activePending, canTrade),
+        ),
+      ],
+    );
+
+    // Embedded inside the pitch screen's tabs: the shell already provides the
+    // Scaffold, the SafeArea and the top bar.
+    if (widget.embedded) {
+      return Container(
+        color: K.canvas,
+        child: Column(
+          children: [
+            Expanded(child: list),
+            _cta(activePending, totalHits, canTrade),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: K.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _header(gwNumber),
+            Expanded(child: list),
+            _cta(activePending, totalHits, canTrade),
+          ],
+        ),
       ),
     );
   }
