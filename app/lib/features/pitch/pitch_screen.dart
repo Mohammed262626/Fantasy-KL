@@ -36,6 +36,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   bool _saving = false;
   bool _dragHintSeen = false;
   bool _initialized = false;
+  bool _lineupSyncing = false;
   FEntry? _entry;
 
   /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
@@ -588,40 +589,44 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   Future<void> _openSwitchPicker(FSquadPlayer sp) async {
     final entry = _entry;
     if (entry == null) return _snack('أنشئ فريقك أولاً');
+    final squad = _currentSquad();
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
       builder: (_) => PlayerPickerSheet(
-        squad: _currentSquad(),
+        squad: squad,
         position: sp.player.position,
+        replacingPlayerId: sp.playerId,
         onPicked: (p) async {
           Navigator.pop(context);
           try {
-            await ref.read(dbProvider).rpc('squad_remove_player', params: {'p_player_id': sp.playerId});
-            await ref.read(dbProvider).rpc('squad_add_player', params: {'p_player_id': p.id});
+            // A squad change is a transfer: let the server enforce budget,
+            // club/position limits and free-transfer hits, and remap the
+            // saved lineup + captain/vice in one transaction.
+            final res = await ref.read(dbProvider).rpc('apply_transfers', params: {
+              'p_transfers': [
+                {'out': sp.playerId, 'in': p.id},
+              ],
+            });
             ref.invalidate(squadProvider(entry.id));
-            if (mounted) {
-              setState(() {
-                for (var i = 0; i < 11; i++) {
-                  if (_starters[i] == sp.playerId) _starters[i] = p.id;
-                }
-                for (var i = 0; i < 4; i++) {
-                  if (_bench[i] == sp.playerId) _bench[i] = p.id;
-                }
-              });
-            }
+            ref.invalidate(entryProvider);
+            ref.invalidate(gwTransferLogProvider);
+            if (!mounted) return true;
+            setState(() {
+              for (var i = 0; i < 11; i++) {
+                if (_starters[i] == sp.playerId) _starters[i] = p.id;
+              }
+              for (var i = 0; i < 4; i++) {
+                if (_bench[i] == sp.playerId) _bench[i] = p.id;
+              }
+              if (_captain == sp.playerId) _captain = p.id;
+              if (_vice == sp.playerId) _vice = p.id;
+            });
+            final hits = res is Map ? ((res['hits'] as num?)?.toInt() ?? 0) : 0;
+            _snack(hits > 0 ? 'تمت التبديلة — خصم $hits نقاط' : 'تمت التبديلة');
           } catch (e) {
-            // The sell + buy is not a single transaction: if the buy fails after
-            // the sell succeeded, re-add the sold player so the squad never
-            // silently drops below 15.
-            try {
-              await ref.read(dbProvider).rpc('squad_add_player', params: {'p_player_id': sp.playerId});
-              ref.invalidate(squadProvider(entry.id));
-            } catch (_) {
-              // rollback failed too — surface the original error below
-            }
             _snack(squadErrorAr(_errText(e)));
           }
           return true;
@@ -812,9 +817,32 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     final squadAsync = entryA.value != null ? ref.watch(squadProvider(entryA.value!.id)) : null;
     final List<FSquadPlayer> squadList = squadAsync?.value ?? const <FSquadPlayer>[];
 
-    if (!_initialized && entryA.value != null && squadList.isNotEmpty) {
+    // First load: hydrate from the saved lineup (or a legal default).
+    // Later: if a lineup player is no longer in the squad (e.g. a transfer was
+    // applied from the transfers tab), reload the server lineup, which
+    // apply_transfers has already remapped. Additions alone never reset a
+    // draft, because every lineup id is still present.
+    final squadIds = squadList.map((s) => s.playerId).toSet();
+    final lineupIds = <String>{
+      ..._starters.whereType<String>(),
+      ..._bench.whereType<String>(),
+      ?_captain,
+      ?_vice,
+    };
+    final staleLineup = _initialized &&
+        squadList.isNotEmpty &&
+        lineupIds.any((id) => !squadIds.contains(id));
+    if (((!_initialized && entryA.value != null && squadList.isNotEmpty) || staleLineup) &&
+        !_lineupSyncing) {
       _initialized = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _initLineup(squadList));
+      _lineupSyncing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          await _initLineup(squadList);
+        } finally {
+          _lineupSyncing = false;
+        }
+      });
     }
 
     final rows = _rowSlots(squadList);

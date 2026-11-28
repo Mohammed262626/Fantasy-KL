@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/selection_rules.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
@@ -852,15 +853,19 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
   Future<void> _pickOut(FPlayer inP, List<FSquadPlayer> squad, List<_Pending> pending) async {
     final pendingOut = pending.map((p) => p.out.playerId).toSet();
-    final spent = squad.fold<double>(0, (s, e) => s + e.purchasedPrice);
+    final pendingNet = pendingNetSpend(
+      pending.map((p) => (price: p.inP.price, soldPrice: p.out.purchasedPrice)),
+    );
 
     final eligible = squad.where((sp) {
       if (sp.player.position != inP.position) return false;
       if (pendingOut.contains(sp.playerId)) return false;
-      final sameTeam = squad.where((s) => s.player.teamName == inP.teamName && s.playerId != sp.playerId).length;
-      if (sameTeam >= 3) return false;
-      final newSpent = spent - sp.purchasedPrice + inP.price;
-      return newSpent <= 100.0 + 0.001;
+      return canBuyPlayer(
+        player: inP,
+        squad: squad,
+        replacingPlayerId: sp.playerId,
+        pendingNetSpend: pendingNet,
+      );
     }).toList();
 
     if (!mounted) return;

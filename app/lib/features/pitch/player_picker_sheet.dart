@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models.dart';
+import '../../core/selection_rules.dart';
 import '../../core/theme.dart';
 import 'pitch_providers.dart';
 
@@ -11,6 +12,7 @@ class PlayerPickerSheet extends ConsumerStatefulWidget {
     super.key,
     required this.squad,
     this.position,
+    this.replacingPlayerId,
     this.showCount = true,
     required this.onPicked,
   });
@@ -18,6 +20,10 @@ class PlayerPickerSheet extends ConsumerStatefulWidget {
 
   /// When set (GK/DEF/MID/FWD) the list is locked to that position.
   final String? position;
+
+  /// When set, the picker is a replacement: the outgoing player's price,
+  /// position slot and club slot are freed before the budget/limits are checked.
+  final String? replacingPlayerId;
   final bool showCount;
   final Future<bool> Function(FPlayer p) onPicked;
 
@@ -32,16 +38,9 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
   String? _posFilter; // GK | DEF | MID | FWD
 
   bool _owned(FPlayer p) => widget.squad.any((s) => s.playerId == p.id);
-  int _teamCount(String teamName) => widget.squad.where((s) => s.player.teamName == teamName).length;
   int _posCount(String pos) => widget.squad.where((s) => s.player.position == pos).length;
 
-  static int _posCap(String pos) => switch (pos) {
-        'GK' => 2,
-        'DEF' => 5,
-        'MID' => 5,
-        'FWD' => 3,
-        _ => 15,
-      };
+  static int _posCap(String pos) => positionCap(pos);
 
   static String _posCountLabel(String pos) => switch (pos) {
         'GK' => '🥅',
@@ -177,9 +176,29 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                         itemBuilder: (context, i) {
                           final p = list[i];
                           final owned = _owned(p);
-                          final teamFull = !owned && _teamCount(p.teamName) >= 3;
-                          final posFull = !owned && _posCount(p.position) >= _posCap(p.position);
-                          final blocked = !p.isAvailable || teamFull || posFull;
+                          final replacingId = widget.replacingPlayerId;
+                          final samePos = widget.squad
+                              .where((s) =>
+                                  s.playerId != replacingId &&
+                                  s.player.position == p.position)
+                              .length;
+                          final sameClub = widget.squad
+                              .where((s) =>
+                                  s.playerId != replacingId &&
+                                  s.player.teamName == p.teamName)
+                              .length;
+                          final teamFull = !owned && sameClub >= kClubLimit;
+                          final posFull = !owned && samePos >= _posCap(p.position);
+                          final canBuy = canBuyPlayer(
+                            player: p,
+                            squad: widget.squad,
+                            replacingPlayerId: replacingId,
+                          );
+                          final blocked = !owned && !canBuy;
+                          final budgetShort = blocked &&
+                              p.isAvailable &&
+                              !teamFull &&
+                              !posFull;
 
                           final bg = owned ? K.rowAlt : (i.isEven ? K.row : K.rowAlt);
 
@@ -242,6 +261,10 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                               if (posFull) ...[
                                                 const SizedBox(width: 6),
                                                 const Text('مركز كامل', style: TextStyle(color: K.amber, fontSize: 10)),
+                                              ],
+                                              if (budgetShort) ...[
+                                                const SizedBox(width: 6),
+                                                const Text('الميزانية', style: TextStyle(color: K.amber, fontSize: 10)),
                                               ],
                                             ],
                                           ),
