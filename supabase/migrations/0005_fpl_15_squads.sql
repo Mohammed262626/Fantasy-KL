@@ -12,9 +12,8 @@
 -- single UPDATE once the real rosters are confirmed.
 
 -- 1. Position vocabulary -----------------------------------------------------
-alter type app.position add value if not exists 'DEF';
-alter type app.position add value if not exists 'MID';
-alter type app.position add value if not exists 'FWD';
+-- ('DEF','MID','FWD' are added by 00045_position_enum.sql — an enum value
+-- cannot be added and used in the same transaction.)
 
 -- 2. Draft position classification ------------------------------------------
 -- Per team, outfielders by descending price:
