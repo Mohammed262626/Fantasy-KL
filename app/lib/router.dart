@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme.dart';
+import 'core/update_banner.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/pitch/pitch_screen.dart';
@@ -94,7 +95,12 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     return Scaffold(
-      body: child,
+      body: Column(
+        children: [
+          const UpdateBanner(),
+          Expanded(child: child),
+        ],
+      ),
       bottomNavigationBar: _KamsaNav(location: location),
     );
   }

@@ -264,9 +264,17 @@ String squadErrorAr(String message) {
     'no_transfers': 'لم تحدد أي انتقال',
     'invalid_transfer': 'بيانات الانتقال غير صحيحة',
   };
-  final key = message.replaceAll(RegExp(r'[^a-z0-9_ -]'), '').trim();
+  // Normalise both sides so Postgres messages ("lineup locked for this
+  // gameweek") match the underscore keys used by the RPCs.
+  String norm(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+      .replaceAll(RegExp(r'^_+|_+$'), '');
+
+  final key = norm(message);
   for (final k in m.keys) {
-    if (key.contains(k)) return m[k]!;
+    if (key.contains(norm(k))) return m[k]!;
   }
-  return 'خطأ: $message';
+  final cleaned = message.replaceAll(RegExp(r'[^a-z0-9_ -]'), '').trim();
+  return 'خطأ: $cleaned';
 }

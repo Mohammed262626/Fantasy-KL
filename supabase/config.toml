@@ -399,6 +399,10 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+#
+# latest-release is served with:
+#   supabase functions serve --env-file supabase/.env --no-verify-jwt
+# (`supabase/.env` holds GITHUB_REPO + GITHUB_TOKEN and is gitignored.)
 
 [analytics]
 enabled = true

@@ -162,7 +162,7 @@ class _CountdownState extends State<_Countdown> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Duration>(
       valueListenable: _left,
-      builder: (_, left, __) => Container(
+      builder: (_, left, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: K.surface,

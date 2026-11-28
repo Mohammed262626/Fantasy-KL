@@ -5,6 +5,7 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { statPoints, type StatRow } from "./scoring.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -16,54 +17,7 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
-// ---------- rules (position-aware) ----------
-// Keep in sync with app.scoring_rules (migration 0006_position_scoring.sql).
-const RULES: Record<string, number> = {
-  appearance: 1, assist: 3, motm: 3, own_goal: 0,
-  yellow: -2, red: -5,
-  saves_per3: 1, conceded_per2: -1,
-  gk_goal: 6, def_goal: 6, mid_goal: 5, fwd_goal: 4,
-  clean_sheet_gk: 4, clean_sheet_def: 4, clean_sheet_mid: 1,
-};
-
-type StatRow = {
-  id: string; player_id: string; played: boolean; was_starter: boolean;
-  goals: number; own_goals: number; assists: number; saves: number; conceded: number;
-  yellow_cards: number; red_cards: number; motm: boolean;
-};
-
-// Goals are worth more the deeper the position (FPL-style).
-function goalValue(position: string): number {
-  switch (position) {
-    case "GK": return RULES.gk_goal;
-    case "DEF": return RULES.def_goal;
-    case "MID": return RULES.mid_goal;
-    default: return RULES.fwd_goal;
-  }
-}
-
-// Clean sheets: GK/DEF keep the full bonus, MID a token, FWD none.
-function cleanSheetValue(position: string): number {
-  switch (position) {
-    case "GK": return RULES.clean_sheet_gk;
-    case "DEF": return RULES.clean_sheet_def;
-    case "MID": return RULES.clean_sheet_mid;
-    default: return 0;
-  }
-}
-
-function statPoints(s: StatRow, position: string): number {
-  let p = 0;
-  if (s.played) p += RULES.appearance;
-  p += s.goals * goalValue(position);
-  p += s.assists * RULES.assist;
-  if (s.played && s.conceded === 0) p += cleanSheetValue(position);
-  if (position === "GK") p += Math.floor(s.saves / 3) * RULES.saves_per3;
-  if (position === "GK" || position === "DEF") p += Math.floor(s.conceded / 2) * RULES.conceded_per2;
-  p += s.yellow_cards * RULES.yellow + s.red_cards * RULES.red;
-  if (s.motm) p += RULES.motm;
-  return p;
-}
+// Scoring rules live in scoring.ts (unit-tested in scoring_test.ts).
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
