@@ -1,0 +1,20 @@
+# Normalize all text files to LF in the repository
+* text=auto eol=lf
+
+# Explicit binaries (auto-detection would handle these, but be safe)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+
+# Windows scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

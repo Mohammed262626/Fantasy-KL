@@ -12,7 +12,9 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../transfers/transfers_screen.dart';
+import 'deadline_banner.dart';
 import 'pitch_providers.dart';
+import 'pitch_stats_row.dart';
 import 'player_picker_sheet.dart';
 
 /// تشكيلتي — faithKamsa Pitch (design/05-pitch, design/11-pitch-colors).
@@ -869,6 +871,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
 
             // ------------------------ tab 0 · تشكيلتي (the board) ----------
             if (_tab == 0) ...[
+              // deadline banner (design #2) — hidden with no open gameweek
+              if (gw != null) SliverToBoxAdapter(child: DeadlineBanner(gw: gw)),
+              // 4-cell stats row (design #3)
+              const SliverToBoxAdapter(child: PitchStatsRow()),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),

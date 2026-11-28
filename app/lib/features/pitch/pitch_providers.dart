@@ -140,6 +140,63 @@ final playerSeasonPointsProvider = FutureProvider<Map<String, int>>((ref) async 
   return m;
 });
 
+/// Points per player for **one** gameweek (published stats only).
+///
+/// `player_gameweek_stats` has no `gameweek_id` — the link goes through
+/// `fixtures`, same as [playerSeasonPointsProvider].
+final playerGwPointsProvider =
+    FutureProvider.family<Map<String, int>, String>((ref, gwId) async {
+  if (gwId.isEmpty) return const {};
+  final db = ref.read(dbProvider);
+  final fx = await db.from('fixtures').select('id').eq('gameweek_id', gwId);
+  if (fx.isEmpty) return const {};
+  final fixtureIds = fx.map((f) => f['id'] as String).toList();
+  final stats = await db
+      .from('player_gameweek_stats')
+      .select('player_id, points')
+      .inFilter('fixture_id', fixtureIds);
+  final m = <String, int>{};
+  for (final s in stats) {
+    final id = s['player_id'] as String;
+    m[id] = (m[id] ?? 0) + ((s['points'] ?? 0) as num).toInt();
+  }
+  return m;
+});
+
+/// Season chip usage, read from `entries` (`chip_*_gw` = the gameweek the chip
+/// was played in, null = unused).
+///
+/// Note: the DB chip enum has exactly three values — `wildcard`, `bench_boost`
+/// and `triple_captain`. There is no Free Hit, so no card is shown for it.
+class ChipUsage {
+  final int? wildcardGw;
+  final int? benchBoostGw;
+  final int? tripleCaptainGw;
+
+  ChipUsage({this.wildcardGw, this.benchBoostGw, this.tripleCaptainGw});
+
+  bool used(String chip) => switch (chip) {
+        'wildcard' => wildcardGw != null,
+        'bench_boost' => benchBoostGw != null,
+        'triple_captain' => tripleCaptainGw != null,
+        _ => false,
+      };
+}
+
+final chipUsageProvider = FutureProvider<ChipUsage?>((ref) async {
+  final db = ref.read(dbProvider);
+  final rows = await db
+      .from('entries')
+      .select('chip_wildcard_gw, chip_bench_boost_gw, chip_triple_captain_gw');
+  if (rows.isEmpty) return null;
+  final r = rows.first;
+  return ChipUsage(
+    wildcardGw: (r['chip_wildcard_gw'] as num?)?.toInt(),
+    benchBoostGw: (r['chip_bench_boost_gw'] as num?)?.toInt(),
+    tripleCaptainGw: (r['chip_triple_captain_gw'] as num?)?.toInt(),
+  );
+});
+
 /// Opponent short code + home/away for each real team in the open gameweek.
 /// Keyed by team *name* (FPlayer only exposes the name).
 final teamNextFixtureProvider =

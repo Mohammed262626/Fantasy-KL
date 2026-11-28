@@ -159,6 +159,27 @@ final latestGwResultProvider = FutureProvider<GwResult?>((ref) async {
   );
 });
 
+/// Average score of *every* entry in the latest published gameweek.
+///
+/// Powers the `+N عن المعدل` delta on the stats row. Deliberately null when
+/// fewer than two entries have a result — a delta against yourself is
+/// meaningless, and the cell then shows `—`.
+final gwAverageProvider = FutureProvider<double?>((ref) async {
+  final last = await ref.watch(latestGwResultProvider.future);
+  if (last == null) return null;
+  final db = ref.read(dbProvider);
+  final rows = await db
+      .from('entry_gameweek_results')
+      .select('total_points')
+      .eq('gameweek_id', last.gameweek.id);
+  if (rows.length < 2) return null;
+  var sum = 0;
+  for (final r in rows) {
+    sum += ((r['total_points'] ?? 0) as num).toInt();
+  }
+  return sum / rows.length;
+});
+
 /// My saved lineup row for the current gameweek (captain info).
 final myLineupProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   final gw = await ref.watch(currentGameweekProvider.future);
