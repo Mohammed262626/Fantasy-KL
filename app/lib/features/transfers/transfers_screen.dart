@@ -1477,6 +1477,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       if (entry != null) {
         ref.invalidate(entryProvider);
         ref.invalidate(squadProvider(entry.id));
+        final gw = ref.read(openGameweekProvider).value;
+        if (gw != null) {
+          ref.invalidate(lineupDraftProvider((entryId: entry.id, gwId: gw.id)));
+        }
       }
       ref.invalidate(gwTransferLogProvider);
       ref.invalidate(chipUsageProvider);

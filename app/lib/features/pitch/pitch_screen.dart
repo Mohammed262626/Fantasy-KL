@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
+import '../../core/lineup.dart';
 import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
@@ -37,8 +38,8 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   String? _vice;
   bool _saving = false;
   bool _dragHintSeen = false;
-  bool _initialized = false;
-  bool _lineupSyncing = false;
+  bool _lineupReady = false;
+  bool _blocked = false;
   FEntry? _entry;
 
   /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
@@ -244,6 +245,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   Future<void> _openPicker({String? position, required int slot}) async {
+    if (_blocked) return;
     final entry = _entry;
     if (entry == null) return _snack('أنشئ فريقك أولاً');
     final squad = _currentSquad();
@@ -274,6 +276,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   Future<void> _removePlayer(FSquadPlayer sp) async {
+    if (_blocked) return;
     final entry = _entry;
     try {
       await ref.read(dbProvider).rpc('squad_remove_player', params: {'p_player_id': sp.playerId});
@@ -293,65 +296,31 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     }
   }
 
-  /// Loads the saved lineup for the open gameweek, or fills a legal 4-4-2
-  /// default from the squad the first time a complete squad is available.
-  Future<void> _initLineup(List<FSquadPlayer> squad) async {
-    final entry = _entry;
-    if (entry == null) return;
-    try {
-      final gw = await ref.read(openGameweekProvider.future);
-      if (gw != null) {
-        final db = ref.read(dbProvider);
-        final lu = await db
-            .from('lineups')
-            .select('id, captain_player_id, vice_player_id')
-            .eq('entry_id', entry.id)
-            .eq('gameweek_id', gw.id)
-            .limit(1);
-        if (lu.isNotEmpty) {
-          final lineupId = lu.first['id'] as String;
-          final lps = await db
-              .from('lineup_players')
-              .select('player_id, is_starter, slot')
-              .eq('lineup_id', lineupId);
-          final squadIds = squad.map((s) => s.playerId).toSet();
-          final starters = List<String?>.filled(11, null);
-          final bench = List<String?>.filled(4, null);
-          var ok = true;
-          for (final r in lps) {
-            final pid = r['player_id'] as String;
-            if (!squadIds.contains(pid)) {
-              ok = false;
-              break;
-            }
-            final slot = (r['slot'] as num).toInt();
-            if ((r['is_starter'] as bool) == true) {
-              if (slot >= 1 && slot <= 11) starters[slot - 1] = pid;
-            } else if (slot >= 1 && slot <= 4) {
-              bench[slot - 1] = pid;
-            }
-          }
-          if (ok && starters.every((e) => e != null) && bench.every((e) => e != null)) {
-            if (!mounted) return;
-            setState(() {
-              for (var i = 0; i < 11; i++) {
-                _starters[i] = starters[i];
-              }
-              for (var i = 0; i < 4; i++) {
-                _bench[i] = bench[i];
-              }
-              _captain = lu.first['captain_player_id'] as String?;
-              _vice = lu.first['vice_player_id'] as String?;
-            });
-            return;
-          }
-        }
+  /// Hydrates the local draft from the server lineup (or a legal default).
+  /// Called synchronously during build, so the first frame after the skeleton
+  /// always has filled slots.
+  void _hydrateLineup(LineupDraft? draft, List<FSquadPlayer> squad) {
+    if (draft == null) {
+      _fillDefault(squad);
+    } else {
+      for (var i = 0; i < 11; i++) {
+        _starters[i] = draft.starters[i];
       }
-    } catch (_) {
-      // fall through to the default lineup
+      for (var i = 0; i < 4; i++) {
+        _bench[i] = draft.bench[i];
+      }
+
+      _captain = draft.captain != null && draft.starters.contains(draft.captain)
+          ? draft.captain
+          : draft.starters.first;
+      _vice = draft.vice != null &&
+              draft.starters.contains(draft.vice) &&
+              draft.vice != _captain
+          ? draft.vice
+          : draft.starters.firstWhere((id) => id != _captain,
+              orElse: () => _captain!);
     }
-    _fillDefault(squad);
-    if (mounted) setState(() {});
+    _lineupReady = true;
   }
 
   /// Default 4-4-2: 1 GK + 4 DEF + 4 MID + 2 FWD starting, rest on the bench.
@@ -394,6 +363,9 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   Future<void> _saveLineup() async {
+    if (_blocked) {
+      return _snack('جارٍ تحديث التشكيلة — لحظة');
+    }
     final entry = _entry;
     if (entry == null) return _snack('أنشئ فريقك أولاً');
     final squad = _currentSquad();
@@ -416,6 +388,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
         'p_starters': _starters.whereType<String>().toList(),
         'p_bench': _bench.whereType<String>().toList(),
       });
+      ref.invalidate(lineupDraftProvider((entryId: entry.id, gwId: gw.id)));
       if (mounted) _snack('تم حفظ التشكيلة ✓');
     } catch (e) {
       _snack(squadErrorAr(_errText(e)));
@@ -427,6 +400,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   // ---------------------------------------------------------------- sheet
 
   void _slotMenu(int slot, FSquadPlayer sp) {
+    if (_blocked) return;
     final isBench = _isBench(slot);
     // A legal squad is exactly 15, so a plain "remove" would drop it below the
     // minimum. Removal is only offered when the squad is above the floor — which
@@ -472,6 +446,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   void _promoteDemote(int slot, FSquadPlayer sp) {
+    if (_blocked) return;
     final squad = _currentSquad();
     int target = -1;
     if (_isBench(slot)) {
@@ -493,6 +468,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   void _openSwapSlots(int slot) {
+    if (_blocked) return;
     _currentSquad();
     final squad = _currentSquad();
     final slots = List<int>.generate(11, (i) => i)
@@ -573,6 +549,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   void _onSlotDrop(int from, int to, List<FSquadPlayer> squad) {
+    if (_blocked) return;
     if (from == to) return;
     if (_canSwap(from, to, squad)) {
       _swapSlots(from, to);
@@ -589,6 +566,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   Future<void> _openSwitchPicker(FSquadPlayer sp) async {
+    if (_blocked) return;
     final entry = _entry;
     if (entry == null) return _snack('أنشئ فريقك أولاً');
     final squad = _currentSquad();
@@ -653,7 +631,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: DragTarget<int>(
-              onWillAcceptWithDetails: (_) => true,
+              onWillAcceptWithDetails: (_) => !_blocked,
               onAcceptWithDetails: (d) => _onSlotDrop(d.data, s, squad),
               builder: (context, candidate, _) {
                 final sp = _byId(squad, _idAt(s));
@@ -825,48 +803,61 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     final squadAsync = entryA.value != null ? ref.watch(squadProvider(entryA.value!.id)) : null;
     final List<FSquadPlayer> squadList = squadAsync?.value ?? const <FSquadPlayer>[];
 
-    // First load only; a refresh keeps the current squad on screen.
-    if ((entryA.isLoading && !entryA.hasValue) ||
-        (entryA.value != null &&
-            squadAsync != null &&
-            squadAsync.isLoading &&
-            !squadAsync.hasValue)) {
+    final entry = entryA.value;
+    final gwAsync = ref.watch(openGameweekProvider);
+    final gw = gwAsync.value;
+    final draftKey =
+        (entry != null && gw != null) ? (entryId: entry.id, gwId: gw.id) : null;
+    final draftAsync =
+        draftKey == null ? null : ref.watch(lineupDraftProvider(draftKey));
+    final draft = draftAsync?.value;
+
+    // Stay on the skeleton until the squad, gameweek and saved lineup are all
+    // available. This removes the empty-slot frame between data and hydration.
+    final entryInitial = entryA.isLoading && !entryA.hasValue;
+    final squadInitial = entry != null &&
+        squadAsync != null &&
+        squadAsync.isLoading &&
+        !squadAsync.hasValue;
+    final gwInitial = entry != null && gwAsync.isLoading && !gwAsync.hasValue;
+    final draftInitial =
+        draftAsync != null && draftAsync.isLoading && !draftAsync.hasValue;
+    if (entryInitial || squadInitial || gwInitial || draftInitial) {
       return const Scaffold(
         backgroundColor: K.canvas,
         body: SafeArea(bottom: false, child: PitchSkeleton()),
       );
     }
 
-    // First load: hydrate from the saved lineup (or a legal default).
-    // Later: if a lineup player is no longer in the squad (e.g. a transfer was
-    // applied from the transfers tab), reload the server lineup, which
-    // apply_transfers has already remapped. Additions alone never reset a
-    // draft, because every lineup id is still present.
+    // Hydrate synchronously on the first data frame.
     final squadIds = squadList.map((s) => s.playerId).toSet();
-    final lineupIds = <String>{
-      ..._starters.whereType<String>(),
-      ..._bench.whereType<String>(),
-      ?_captain,
-      ?_vice,
-    };
-    final staleLineup = _initialized &&
-        squadList.isNotEmpty &&
-        lineupIds.any((id) => !squadIds.contains(id));
-    if (((!_initialized && entryA.value != null && squadList.isNotEmpty) || staleLineup) &&
-        !_lineupSyncing) {
-      _initialized = true;
-      _lineupSyncing = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        try {
-          await _initLineup(squadList);
-        } finally {
-          _lineupSyncing = false;
+    _blocked = false;
+    if (entry != null && squadList.isNotEmpty) {
+      if (!_lineupReady) {
+        _hydrateLineup(draft, squadList);
+      } else {
+        final localIds = <String>{
+          ..._starters.whereType<String>(),
+          ..._bench.whereType<String>(),
+          ?_captain,
+        };
+        final stale = localIds.any((id) => !squadIds.contains(id));
+        if (stale) {
+          // A transfer was applied elsewhere: replace the draft with the
+          // remapped server lineup, or wait behind a progress bar until it
+          // arrives (never show an empty slot).
+          final draftFresh = draft == null ||
+              draft.allIds.every((id) => squadIds.contains(id));
+          if (draftFresh) {
+            _hydrateLineup(draft, squadList);
+          } else {
+            _blocked = true;
+          }
         }
-      });
+      }
     }
 
     final rows = _rowSlots(squadList);
-    final gw = ref.watch(openGameweekProvider).value;
     final profile = ref.watch(myProfileProvider).value;
 
     return Scaffold(
@@ -916,6 +907,19 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                 ),
               ),
             ),
+
+            // resyncing after a transfer / save: keep the board, block input
+            if (_blocked)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  child: LinearProgressIndicator(
+                    minHeight: 2,
+                    color: K.cyan,
+                    backgroundColor: K.panel,
+                  ),
+                ),
+              ),
 
             // ------------------------ tab 0 · تشكيلتي (the board) ----------
             if (_tab == 0) ...[

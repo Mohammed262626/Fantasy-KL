@@ -1,9 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/lineup.dart';
 import '../../core/models.dart';
 
 final dbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
+
+/// The saved lineup for one entry + gameweek.
+///
+/// Fetched in parallel with the squad (instead of after it), so the pitch can
+/// hydrate on the same frame the skeleton disappears. Auto-invalidates when
+/// the squad changes; a transfer therefore refreshes the remapped lineup.
+final lineupDraftProvider = FutureProvider.autoDispose
+    .family<LineupDraft?, ({String entryId, String gwId})>((ref, key) async {
+  final db = ref.read(dbProvider);
+  final lineups = await db
+      .from('lineups')
+      .select('id, captain_player_id, vice_player_id, chip')
+      .eq('entry_id', key.entryId)
+      .eq('gameweek_id', key.gwId)
+      .limit(1);
+  if (lineups.isEmpty) return null;
+
+  final rows = await db
+      .from('lineup_players')
+      .select('player_id, is_starter, slot')
+      .eq('lineup_id', lineups.first['id']);
+
+  final squad = await ref.watch(squadProvider(key.entryId).future);
+  return LineupDraft.fromRows(
+    List<Map<String, dynamic>>.from(rows),
+    squadIds: squad.map((s) => s.playerId).toSet(),
+    captain: lineups.first['captain_player_id'] as String?,
+    vice: lineups.first['vice_player_id'] as String?,
+    chip: lineups.first['chip'] as String?,
+  );
+});
 
 /// All players joined with teams client-side (84 rows).
 /// The public `players` bridge view has no embedded relation, so we join manually.
