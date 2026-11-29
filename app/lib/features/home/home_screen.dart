@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
 import '../auth/login_screen.dart' show OverlappingPing;
 import '../pitch/pitch_providers.dart';
@@ -97,11 +98,24 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     // ---------- live data ----------
-    final entry = ref.watch(entryProvider).value;
-    final squad = entry == null
-        ? const <FSquadPlayer>[]
-        : (ref.watch(squadProvider(entry.id)).value ?? const <FSquadPlayer>[]);
-    final gws = ref.watch(gameweeksProvider).value ?? const <FGameweek>[];
+    final entryAsync = ref.watch(entryProvider);
+    final gwsAsync = ref.watch(gameweeksProvider);
+
+    // First load only: keep showing data during background refreshes.
+    if ((entryAsync.isLoading && !entryAsync.hasValue) ||
+        (gwsAsync.isLoading && !gwsAsync.hasValue)) {
+      return const Scaffold(
+        backgroundColor: K.canvas,
+        body: SafeArea(bottom: false, child: HomeSkeleton()),
+      );
+    }
+
+    final entry = entryAsync.value;
+    final squadAsync = entry == null
+        ? null
+        : ref.watch(squadProvider(entry.id));
+    final squad = squadAsync?.value ?? const <FSquadPlayer>[];
+    final gws = gwsAsync.value ?? const <FGameweek>[];
     final lb = ref.watch(leaderboardProvider).value ?? const <LBRow>[];
     final profile = ref.watch(myProfileProvider).value;
     final result = ref.watch(latestGwResultProvider).value;

@@ -8,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/notifications.dart';
 import '../../core/selection_rules.dart';
+import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
@@ -75,9 +77,19 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     );
   }
 
+  Widget _loadingSkeleton() => widget.embedded
+        ? const ColoredBox(color: K.canvas, child: TransfersSkeleton())
+        : const Scaffold(
+            backgroundColor: K.canvas,
+            body: SafeArea(bottom: false, child: TransfersSkeleton()),
+          );
+
   @override
   Widget build(BuildContext context) {
-    final entry = ref.watch(entryProvider).value;
+    final entryAsync = ref.watch(entryProvider);
+    if (entryAsync.isLoading && !entryAsync.hasValue) return _loadingSkeleton();
+
+    final entry = entryAsync.value;
     if (entry == null) {
       return Scaffold(
         backgroundColor: K.canvas,
@@ -88,8 +100,16 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       );
     }
 
-    final squad = ref.watch(squadProvider(entry.id)).value ?? const <FSquadPlayer>[];
-    final players = ref.watch(playersProvider).value ?? const <FPlayer>[];
+    final squadAsync = ref.watch(squadProvider(entry.id));
+    final playersAsync = ref.watch(playersProvider);
+    // First load only: keep the current squad/market visible on refresh.
+    if ((squadAsync.isLoading && !squadAsync.hasValue) ||
+        (playersAsync.isLoading && !playersAsync.hasValue)) {
+      return _loadingSkeleton();
+    }
+
+    final squad = squadAsync.value ?? const <FSquadPlayer>[];
+    final players = playersAsync.value ?? const <FPlayer>[];
     final points = ref.watch(playerSeasonPointsProvider).value ?? const <String, int>{};
     final fixtures = ref.watch(teamNextFixtureProvider).value ?? const <String, ({String opp, bool home})>{};
     final openGw = ref.watch(openGameweekProvider).value;
@@ -1462,6 +1482,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       ref.invalidate(chipUsageProvider);
       ref.invalidate(playerSeasonPointsProvider);
       final hits = res is Map ? ((res['hits'] as num?)?.toInt() ?? 0) : 0;
+      NotificationService.instance.notifyTransfer(pending.length, hits);
       _snack(hits > 0
           ? 'تم تأكيد ${pending.length} انتقال — خصم $hits نقاط.'
           : 'تم تأكيد ${pending.length} انتقال بنجاح.');

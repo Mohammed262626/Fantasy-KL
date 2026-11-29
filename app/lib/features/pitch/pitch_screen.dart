@@ -10,6 +10,7 @@ import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
 import '../../core/selection_rules.dart';
+import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../transfers/transfers_screen.dart';
@@ -823,6 +824,18 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     _entry = entryA.value;
     final squadAsync = entryA.value != null ? ref.watch(squadProvider(entryA.value!.id)) : null;
     final List<FSquadPlayer> squadList = squadAsync?.value ?? const <FSquadPlayer>[];
+
+    // First load only; a refresh keeps the current squad on screen.
+    if ((entryA.isLoading && !entryA.hasValue) ||
+        (entryA.value != null &&
+            squadAsync != null &&
+            squadAsync.isLoading &&
+            !squadAsync.hasValue)) {
+      return const Scaffold(
+        backgroundColor: K.canvas,
+        body: SafeArea(bottom: false, child: PitchSkeleton()),
+      );
+    }
 
     // First load: hydrate from the saved lineup (or a legal default).
     // Later: if a lineup player is no longer in the squad (e.g. a transfer was

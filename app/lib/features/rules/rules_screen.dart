@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
 
 /// قواعد اللعبة — Rules (design/03-rules) — live data from app.scoring_rules
@@ -37,13 +38,13 @@ class _RulesScreenState extends State<RulesScreen> {
       ('النائب', 'يحل محله تلقائياً إذا لم يلعب'),
     ]),
     ('الانتقالات', [
-      ('المجانية', 'انتقال واحد مجاني كل جولة (تتراكم حتى ٢)'),
-      ('الإضافية', 'كل انتقال إضافي −٢ نقطة'),
+      ('المجانية', 'انتقال واحد مجاني كل جولة (تتراكم حتى ٥)'),
+      ('الإضافية', 'كل انتقال إضافي −٤ نقاط'),
     ]),
     ('الرقاقات', [
       ('راحة البنك', 'جميع التشكيلة (١٥) تحسب نقاطها'),
       ('الكابتن ثلاثي', 'كابتنك يحصل ×٣ بدل ×٢'),
-      ('اللياقة', 'انتقالات لا نهائية لجولة واحدة'),
+      ('اللياقة', 'Free Hit — انتقالات غير محدودة بلا خصم لجولة واحدة'),
     ]),
     ('التأجيل', [
       ('المباريات المؤجلة', 'تُنسب للجولة التي تُلعب فيها فعلياً'),
@@ -68,7 +69,7 @@ class _RulesScreenState extends State<RulesScreen> {
                 Text('نظام النقاط', style: headline?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 if (_rules == null)
-                  const Center(child: CircularProgressIndicator())
+                  const RulesSkeleton()
                 else
                   for (final r in _rules!)
                     Padding(

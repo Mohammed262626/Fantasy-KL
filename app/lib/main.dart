@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/notifications.dart';
 import 'core/supabase.dart';
 
 Future<void> main() async {
@@ -15,6 +16,7 @@ Future<void> main() async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await dotenv.load();
   await initSupabase();
+  await NotificationService.instance.init();
 
   // "تذكرني" off → a restored session is discarded on cold start.
   final prefs = await SharedPreferences.getInstance();

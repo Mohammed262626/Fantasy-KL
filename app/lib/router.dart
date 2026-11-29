@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme.dart';
+import 'core/notification_sync.dart';
 import 'core/update_banner.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
@@ -97,6 +98,7 @@ class HomeShell extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
+          const NotificationSync(),
           const UpdateBanner(),
           Expanded(child: child),
         ],

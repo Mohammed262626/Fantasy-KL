@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
@@ -78,8 +79,19 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final lb = ref.watch(leaderboardProvider).value ?? const <LBRow>[];
-    final gws = ref.watch(gameweeksProvider).value ?? const <FGameweek>[];
+    final lbAsync = ref.watch(leaderboardProvider);
+    final gwsAsync = ref.watch(gameweeksProvider);
+
+    if ((lbAsync.isLoading && !lbAsync.hasValue) ||
+        (gwsAsync.isLoading && !gwsAsync.hasValue)) {
+      return const Scaffold(
+        backgroundColor: K.canvas,
+        body: SafeArea(bottom: false, child: StandingsSkeleton()),
+      );
+    }
+
+    final lb = lbAsync.value ?? const <LBRow>[];
+    final gws = gwsAsync.value ?? const <FGameweek>[];
     final profile = ref.watch(myProfileProvider).value;
     final gwPoints = ref.watch(_gwPointsProvider).value ?? const <String, int>{};
 
