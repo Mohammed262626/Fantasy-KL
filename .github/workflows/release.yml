@@ -1,15 +1,16 @@
-name: Release APK
+name: Build APK
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Build + attach arm64 APK
+    name: Build arm64 APK (4-core runner)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,7 +35,10 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi --target-platform android-arm64
 
-      - name: Attach APK to the release
-        uses: softprops/action-gh-release@v2
+      # Artifact only: CI debug-signs with its own key, so it must not replace
+      # the release APK published from the build machine.
+      - uses: actions/upload-artifact@v4
         with:
-          files: app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          name: kamsa-arm64-${{ github.ref_name }}
+          path: app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 14
