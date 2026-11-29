@@ -403,16 +403,22 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 else
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _unit(_two(days), 'يوم', highlight: false),
-                        _colon(),
-                        _unit(_two(hours), 'ساعة', highlight: false),
-                        _colon(),
-                        _unit(_two(mins), 'دقيقة', highlight: true),
-                        const Spacer(),
-                      ],
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _unit(_two(days), 'يوم', highlight: false),
+                            _colon(),
+                            _unit(_two(hours), 'ساعة', highlight: false),
+                            _colon(),
+                            _unit(_two(mins), 'دقيقة', highlight: true),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 13),
@@ -467,7 +473,6 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       ),
     );
 
-    final w = MediaQuery.sizeOf(context).width;
     final stamped = Stack(
       clipBehavior: Clip.none,
       children: [
@@ -494,14 +499,13 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       ],
     );
 
-    // full-bleed: flush to the start edge, 16px past the end edge
-    return SizedBox(
-      width: w,
-      child: OverflowBox(
-        alignment: AlignmentDirectional.centerStart,
-        maxWidth: w + 16,
-        child: SizedBox(width: w + 16, child: stamped),
-      ),
+    // Full-bleed look without an OverflowBox: a ListView gives its children an
+    // unbounded height, and OverflowBox would try to be infinitely tall there
+    // (which collapses the page in release). A plain transform shifts the
+    // card 16px past the end edge and never touches layout.
+    return Transform.translate(
+      offset: const Offset(-16, 0),
+      child: stamped,
     );
   }
 
