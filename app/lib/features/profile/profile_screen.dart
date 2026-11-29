@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_info.dart';
 import '../../core/app_update.dart';
 import '../../core/notifications.dart';
+import '../../core/push.dart';
 import '../../core/skeleton.dart';
 import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
@@ -196,6 +197,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             label: 'تسجيل الخروج',
             danger: true,
             onTap: () async {
+              // Unregister the push device while the session is still valid.
+              await PushService.instance.unregisterMyDevices();
               try {
                 await db.auth.signOut();
               } catch (_) {

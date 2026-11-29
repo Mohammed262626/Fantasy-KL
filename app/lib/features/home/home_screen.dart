@@ -3,37 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/kamsa_top_bar.dart';
+import '../../core/kamsa_top_bar.dart' show initials;
 import '../../core/models.dart';
+import '../../core/paper_theme.dart';
 import '../../core/skeleton_pages.dart';
-import '../../core/theme.dart';
-import '../auth/login_screen.dart' show OverlappingPing;
 import '../pitch/pitch_providers.dart';
 import 'home_providers.dart';
 
-// ---------- design tokens (14-home) ----------
-const _heroTop = Color(0xFF142C52);
-const _heroBot = Color(0xFF0C1F3D);
-const _tileTop = Color(0xFF102444);
-const _tileBot = Color(0xFF0A1A33);
-const _notifBot = Color(0xFF091B36);
-const _matchMid = Color(0xFF142E56);
-const _boxDark = Color(0xFF09172E);
-const _slate200 = Color(0xFFE2E8F0);
-const _slate300 = Color(0xFFCBD5E1);
-const _slate400 = Color(0xFF94A3B8);
-const _slate950 = Color(0xFF020617);
-const _cyan300 = Color(0xFF67E8F9);
-const _cyan400 = Color(0xFF22D3EE);
-const _emerald300 = Color(0xFF6EE7B7);
-const _emerald400 = Color(0xFF34D399);
-const _rose400 = Color(0xFFFB7185);
-const _amber300 = Color(0xFFFCD34D);
+// ═══════════════════════════════════════════════════════════════════════════
+// الرئيسية — «ورق كسلا»
+// ═══════════════════════════════════════════════════════════════════════════
 
-/// الرئيسية — KaMSA Home Dashboard (design/14-home) — live data.
 class HomeTab extends ConsumerStatefulWidget {
   const HomeTab({super.key});
 
@@ -41,16 +23,15 @@ class HomeTab extends ConsumerStatefulWidget {
   ConsumerState<HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStateMixin {
-  late final AnimationController _ping =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
+class _HomeTabState extends ConsumerState<HomeTab> {
   Timer? _tick;
   DateTime _now = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+    // 1s tick so the minute flip lands exactly on the minute.
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
@@ -58,54 +39,55 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
   @override
   void dispose() {
     _tick?.cancel();
-    _ping.dispose();
     super.dispose();
   }
 
-  // ---------- helpers ----------
+  // ------------------------------------------------------------- helpers
 
   static String _money(double v) =>
       v % 1 == 0 ? '£${v.toInt()}m' : '£${v.toStringAsFixed(1)}m';
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
-  static String _fmtKickoff(DateTime utc) {
+  static String _fmtDay(DateTime utc) {
     final d = utc.toLocal();
     const days = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-    final day = days[d.weekday - 1];
+    return days[d.weekday - 1];
+  }
+
+  static String _fmtTime(DateTime utc) {
+    final d = utc.toLocal();
     final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final mm = _two(d.minute);
-    final suffix = d.hour >= 12 ? 'م' : 'ص';
-    return '$day $h12:$mm $suffix';
+    return '$h12:${_two(d.minute)} ${d.hour >= 12 ? 'م' : 'ص'}';
   }
 
   static String _relTime(DateTime? t) {
     if (t == null) return '';
     final diff = DateTime.now().difference(t);
     if (diff.inMinutes < 1) return 'الآن';
-    if (diff.inHours < 1) return 'منذ ${diff.inMinutes} د';
-    if (diff.inHours < 24) return 'منذ ${diff.inHours} س';
+    if (diff.inHours < 1) return 'منذ ${diff.inMinutes} دقيقة';
+    if (diff.inHours < 24) return 'منذ ${diff.inHours} ساعة';
     return 'منذ ${diff.inDays} يوم';
   }
 
   static String _statusAr(String s) => switch (s) {
-        'injured' => 'إصابة',
-        'suspended' => 'إيقاف',
-        'unavailable' => 'غير متاح',
-        _ => 'غير جاهز',
+        'injured' => 'مصاب',
+        'suspended' => 'موقوف',
+        'unavailable' => 'مش متاح',
+        _ => 'مش جاهز',
       };
+
+  // ------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {
-    // ---------- live data ----------
     final entryAsync = ref.watch(entryProvider);
     final gwsAsync = ref.watch(gameweeksProvider);
 
-    // First load only: keep showing data during background refreshes.
     if ((entryAsync.isLoading && !entryAsync.hasValue) ||
         (gwsAsync.isLoading && !gwsAsync.hasValue)) {
       return const Scaffold(
-        backgroundColor: K.canvas,
+        backgroundColor: P.paper,
         body: SafeArea(bottom: false, child: HomeSkeleton()),
       );
     }
@@ -139,7 +121,7 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
       if (r.userId == uid) me = r;
     }
 
-    double spent = 0;
+    var spent = 0.0;
     for (final p in squad) {
       spent += p.purchasedPrice;
     }
@@ -147,7 +129,6 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
     final bank = 100.0 - spent;
     final complete = squad.length == 7;
 
-    // lineup lock countdown
     final deadline = currentGw?.deadlineAt.toLocal();
     final locked = deadline == null || !deadline.isAfter(_now);
     var days = 0, hours = 0, mins = 0;
@@ -158,7 +139,6 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
       mins = diff.inMinutes % 60;
     }
 
-    // captain
     String? captainName;
     final captainId = lineup?['captain_player_id'] as String?;
     if (captainId != null) {
@@ -167,7 +147,6 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
       }
     }
 
-    // first squad player flagged unavailable
     FSquadPlayer? issue;
     for (final s in squad) {
       if (!s.player.isAvailable) {
@@ -176,42 +155,38 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
       }
     }
 
+    final displayName =
+        (profile?['display_name'] ?? profile?['username'] ?? entry?.name) as String?;
+
     return Scaffold(
-      backgroundColor: K.canvas,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [K.homeTop, K.canvas, Color(0xFF020B18)],
-          ),
-        ),
+      backgroundColor: P.paper,
+      body: PaperBackground(
         child: SafeArea(
           bottom: false,
           child: Column(
             children: [
               _header(
+                displayName: displayName,
+                totalPoints: (entry?.totalPoints ?? 0).toInt(),
                 gwNumber: currentGw?.number,
-                entry: entry,
-                profile: profile,
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                  padding: const EdgeInsets.only(top: 16, bottom: 28),
                   children: [
-                    _hero(
+                    _countdown(
                       gwNumber: currentGw?.number,
                       totalGws: gws.length,
-                      complete: complete,
-                      squadCount: squad.length,
                       locked: locked,
                       days: days,
                       hours: hours,
                       mins: mins,
+                      complete: complete,
+                      squadCount: squad.length,
                       freeTransfers: entry?.bank ?? 1,
                     ),
-                    const SizedBox(height: 16),
-                    _tiles(
+                    const SizedBox(height: 26),
+                    _statsStrip(
                       gwPoints: result?.totalPoints,
                       gwNumber: latestPublished?.number,
                       rank: me?.overallRank,
@@ -219,24 +194,29 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
                       squadValue: squadValue,
                       bank: bank,
                     ),
-                    const SizedBox(height: 18),
-                    _notificationsHeader(),
-                    const SizedBox(height: 8),
-                    _notificationsCard(
+                    const SizedBox(height: 26),
+                    _section('دفتر الأخبار', 'كل اللي يخص فريقك'),
+                    const SizedBox(height: 10),
+                    _notices(
                       result: result,
                       issue: issue,
                       captainName: captainName,
                       gwNumber: currentGw?.number,
                     ),
-                    const SizedBox(height: 18),
-                    _fixturesHeader(),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 26),
+                    _section(
+                      'تذاكر الجولة',
+                      currentGw == null ? 'لسه ما في جدول' : 'احتفظ بالتذكرة',
+                      action: 'جدول كامل',
+                      onAction: () => context.go('/fixtures'),
+                    ),
+                    const SizedBox(height: 12),
                     if (fixtures.isEmpty)
-                      _emptyFixtures(currentGw)
+                      _emptyTickets(currentGw)
                     else
-                      for (final f in fixtures) ...[
-                        _fixtureCard(f),
-                        const SizedBox(height: 8),
+                      for (var i = 0; i < fixtures.length; i++) ...[
+                        _ticket(fixtures[i], index: i),
+                        if (i != fixtures.length - 1) const SizedBox(height: 14),
                       ],
                   ],
                 ),
@@ -248,282 +228,302 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
     );
   }
 
-  // ---------- header ----------
+  // ------------------------------------------------------------- header
 
   Widget _header({
+    required String? displayName,
+    required int totalPoints,
     required int? gwNumber,
-    required FEntry? entry,
-    required Map<String, dynamic>? profile,
   }) {
-    final displayName = (profile?['display_name'] ?? profile?['username'] ?? entry?.name) as String?;
-    return KamsaTopBar(
-      gwNumber: gwNumber,
-      subtitle: 'دوري طلاب طب كسلا',
-      displayName: displayName,
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: _tileTop.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: K.cyan.withValues(alpha: 0.4)),
-          boxShadow: [BoxShadow(color: K.cyan.withValues(alpha: 0.35), blurRadius: 15, spreadRadius: -2)],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Row(
-              children: [
-                const Text('مجموع',
-                    style: TextStyle(fontSize: 10, color: _cyan300, fontWeight: FontWeight.w600)),
-                const SizedBox(width: 3),
-                Text('${(entry?.totalPoints ?? 0).toInt()}',
-                    style: GoogleFonts.outfit(
-                        fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
-                const SizedBox(width: 3),
-                const Text('نقطة',
-                    style: TextStyle(fontSize: 9, color: _slate300, fontWeight: FontWeight.w500)),
-              ],
-            ),
-            Text('Total Pts',
-                style: GoogleFonts.outfit(
-                    fontSize: 9, color: _cyan400.withValues(alpha: 0.8), height: 1.1)),
-          ],
-        ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: P.paper,
+        border: const Border(bottom: BorderSide(color: P.ink, width: 2)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // greeting
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(kamsaGreeting(_now),
+                        style: pBody(12, color: P.rust, weight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(
+                      displayName?.trim().isNotEmpty == true
+                          ? displayName!
+                          : 'يا دكتور',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: pTitle(22),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const PIcon(PIconType.ball, size: 13, color: P.muted),
+                        const SizedBox(width: 4),
+                        Text('دوري طلاب طب كسلا',
+                            style: pLabel(10.5, color: P.muted)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // points rubber stamp
+              Transform.rotate(
+                angle: 0.035,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(9, 5, 9, 6),
+                  decoration: BoxDecoration(
+                    color: P.paperShade,
+                    border: kEdge(width: 1.8),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('المجموع',
+                          style: pLabel(9, color: P.inkSoft, spacing: 1)),
+                      Text(_two(totalPoints),
+                          style: pNum(24, color: P.green, spacing: 1)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Pressable(
+                onTap: () => context.push('/profile'),
+                radius: 4,
+                slide: 2,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: paperCard(fill: P.paper, radius: 4, shadow: false),
+                  child: Text(
+                    initials(displayName),
+                    style: pTitle(12, color: P.green),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  // ---------- hero countdown ----------
+  // ---------------------------------------------------------- countdown
 
-  Widget _hero({
+  Widget _countdown({
     required int? gwNumber,
     required int totalGws,
-    required bool complete,
-    required int squadCount,
     required bool locked,
     required int days,
     required int hours,
     required int mins,
+    required bool complete,
+    required int squadCount,
     required int freeTransfers,
   }) {
-    final gwPill = gwNumber == null
-        ? 'قبل انطلاق الموسم'
-        : 'الجولة $gwNumber من $totalGws • Gameweek $gwNumber of $totalGws';
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_heroTop, _heroBot],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: K.cyan.withValues(alpha: 0.35)),
-        boxShadow: [BoxShadow(color: K.cyan.withValues(alpha: 0.35), blurRadius: 15, spreadRadius: -2)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -48,
-              left: -48,
-              child: Container(
-                width: 128,
-                height: 128,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    K.cyan.withValues(alpha: 0.15),
-                    K.cyan.withValues(alpha: 0),
-                  ]),
-                ),
-              ),
+    final card = Container(
+      decoration: paperCard(fill: P.green, radius: 6),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // header strip (cream)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: const BoxDecoration(
+              color: P.paper,
+              border: Border(bottom: BorderSide(color: P.ink, width: 2)),
             ),
-            Positioned(
-              bottom: -40,
-              right: -40,
-              child: Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    const Color(0xFF2563EB).withValues(alpha: 0.10),
-                    const Color(0xFF2563EB).withValues(alpha: 0),
-                  ]),
+            child: Row(
+              children: [
+                Text(
+                  gwNumber == null
+                      ? 'قبل ما ينطلق الموسم'
+                      : 'الجولة $gwNumber',
+                  style: pLabel(11.5, color: P.ink, spacing: 0.3)
+                      .copyWith(fontWeight: FontWeight.w900),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF083344).withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: _cyan400.withValues(alpha: 0.3)),
-                          ),
-                          child: Text(gwPill,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFA5F3FC))),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: (complete ? K.emerald : K.amber).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: (complete ? K.emerald : K.amber).withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(complete ? Icons.check_circle : Icons.error_outline,
-                                size: 13, color: complete ? _emerald400 : K.amber),
-                            const SizedBox(width: 4),
-                            Text(
-                              complete ? 'تشكيلتك مكتملة' : 'التشكيلة غير مكتملة ($squadCount/7)',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: complete ? _emerald400 : K.amber),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  const Row(
-                    children: [
-                      Icon(Icons.timer_outlined, size: 16, color: _cyan400),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text('الوقت المتبقي لإقفال التشكيلة (Lineup Lock)',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _slate200)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _countBox(_two(days), 'يوم / Days', false),
-                      const SizedBox(width: 10),
-                      _countBox(_two(hours), 'ساعة / Hrs', false),
-                      const SizedBox(width: 10),
-                      _countBox(_two(mins), 'دقيقة / Min', true),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(height: 1, color: Colors.white.withValues(alpha: 0.1)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => context.go('/transfers'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [_cyan400, K.cyan]),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text('إدارة الانتقالات (Transfers)',
-                                    style: TextStyle(
-                                        fontSize: 12, fontWeight: FontWeight.w800, color: _slate950)),
-                                const SizedBox(width: 6),
-                                const Icon(Icons.arrow_back, size: 14, color: _slate950),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: K.emerald.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 8,
-                              height: 8,
-                              child: OverlappingPing(controller: _ping, color: K.emerald),
-                            ),
-                            const SizedBox(width: 8),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('$freeTransfers انتقال مجاني',
-                                    style: const TextStyle(
-                                        fontSize: 11, fontWeight: FontWeight.w700, color: _emerald300)),
-                                const Text('بدون خصم نقاط',
-                                    style: TextStyle(fontSize: 9, color: _slate400, height: 1.1)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                if (gwNumber != null && totalGws > 0) ...[
+                  const SizedBox(width: 6),
+                  Text('من $totalGws', style: pLabel(10.5, color: P.muted)),
                 ],
+                const Spacer(),
+                const PIcon(PIconType.clock, size: 13, color: P.inkSoft),
+                const SizedBox(width: 4),
+                Text('إقفال التشكيلة',
+                    style: pLabel(10.5, color: P.inkSoft)),
+              ],
+            ),
+          ),
+          // scoreboard
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 34, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      locked ? 'قفلنا التشكيلة' : 'باقي للإقفال',
+                      style: pBody(12, color: P.sand, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: DashedLine(color: P.paper.withValues(alpha: 0.35))),
+                    const SizedBox(width: 8),
+                    Text(
+                      complete ? 'جاهز' : 'ناقص ${7 - squadCount}',
+                      style: pLabel(10.5, color: complete ? P.paper : P.sand),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (locked)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        const PIcon(PIconType.whistle, size: 26, color: P.sand),
+                        const SizedBox(width: 10),
+                        Text('باب الانتقالات مقفول',
+                            style: pTitle(22, color: P.paper)),
+                      ],
+                    ),
+                  )
+                else
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _unit(_two(days), 'يوم', highlight: false),
+                        _colon(),
+                        _unit(_two(hours), 'ساعة', highlight: false),
+                        _colon(),
+                        _unit(_two(mins), 'دقيقة', highlight: true),
+                        const Spacer(),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 13),
+                DashedLine(color: P.paper.withValues(alpha: 0.4), dash: 5, gap: 4),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Pressable(
+                        onTap: () => context.go('/transfers'),
+                        radius: 4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: paperCard(fill: P.paper, radius: 4, shadow: false),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                complete ? 'ظبّط الانتقالات' : 'كمّل تشكيلتك',
+                                style: pTitle(12.5, color: P.ink),
+                              ),
+                              const SizedBox(width: 6),
+                              const PIcon(PIconType.transfer, size: 15, color: P.ink),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const PIcon(PIconType.whistle, size: 14, color: P.sand),
+                            const SizedBox(width: 5),
+                            Text('$freeTransfers انتقال مجاني',
+                                style: pLabel(11.5, color: P.paper)),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text('بدون خصم نقاط',
+                            style: pLabel(9.5, color: P.paper.withValues(alpha: 0.7))),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final w = MediaQuery.sizeOf(context).width;
+    final stamped = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        card,
+        PositionedDirectional(
+          top: -11,
+          start: 24,
+          child: Transform.rotate(
+            angle: -0.06,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: complete ? P.paper : P.sand,
+                border: kEdge(width: 2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: Text(
+                complete ? 'التشكيلة مكتملة' : 'التشكيلة ناقصة',
+                style: pLabel(9.5, color: P.ink, spacing: 0.4),
               ),
             ),
-          ],
+          ),
         ),
+      ],
+    );
+
+    // full-bleed: flush to the start edge, 16px past the end edge
+    return SizedBox(
+      width: w,
+      child: OverflowBox(
+        alignment: AlignmentDirectional.centerStart,
+        maxWidth: w + 16,
+        child: SizedBox(width: w + 16, child: stamped),
       ),
     );
   }
 
-  Widget _countBox(String value, String label, bool highlight) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        decoration: BoxDecoration(
-          color: _boxDark.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        child: Column(
-          children: [
-            Text(value,
-                style: GoogleFonts.outfit(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
-                    color: highlight ? _cyan400 : Colors.white)),
-            const SizedBox(height: 2),
-            Text(label,
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _cyan300)),
-          ],
-        ),
-      ),
+  Widget _unit(String value, String label, {required bool highlight}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _FlipDigit(value, size: 62, color: highlight ? P.sand : P.paper),
+        const SizedBox(height: 2),
+        Text(label, style: pLabel(10.5, color: P.paper.withValues(alpha: 0.75))),
+      ],
     );
   }
 
-  // ---------- stat tiles ----------
+  Widget _colon() => Padding(
+        padding: const EdgeInsets.only(bottom: 20, left: 9, right: 9),
+        child: Text(':', style: pNum(38, color: P.sand.withValues(alpha: 0.8))),
+      );
 
-  Widget _tiles({
+  // ------------------------------------------------------------- stats
+
+  Widget _statsStrip({
     required int? gwPoints,
     required int? gwNumber,
     required int? rank,
@@ -531,415 +531,411 @@ class _HomeTabState extends ConsumerState<HomeTab> with SingleTickerProviderStat
     required double squadValue,
     required double bank,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _tile(
-          label: gwNumber == null ? 'نقاط الجولة' : 'نقاط الجولة $gwNumber',
-          value: gwPoints?.toString() ?? '—',
-          valueColor: Colors.white,
-          valueSize: 20,
-          caption: gwNumber == null ? 'GW Pts' : 'GW$gwNumber Pts',
-          captionColor: _cyan400.withValues(alpha: 0.9),
-        ),
-        const SizedBox(width: 8),
-        _tile(
-          label: 'الترتيب العام',
-          value: rank == null ? '—' : '#$rank',
-          valueColor: _cyan300,
-          valueSize: 20,
-          caption: totalPlayers > 0 ? 'من $totalPlayers' : '—',
-          captionColor: _emerald400,
-          captionBold: true,
-        ),
-        const SizedBox(width: 8),
-        _tile(
-          label: 'قيمة الفريق',
-          value: _money(squadValue),
-          valueColor: _amber300,
-          valueSize: 16,
-          caption: 'Squad Val',
-          captionColor: _slate400,
-        ),
-        const SizedBox(width: 8),
-        _tile(
-          label: 'في البنك',
-          value: _money(bank),
-          valueColor: Colors.white,
-          valueSize: 16,
-          caption: 'In Bank',
-          captionColor: _slate400,
-        ),
-      ],
-    );
-  }
+    final cells = <Widget>[
+      _stat(
+        gwNumber == null ? 'نقاط الجولة' : 'نقاط ج$gwNumber',
+        gwPoints?.toString() ?? '—',
+      ),
+      _stat(
+        'ترتيبك',
+        rank == null ? '—' : '#$rank',
+        caption: totalPlayers > 0 ? 'من $totalPlayers' : null,
+      ),
+      _stat('قيمة الفريق', _money(squadValue)),
+      _stat('في البنك', _money(bank), accent: P.green),
+    ];
 
-  Widget _tile({
-    required String label,
-    required String value,
-    required Color valueColor,
-    required double valueSize,
-    required String caption,
-    required Color captionColor,
-    bool captionBold = false,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [_tileTop, _tileBot],
-          ),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 10, fontWeight: FontWeight.w600, color: _slate400, height: 1.2)),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value,
-                  style: GoogleFonts.outfit(
-                      fontSize: valueSize, fontWeight: FontWeight.w800, color: valueColor)),
-            ),
-            const SizedBox(height: 4),
-            Text(caption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    fontWeight: captionBold ? FontWeight.w700 : FontWeight.w400,
-                    color: captionColor)),
+    return Container(
+      margin: const EdgeInsetsDirectional.only(start: 14, end: 14),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: paperCard(radius: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < cells.length; i++) ...[
+            if (i > 0)
+              const SizedBox(
+                height: 38,
+                child: DashedLine(vertical: true, color: P.hair, dash: 3, gap: 3),
+              ),
+            Expanded(child: cells[i]),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  // ---------- notifications ----------
-
-  Widget _notificationsHeader() {
-    return Row(
+  Widget _stat(String label, String value, {String? caption, Color? accent}) {
+    return Column(
       children: [
-        const Icon(Icons.notifications_active_outlined, size: 15, color: _cyan400),
-        const SizedBox(width: 6),
-        const Expanded(
-          child: Text('آخر الإشعارات / Notifications',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _slate200)),
+        Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: pLabel(10, color: P.muted)),
+        const SizedBox(height: 5),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, style: pNum(21, color: accent ?? P.ink)),
         ),
+        if (caption != null) ...[
+          const SizedBox(height: 1),
+          Text(caption, style: pLabel(9, color: P.muted)),
+        ],
       ],
     );
   }
 
-  Widget _notificationsCard({
+  // ---------------------------------------------------------- section head
+
+  Widget _section(String title, String hint, {String? action, VoidCallback? onAction}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(title, style: pTitle(17)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: pLabel(10, color: P.muted)),
+            ),
+          ),
+          if (action != null)
+            Pressable(
+              onTap: onAction,
+              radius: 3,
+              slide: 2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: paperCard(radius: 3, shadow: false),
+                child: Text(action, style: pLabel(10, color: P.ink)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // --------------------------------------------------------- notices
+
+  Widget _notices({
     required GwResult? result,
     required FSquadPlayer? issue,
     required String? captainName,
     required int? gwNumber,
   }) {
-    final items = <Widget>[];
+    final slips = <Widget>[];
 
-    // 1) results published (real)
     if (result != null) {
-      items.add(_notifRow(
-        icon: Icons.check_circle_outline,
-        color: _emerald400,
-        title: 'اعتماد نتائج الجولة ${result.gameweek.number}',
-        titleColor: Colors.white,
+      slips.add(_slip(
+        icon: PIconType.trophy,
+        color: P.green,
+        title: 'نتائج الجولة ${result.gameweek.number} طلعت',
         time: _relTime(result.gameweek.publishedAt),
-        body: TextSpan(children: [
-          const TextSpan(text: 'نقاطك في الجولة: '),
-          TextSpan(
-              text: '${result.totalPoints}',
-              style: const TextStyle(color: _emerald300, fontWeight: FontWeight.w700)),
-          const TextSpan(text: ' — أُضيفت إلى مجموعك الكلي.'),
-        ]),
+        body: 'جبت ${result.totalPoints} نقطة، واتضافت على مجموعك.',
       ));
     }
 
-    // 2) squad availability (real player status)
     if (issue != null) {
-      items.add(_notifRow(
-        icon: Icons.warning_amber_rounded,
-        color: _rose400,
-        title: 'تنبيه حالة لاعب في تشكيلتك',
-        titleColor: const Color(0xFFFDA4AF),
-        badge: _statusAr(issue.player.status),
+      slips.add(_slip(
+        icon: PIconType.alert,
+        color: P.rust,
+        title: '${issue.player.name} مش جاهز',
         time: '',
-        body: TextSpan(children: [
-          TextSpan(
-              text: '${issue.player.name} (${issue.player.teamName})',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          TextSpan(text: ' — الحالة: ${_statusAr(issue.player.status)}. راجع تشكيلتك قبل الإقفال.'),
-        ]),
+        badge: _statusAr(issue.player.status),
+        body: 'اللاعب ده في تشكيلتك وحالته ${_statusAr(issue.player.status)} — '
+            'شوف بديل قبل الإقفال.',
       ));
     }
 
-    // 3) captain status (real lineup)
     if (gwNumber != null) {
       final hasCaptain = captainName != null;
-      items.add(_notifRow(
-        icon: Icons.star_outline,
-        color: _amber300,
-        title: hasCaptain ? 'كابتنك للجولة $gwNumber' : 'لم تختر كابتن بعد',
-        titleColor: _amber300,
+      slips.add(_slip(
+        icon: PIconType.star,
+        color: P.sand,
+        title: hasCaptain ? 'كابتن الجولة: $captainName' : 'لسه ما اخترت كابتن',
         time: '',
         body: hasCaptain
-            ? TextSpan(children: [
-                TextSpan(
-                    text: captainName,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                const TextSpan(text: ' هو كابتنك — نقاطه تُضاعف ×2 في هذه الجولة.'),
-              ])
-            : const TextSpan(
-                text: 'افتح تشكيلتي واختر الكابتن قبل إقفال الجولة — مضاعفة نقاطه ×2.'),
+            ? 'نقاطه بتتضاعف ×٢ في الجولة $gwNumber.'
+            : 'افتح تشكيلتي واختار كابتن — نقاطه بتتضاعف ×٢.',
       ));
     }
 
-    if (items.isEmpty) {
-      items.add(_notifRow(
-        icon: Icons.hourglass_empty,
-        color: _slate400,
-        title: 'لا إشعارات حتى الآن',
-        titleColor: _slate300,
+    if (slips.isEmpty) {
+      slips.add(_slip(
+        icon: PIconType.bell,
+        color: P.muted,
+        title: 'ما في جديد',
         time: '',
-        body: const TextSpan(text: 'ستظهر هنا نتائج الجولات وحالة لاعبيك عند توفرها.'),
+        body: 'أول ما تنزل نتائج أو نتغير حالة لاعب، الخبر بيجي هنا.',
       ));
     }
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_tileTop, _notifBot],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(
         children: [
-          for (var i = 0; i < items.length; i++) ...[
-            items[i],
-            if (i != items.length - 1)
-              Container(height: 1, color: Colors.white.withValues(alpha: 0.05)),
+          for (var i = 0; i < slips.length; i++) ...[
+            slips[i],
+            if (i != slips.length - 1) const SizedBox(height: 10),
           ],
         ],
       ),
     );
   }
 
-  Widget _notifRow({
-    required IconData icon,
+  Widget _slip({
+    required PIconType icon,
     required Color color,
     required String title,
-    required Color titleColor,
     required String time,
-    required InlineSpan body,
+    required String body,
     String? badge,
   }) {
-    return Padding(
-      padding: const EdgeInsets.all(10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            margin: const EdgeInsets.only(top: 1),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: color.withValues(alpha: 0.3)),
-            ),
-            child: Icon(icon, size: 16, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return Container(
+      decoration: paperCard(radius: 4),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // colour spine
+            Container(width: 5, color: color),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 9, 11, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (badge != null) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: color.withValues(alpha: 0.3)),
+                    Row(
+                      children: [
+                        PIcon(icon, size: 15, color: color),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: pTitle(12.5)),
                         ),
-                        child: Text(badge,
-                            style: TextStyle(
-                                fontSize: 9, fontWeight: FontWeight.w700, color: color)),
-                      ),
-                      const SizedBox(width: 5),
-                    ],
-                    Expanded(
-                      child: Text(title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700, color: titleColor)),
+                        if (badge != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              border: Border.all(color: color, width: 1.2),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: Text(badge, style: pLabel(8.5, color: color)),
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        if (time.isNotEmpty)
+                          Text(time, style: pLabel(9, color: P.muted)),
+                      ],
                     ),
-                    if (time.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Text(time, style: const TextStyle(fontSize: 10, color: _slate400)),
-                    ],
+                    const SizedBox(height: 4),
+                    Text(body, style: pBody(11.5, color: P.inkSoft)),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text.rich(body,
-                    style: const TextStyle(fontSize: 11, color: _slate300, height: 1.35)),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  // ---------- fixtures ----------
+  // ----------------------------------------------------------- tickets
 
-  Widget _fixturesHeader() {
-    return Row(
-      children: [
-        const Icon(Icons.calendar_month_outlined, size: 15, color: _cyan400),
-        const SizedBox(width: 6),
-        const Expanded(
-          child: Text('مباريات هذا الأسبوع / This Week\'s Fixtures',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _slate200)),
+  Widget _emptyTickets(FGameweek? gw) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: paperCard(fill: P.paperShade, radius: 4, shadow: false),
+        child: Row(
+          children: [
+            const PIcon(PIconType.calendar, size: 22, color: P.muted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                gw == null
+                    ? 'الجدول بينزل مع انطلاق الموسم — استنى شوية.'
+                    : 'ما في مباريات للجولة دي لحد الآن.',
+                style: pBody(11.5, color: P.inkSoft),
+              ),
+            ),
+          ],
         ),
-        GestureDetector(
-          onTap: () => context.go('/fixtures'),
-          child: const Text('جدول المباريات الكامل',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _cyan400)),
+      ),
+    );
+  }
+
+  Widget _ticket(FFixture f, {required int index}) {
+    final postponed = f.status == 'postponed';
+    final played = f.homeGoals != null && f.awayGoals != null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Container(
+        decoration: paperCard(radius: 4, shadow: false).copyWith(
+          boxShadow: const [
+            BoxShadow(color: P.ink, offset: Offset(0, 4), blurRadius: 0),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // stub
+              Container(
+                color: P.paperShade,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
+                  children: [
+                    Text('تذكرة ${_two(index + 1)}',
+                        style: pLabel(9, color: P.muted, spacing: 1)),
+                    const SizedBox(width: 8),
+                    Expanded(child: DashedLine(color: P.hair, dash: 3, gap: 3)),
+                    const SizedBox(width: 8),
+                    Text(
+                      postponed ? 'مؤجلة' : '${_fmtDay(f.kickoffAt)} · ${_fmtTime(f.kickoffAt)}',
+                      style: pLabel(9.5,
+                          color: postponed ? P.rust : P.inkSoft),
+                    ),
+                  ],
+                ),
+              ),
+              const DashedLine(color: P.inkSoft, dash: 6, gap: 4),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(child: _teamSide(f.homeName, f.homeShort, alignEnd: false)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: played
+                          ? Text('${f.homeGoals} — ${f.awayGoals}',
+                              style: pNum(26, color: P.ink))
+                          : Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                border: kEdge(width: 1.6),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                              child: Text('ضد', style: pLabel(10, color: P.ink)),
+                            ),
+                    ),
+                    Expanded(child: _teamSide(f.awayName, f.awayShort, alignEnd: true)),
+                  ],
+                ),
+              ),
+              if (f.venue.isNotEmpty) ...[
+                const DashedLine(color: P.hair, dash: 3, gap: 3),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
+                  child: Row(
+                    children: [
+                      const PIcon(PIconType.pin, size: 12, color: P.muted),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(f.venue,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: pLabel(9.5, color: P.muted)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _teamSide(String name, String short, {required bool alignEnd}) {
+    final color = batchColor(short);
+    return Column(
+      crossAxisAlignment:
+          alignEnd ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+      children: [
+        Text(
+          name.isEmpty ? 'دفعة' : name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: alignEnd ? TextAlign.left : TextAlign.right,
+          style: pTitle(12.5),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: Text(
+                short.isEmpty ? '—' : short,
+                style: pLabel(8.5, color: P.paper, spacing: 0.6),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              short.isEmpty ? '' : batchLabel(short),
+              style: pLabel(9, color: P.muted),
+            ),
+          ],
         ),
       ],
     );
   }
+}
 
-  Widget _emptyFixtures(FGameweek? gw) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_tileTop, _notifBot],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
+// ═══════════════════════════════════════════════════════════════════════════
+// Scoreboard digit — flips on change, nothing else moves.
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _FlipDigit extends StatelessWidget {
+  const _FlipDigit(this.value, {required this.size, required this.color});
+
+  final String value;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return AnimatedBuilder(
+          animation: animation,
+          builder: (context, _) {
+            final t = animation.value;
+            final angle = (1 - t) * 1.15;
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0035)
+                ..rotateX(angle),
+              child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
+            );
+          },
+          child: child,
+        );
+      },
       child: Text(
-        gw == null
-            ? 'لا يوجد جدول مباريات بعد — سيُعلن مع انطلاق الموسم.'
-            : 'لا توجد مباريات مجدولة لهذه الجولة بعد.',
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11.5, color: _slate400),
-      ),
-    );
-  }
-
-  Widget _fixtureCard(FFixture f) {
-    final postponed = f.status == 'postponed';
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_tileTop, _matchMid, _tileTop],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(f.homeName,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
-                    Text('(${f.homeShort})',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.w500, color: _cyan300)),
-                  ],
-                ),
-              ),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: K.cyan.withValues(alpha: 0.2)),
-                ),
-                child: Column(
-                  children: [
-                    Text('VS',
-                        style: GoogleFonts.outfit(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: K.amber,
-                            letterSpacing: 1)),
-                    const SizedBox(height: 2),
-                    Text(postponed ? 'مؤجلة' : _fmtKickoff(f.kickoffAt),
-                        style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: postponed ? K.amber : _slate300)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(f.awayName,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
-                    Text('(${f.awayShort})',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.w500, color: _cyan300)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (f.venue.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(height: 1, color: Colors.white.withValues(alpha: 0.05)),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.stadium_outlined, size: 12, color: _cyan400),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text('المكان: ${f.venue}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: _slate400)),
-                ),
-              ],
-            ),
-          ],
-        ],
+        value,
+        key: ValueKey('$value-$size'),
+        style: pNum(size, color: color, spacing: 1.5),
       ),
     );
   }

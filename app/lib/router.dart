@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'core/theme.dart';
 import 'core/notification_sync.dart';
+import 'core/paper_theme.dart';
+import 'core/push_banner.dart';
+import 'core/theme.dart';
 import 'core/update_banner.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
@@ -100,6 +102,7 @@ class HomeShell extends StatelessWidget {
         children: [
           const NotificationSync(),
           const UpdateBanner(),
+          const PushSync(),
           Expanded(child: child),
         ],
       ),
@@ -108,84 +111,95 @@ class HomeShell extends StatelessWidget {
   }
 }
 
-/// Custom bottom nav — 1:1 with design/14-home (80px, cyan active + glowing dot).
+/// Custom bottom nav — «ورق كسلا»: cream stub, ink rule, painted icons.
 class _KamsaNav extends StatelessWidget {
   const _KamsaNav({required this.location});
   final String location;
 
-  static const _cyanNav = Color(0xFF22D3EE);
-
-  // (path, label, inactive icon, active icon)
+  // (path, label, icon)
   static const _items = [
-    ('/', 'الرئيسية', Icons.home_outlined, Icons.home),
-    ('/pitch', 'تشكيلتي', Icons.sports_soccer, Icons.sports_soccer),
-    ('/transfers', 'الانتقالات', Icons.swap_horiz, Icons.swap_horiz),
-    ('/fixtures', 'المباريات', Icons.calendar_month_outlined, Icons.calendar_month),
-    ('/standings', 'الترتيب', Icons.leaderboard_outlined, Icons.leaderboard),
+    ('/', 'الرئيسية', PIconType.home),
+    ('/pitch', 'تشكيلتي', PIconType.shirt),
+    ('/transfers', 'الانتقالات', PIconType.transfer),
+    ('/fixtures', 'المباريات', PIconType.calendar),
+    ('/standings', 'الترتيب', PIconType.podium),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: K.homeTop.withValues(alpha: 0.95),
-        border: Border(top: BorderSide(color: K.cyan.withValues(alpha: 0.2))),
+      decoration: const BoxDecoration(
+        color: P.paper,
+        border: Border(top: BorderSide(color: P.ink, width: 2)),
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 72,
-          child: Row(
-            children: [
-              for (final it in _items)
-                Expanded(
-                  child: InkWell(
-                    onTap: () => context.go(it.$1),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          height: 26,
-                          width: 26,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            alignment: Alignment.center,
-                            children: [
-                              Icon(
-                                location == it.$1 ? it.$4 : it.$3,
-                                size: 24,
-                                color: location == it.$1 ? _cyanNav : K.textDim,
-                              ),
-                              if (location == it.$1)
-                                Positioned(
-                                  bottom: -5,
-                                  child: Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: _cyanNav,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          it.$2,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: location == it.$1 ? FontWeight.w700 : FontWeight.w500,
-                            color: location == it.$1 ? _cyanNav : K.textDim,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+        child: Row(
+          children: [
+            for (final it in _items)
+              Expanded(
+                child: _NavItem(
+                  label: it.$2,
+                  icon: it.$3,
+                  active: location == it.$1,
+                  onTap: () => context.go(it.$1),
                 ),
-            ],
-          ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final PIconType icon;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? P.green : P.muted;
+    return Pressable(
+      onTap: onTap,
+      slide: 2,
+      child: Container(
+        height: 62,
+        color: active ? P.paperShade : Colors.transparent,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            PIcon(icon, size: 21, color: color, stroke: active ? 2.1 : 1.8),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: PFont.display,
+                fontSize: 10,
+                height: 1,
+                fontWeight: active ? FontWeight.w900 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 3),
+            SizedBox(
+              width: 16,
+              height: 2.5,
+              child: active
+                  ? const DecoratedBox(
+                      decoration: BoxDecoration(color: P.rust),
+                    )
+                  : null,
+            ),
+          ],
         ),
       ),
     );

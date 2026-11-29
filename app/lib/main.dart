@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/notifications.dart';
+import 'core/push.dart';
 import 'core/supabase.dart';
 
 Future<void> main() async {
@@ -17,6 +18,8 @@ Future<void> main() async {
   await dotenv.load();
   await initSupabase();
   await NotificationService.instance.init();
+  // No-ops when FCM_* keys are absent — local notifications carry on.
+  await PushService.instance.init();
 
   // "تذكرني" off → a restored session is discarded on cold start.
   final prefs = await SharedPreferences.getInstance();

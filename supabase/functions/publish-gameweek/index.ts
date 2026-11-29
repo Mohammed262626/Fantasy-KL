@@ -84,6 +84,7 @@ Deno.serve(async (req: Request) => {
 
     // -- entries + lineups
     type LP = { player_id: string; is_starter: boolean; slot: number };
+    type LPRow = LP & { lineup_id: string };
     const { data: lineups, error: luErr } = await db
       .from("lineups")
       .select("id, entry_id, captain_player_id, vice_player_id, chip")
@@ -98,7 +99,7 @@ Deno.serve(async (req: Request) => {
     if (lpErr) return json({ error: lpErr.message }, 500);
 
     const lpByLineup = new Map<string, LP[]>();
-    for (const lp of (lineupPlayers ?? []) as(LP[])) {
+    for (const lp of (lineupPlayers ?? []) as LPRow[]) {
       if (!lpByLineup.has(lp.lineup_id)) lpByLineup.set(lp.lineup_id, []);
       lpByLineup.get(lp.lineup_id)!.push(lp);
     }
@@ -234,6 +235,28 @@ Deno.serve(async (req: Request) => {
 
     await db.from("gameweeks").update({ is_published: true, published_at: new Date().toISOString() })
       .eq("id", gameweekId);
+
+    // Fire the push notification after the transaction is visible. Never let a
+    // push failure fail the publish itself.
+    try {
+      const pushSecret = Deno.env.get("PUSH_SHARED_SECRET");
+      if (pushSecret) {
+        const push = fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/push-send`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-kamsa-secret": pushSecret,
+          },
+          body: JSON.stringify({ kind: "results", gameweekId }),
+        }).catch(() => null);
+        // deno-lint-ignore no-explicit-any
+        const runtime = (globalThis as any).EdgeRuntime;
+        if (runtime?.waitUntil) runtime.waitUntil(push);
+        else await push;
+      }
+    } catch {
+      // ignore — results are already published
+    }
 
     return json({ ok: true, gameweek: gwNumber, entriesProcessed: processed, totalTransferHits: totalHits, results });
   } catch (e) {
