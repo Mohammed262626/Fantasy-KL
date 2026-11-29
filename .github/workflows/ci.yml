@@ -23,6 +23,8 @@ jobs:
           flutter-version: "3.44.9"
           channel: stable
           cache: true
+      # `.env` is bundled as an asset but gitignored; CI only needs it to exist.
+      - run: printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_PUBLISHABLE_KEY=ci-placeholder\n' > .env
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

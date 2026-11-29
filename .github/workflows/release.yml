@@ -32,6 +32,7 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle*', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      - run: printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_PUBLISHABLE_KEY=ci-placeholder\n' > .env
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi --target-platform android-arm64
 
