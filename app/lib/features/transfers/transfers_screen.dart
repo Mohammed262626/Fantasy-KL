@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
@@ -40,6 +42,8 @@ class TransfersScreen extends ConsumerStatefulWidget {
 
 class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   final List<_Pending> _pending = [];
+  bool _draftRestored = false;
+  String? _chip; // wildcard | free_hit, chosen for this batch
   final TextEditingController _search = TextEditingController();
 
   String _query = '';
@@ -90,7 +94,18 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     final fixtures = ref.watch(teamNextFixtureProvider).value ?? const <String, ({String opp, bool home})>{};
     final openGw = ref.watch(openGameweekProvider).value;
     final latestGw = ref.watch(currentGameweekProvider).value;
+    final chips = ref.watch(chipUsageProvider).value;
     final log = ref.watch(gwTransferLogProvider).value;
+
+    // Restore the local draft once data is available (offline-safe).
+    if (!_draftRestored &&
+        squad.length == 15 &&
+        players.isNotEmpty &&
+        openGw != null) {
+      _draftRestored = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _restoreDraft(squad, players));
+    }
 
     // keep only pending pairs whose OUT is still in the squad
     final squadIds = squad.map((s) => s.playerId).toSet();
@@ -98,7 +113,8 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
     final spent = squad.fold<double>(0, (s, e) => s + e.purchasedPrice);
     final bank = 100.0 - spent;
-    final delta = activePending.fold<double>(0, (s, p) => s + p.inP.price - p.out.purchasedPrice);
+    final delta = activePending.fold<double>(0, (s, p) =>
+        s + p.inP.price - sellPriceFor(p.out.purchasedPrice, p.out.player.price));
     final remaining = bank - delta;
 
     final used = log?.count ?? 0;
@@ -106,9 +122,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     final freeLeft = math.max(0, ftBank - used);
     var pendingHits = 0;
     for (var i = 0; i < activePending.length; i++) {
-      if (used + i + 1 > ftBank) pendingHits += 2;
+      if (used + i + 1 > ftBank) pendingHits += kTransferHit;
     }
-    final totalHits = (log?.wildcard ?? false) ? 0 : (log?.hits ?? 0) + pendingHits;
+    final chipFree = _chip != null || log?.chip == 'wildcard' || log?.chip == 'free_hit';
+    final totalHits = chipFree ? 0 : (log?.hits ?? 0) + pendingHits;
 
     final gwNumber = openGw?.number ?? latestGw?.number;
 
@@ -141,6 +158,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       children: [
         _statsRibbon(freeLeft, remaining, totalHits),
+        if (openGw != null) _chipBar(chips),
         if (openGw == null)
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
@@ -218,6 +236,59 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   }
 
   // ---------- stats ribbon ----------
+
+  Widget _chipBar(ChipUsage? chips) {
+    Widget item(String id, String label, int? usedGw) {
+      final used = usedGw != null;
+      final active = _chip == id;
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: FilterChip(
+          label: Text(used ? '$label • GW$usedGw' : label,
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: used
+                      ? _muted.withValues(alpha: 0.6)
+                      : (active ? K.canvas : Colors.white))),
+          selected: active,
+          selectedColor: K.cyan,
+          backgroundColor: _panel,
+          side: BorderSide(color: used ? _border : K.cyan.withValues(alpha: 0.4)),
+          onSelected:
+              used ? null : (_) => setState(() => _chip = active ? null : id),
+          visualDensity: VisualDensity.compact,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+      child: Row(
+        children: [
+          const Icon(Icons.bolt, size: 16, color: K.cyan),
+          const SizedBox(width: 6),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  item('wildcard', 'Wildcard', chips?.wildcardGw),
+                  item('free_hit', 'Free Hit', chips?.freeHitGw),
+                  if (_chip != null)
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(start: 4),
+                      child: Text('الخصم ملغى',
+                          style: TextStyle(fontSize: 10.5, color: _emerald)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _statsRibbon(int freeLeft, double remaining, int hits) {
     Widget cell(String label, Widget value, String caption) {
@@ -415,7 +486,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           player: p.out.player,
           price: p.out.purchasedPrice,
           incoming: false,
-          onRemove: () => setState(() => _pending.removeAt(index)),
+          onRemove: () {
+            setState(() => _pending.removeAt(index));
+            _saveDraft();
+          },
         ),
         Transform.translate(
           offset: const Offset(0, -3),
@@ -436,7 +510,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
             player: p.inP,
             price: p.inP.price,
             incoming: true,
-            onRemove: () => setState(() => _pending.removeAt(index)),
+            onRemove: () {
+            setState(() => _pending.removeAt(index));
+            _saveDraft();
+          },
           ),
         ),
       ],
@@ -854,7 +931,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   Future<void> _pickOut(FPlayer inP, List<FSquadPlayer> squad, List<_Pending> pending) async {
     final pendingOut = pending.map((p) => p.out.playerId).toSet();
     final pendingNet = pendingNetSpend(
-      pending.map((p) => (price: p.inP.price, soldPrice: p.out.purchasedPrice)),
+      pending.map((p) => (
+            price: p.inP.price,
+            soldPrice: sellPriceFor(p.out.purchasedPrice, p.out.player.price),
+          )),
     );
 
     final eligible = squad.where((sp) {
@@ -932,6 +1012,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
     if (picked == null || !mounted) return;
     setState(() => _pending.add(_Pending(picked, inP)));
+    await _saveDraft();
   }
 
   // ---------- CTA ----------
@@ -1334,20 +1415,43 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
 
   // ---------- apply ----------
 
+  String _newBatchId() {
+    final r = math.Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    String hex(int x) => x.toRadixString(16).padLeft(2, '0');
+    final s = b.map(hex).join();
+    return '${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}-'
+        '${s.substring(16, 20)}-${s.substring(20)}';
+  }
+
   Future<void> _apply(List<_Pending> pending) async {
     if (_busy || pending.isEmpty) return;
     setState(() => _busy = true);
     final entry = ref.read(entryProvider).value;
     try {
       final db = ref.read(dbProvider);
-      await db.rpc('apply_transfers', params: {
+      final params = <String, dynamic>{
         'p_transfers': [
-          for (final p in pending) {'out': p.out.playerId, 'in': p.inP.id},
+          for (final p in pending)
+            {
+              'out': p.out.playerId,
+              'in': p.inP.id,
+              'expected_buy_price': p.inP.price,
+              'expected_sell_price':
+                  sellPriceFor(p.out.purchasedPrice, p.out.player.price),
+            },
         ],
-      });
+        'p_batch_id': _newBatchId(),
+      };
+      if (_chip != null) params['p_chip'] = _chip;
+      final res = await db.rpc('apply_transfers', params: params);
       if (!mounted) return;
+      await _clearDraft();
       setState(() {
         _pending.clear();
+        _chip = null;
         _busy = false;
       });
       if (entry != null) {
@@ -1355,12 +1459,105 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
         ref.invalidate(squadProvider(entry.id));
       }
       ref.invalidate(gwTransferLogProvider);
+      ref.invalidate(chipUsageProvider);
       ref.invalidate(playerSeasonPointsProvider);
-      _snack('تم تأكيد ${pending.length} انتقال بنجاح.');
+      final hits = res is Map ? ((res['hits'] as num?)?.toInt() ?? 0) : 0;
+      _snack(hits > 0
+          ? 'تم تأكيد ${pending.length} انتقال — خصم $hits نقاط.'
+          : 'تم تأكيد ${pending.length} انتقال بنجاح.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      _snack(squadErrorAr(e.toString()));
+      final msg = squadErrorAr(_errText(e));
+      _snack(msg);
+      // prices moved under us: refresh the market and keep the draft
+      if (msg.contains('تغيّر سعر')) {
+        ref.invalidate(playersProvider);
+        ref.invalidate(squadProvider(entry?.id ?? ''));
+      }
     }
+  }
+
+  // ---------- offline draft ----------
+
+  String _errText(Object e) {
+    final s = e.toString();
+    final i = s.indexOf('message:');
+    return i >= 0 ? s.substring(i + 8).trim() : s;
+  }
+
+  String? _draftKey() {
+    final entry = ref.read(entryProvider).value;
+    final gw = ref.read(openGameweekProvider).value;
+    if (entry == null || gw == null) return null;
+    return 'transfer_draft_${entry.id}_${gw.id}';
+  }
+
+  Future<void> _saveDraft() async {
+    final key = _draftKey();
+    if (key == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final data = [
+      for (final p in _pending)
+        {
+          'out': p.out.playerId,
+          'in': p.inP.id,
+          'out_price': p.out.purchasedPrice,
+          'in_price': p.inP.price,
+        },
+    ];
+    if (data.isEmpty) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, jsonEncode(data));
+    }
+  }
+
+  Future<void> _clearDraft() async {
+    final key = _draftKey();
+    if (key == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(key);
+  }
+
+  Future<void> _restoreDraft(
+      List<FSquadPlayer> squad, List<FPlayer> players) async {
+    final key = _draftKey();
+    if (key == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return;
+
+    List<dynamic> rows;
+    try {
+      rows = jsonDecode(raw) as List<dynamic>;
+    } catch (_) {
+      await prefs.remove(key);
+      return;
+    }
+
+    final bySquad = {for (final s in squad) s.playerId: s};
+    final byPlayer = {for (final p in players) p.id: p};
+    final restored = <_Pending>[];
+    final usedOut = <String>{};
+    final usedIn = <String>{};
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final out = bySquad[row['out']];
+      final inP = byPlayer[row['in']];
+      if (out == null || inP == null) continue;
+      if (usedOut.contains(out.playerId) || usedIn.contains(inP.id)) continue;
+      if (out.player.position != inP.position) continue;
+      usedOut.add(out.playerId);
+      usedIn.add(inP.id);
+      restored.add(_Pending(out, inP));
+    }
+    if (!mounted) return;
+    setState(() {
+      _pending
+        ..clear()
+        ..addAll(restored);
+    });
+    if (restored.isEmpty) await prefs.remove(key);
   }
 }

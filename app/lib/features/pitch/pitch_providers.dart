@@ -92,7 +92,8 @@ class GwTransferLog {
   final int count;
   final int hits;
   final bool wildcard;
-  GwTransferLog({required this.count, required this.hits, required this.wildcard});
+  final String? chip;
+  GwTransferLog({required this.count, required this.hits, required this.wildcard, this.chip});
 }
 
 final gwTransferLogProvider = FutureProvider<GwTransferLog?>((ref) async {
@@ -115,8 +116,9 @@ final gwTransferLogProvider = FutureProvider<GwTransferLog?>((ref) async {
       .eq('entry_id', entry.id)
       .eq('gameweek_id', gw.id)
       .limit(1);
-  final wildcard = lu.isNotEmpty && lu.first['chip'] == 'wildcard';
-  return GwTransferLog(count: rows.length, hits: hits, wildcard: wildcard);
+  final chip = lu.isEmpty ? null : (lu.first['chip'] as String?);
+  final wildcard = chip == 'wildcard';
+  return GwTransferLog(count: rows.length, hits: hits, wildcard: wildcard, chip: chip);
 });
 
 /// Season points per player (published gameweeks only).
@@ -172,13 +174,15 @@ class ChipUsage {
   final int? wildcardGw;
   final int? benchBoostGw;
   final int? tripleCaptainGw;
+  final int? freeHitGw;
 
-  ChipUsage({this.wildcardGw, this.benchBoostGw, this.tripleCaptainGw});
+  ChipUsage({this.wildcardGw, this.benchBoostGw, this.tripleCaptainGw, this.freeHitGw});
 
   bool used(String chip) => switch (chip) {
         'wildcard' => wildcardGw != null,
         'bench_boost' => benchBoostGw != null,
         'triple_captain' => tripleCaptainGw != null,
+        'free_hit' => freeHitGw != null,
         _ => false,
       };
 }
@@ -187,13 +191,14 @@ final chipUsageProvider = FutureProvider<ChipUsage?>((ref) async {
   final db = ref.read(dbProvider);
   final rows = await db
       .from('entries')
-      .select('chip_wildcard_gw, chip_bench_boost_gw, chip_triple_captain_gw');
+      .select('chip_wildcard_gw, chip_bench_boost_gw, chip_triple_captain_gw, chip_free_hit_gw');
   if (rows.isEmpty) return null;
   final r = rows.first;
   return ChipUsage(
     wildcardGw: (r['chip_wildcard_gw'] as num?)?.toInt(),
     benchBoostGw: (r['chip_bench_boost_gw'] as num?)?.toInt(),
     tripleCaptainGw: (r['chip_triple_captain_gw'] as num?)?.toInt(),
+    freeHitGw: (r['chip_free_hit_gw'] as num?)?.toInt(),
   );
 });
 
@@ -262,6 +267,7 @@ String squadErrorAr(String message) {
     'player_out_not_in_squad': 'اللاعب ليس ضمن فريقك',
     'deadline_passed': 'انتهى وقت التعديل لهذه الجولة',
     'no_transfers': 'لم تحدد أي انتقال',
+    'price_changed': 'تغيّر سعر أحد اللاعبين — حدّث القائمة وحاول مرة أخرى',
     'invalid_transfer': 'بيانات الانتقال غير صحيحة',
   };
   // Normalise both sides so Postgres messages ("lineup locked for this

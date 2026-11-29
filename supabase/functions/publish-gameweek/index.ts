@@ -111,14 +111,23 @@ Deno.serve(async (req: Request) => {
     const { data: gwNumData } = await db.from("gameweeks").select("number").eq("id", gameweekId).single();
     const gwNumber = gwNumData?.number ?? 0;
 
-    // transfers made for this GW
+    // transfers made for this GW — only unreversed ones count
     const { data: transfers, error: trErr } = await db
-      .from("transfers").select("entry_id").eq("gameweek_id", gameweekId);
+      .from("transfers").select("entry_id, points_hit, reversed_by").eq("gameweek_id", gameweekId);
     if (trErr) return json({ error: trErr.message }, 500);
     const transfersByEntry = new Map<string, number>();
+    const hitsByEntry = new Map<string, number>();
     for (const t of (transfers ?? []) as any[]) {
+      if (t.reversed_by) continue; // cancelled transfer (bought the player back)
       transfersByEntry.set(t.entry_id, (transfersByEntry.get(t.entry_id) ?? 0) + 1);
+      hitsByEntry.set(t.entry_id, (hitsByEntry.get(t.entry_id) ?? 0) + (t.points_hit ?? 0));
     }
+
+    // rules are configurable (migration 0009)
+    const { data: settingsRows } = await db.from("settings").select("key, value");
+    const settings = new Map<string, any>((settingsRows ?? []).map((s: any) => [s.key, s.value]));
+    const hitPoints = Number(settings.get("transfer_hit") ?? 4);
+    const freeTransferCap = Number(settings.get("free_transfer_cap") ?? 5);
 
     let processed = 0;
     let totalHits = 0;
@@ -183,13 +192,16 @@ Deno.serve(async (req: Request) => {
         // TC chip burns even if captain didn't play (FPL rule)
       }
 
-      // transfer hits & rollover (wildcard cancels hits and keeps the bank)
+      // transfer hits & rollover: hits are stored on the transfer rows by
+      // apply_transfers (4 per extra transfer, 0 for wildcard/free hit)
       const usedT = transfersByEntry.get(entry.id) ?? 0;
       const bank = entry.free_transfers_bank ?? 1;
-      const isWildcard = lineup?.chip === "wildcard";
-      const extras = isWildcard ? 0 : Math.max(0, usedT - bank);
-      const hit = extras * 2;
-      const bankNext = Math.min(2, Math.max(0, isWildcard ? bank : bank - usedT) + 1);
+      const isChipFree = lineup?.chip === "wildcard" || lineup?.chip === "free_hit";
+      const hit = isChipFree ? 0 : (hitsByEntry.get(entry.id) ?? 0);
+      const bankNext = Math.min(
+        freeTransferCap,
+        Math.max(0, isChipFree ? bank : bank - usedT) + 1,
+      );
       totalHits += hit;
 
       const total = Math.max(0, base - hit);

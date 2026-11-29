@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/kamsa_segments.dart';
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/selection_rules.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../transfers/transfers_screen.dart';
@@ -607,7 +608,13 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
             // saved lineup + captain/vice in one transaction.
             final res = await ref.read(dbProvider).rpc('apply_transfers', params: {
               'p_transfers': [
-                {'out': sp.playerId, 'in': p.id},
+                {
+                  'out': sp.playerId,
+                  'in': p.id,
+                  'expected_buy_price': p.price,
+                  'expected_sell_price':
+                      sellPriceFor(sp.purchasedPrice, sp.player.price),
+                },
               ],
             });
             ref.invalidate(squadProvider(entry.id));

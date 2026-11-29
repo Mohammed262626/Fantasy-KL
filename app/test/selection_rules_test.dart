@@ -160,6 +160,43 @@ void main() {
     );
   });
 
+  test('sell price keeps half the profit, floored to 0.1', () {
+    expect(sellPriceFor(6.5, 8.5), 7.5);
+    expect(sellPriceFor(6.5, 5.0), 5.0);
+    expect(sellPriceFor(6.0, 7.9), 6.9);
+    expect(sellPriceFor(6.0, 6.0), 6.0);
+  });
+
+  test('a risen player frees his profit for the replacement', () {
+    // mid1 bought 6.5, now worth 8.5 -> sells for 7.5
+    final squad = [
+      ...fullSquad().where((s) => s.playerId != 'mid1'),
+      FSquadPlayer(
+        playerId: 'mid1',
+        purchasedPrice: 6.5,
+        player: player('mid1', 'MID', 'T1', price: 8.5),
+      ),
+    ];
+    // bank = 100 - 97.5 + 7.5 = 10.0 -> can spend up to 10.0
+    expect(
+      canBuyPlayer(
+        player: player('x', 'MID', 'T5', price: 9.5),
+        squad: squad,
+        replacingPlayerId: 'mid1',
+      ),
+      isTrue,
+    );
+    // Without the profit credit the cap would be 9.0.
+    expect(
+      canBuyPlayer(
+        player: player('x', 'MID', 'T5', price: 10.1),
+        squad: squad,
+        replacingPlayerId: 'mid1',
+      ),
+      isFalse,
+    );
+  });
+
   test('pending tranfers count against the budget', () {
     final squad = fullSquad()..removeWhere((s) => s.player.position == 'MID' && s.player.teamName == 'T5');
     // 14 players = 91.0m

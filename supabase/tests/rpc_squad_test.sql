@@ -53,7 +53,12 @@ insert into app.players (id, team_id, name, position, price, status) values
   -- extras used only by negative / transfer cases
   ('c0000000-0000-0000-0000-000000000016', 'b0000000-0000-0000-0000-000000000001', 'MID X (4th T1)', 'MID', 6.5, 'available'),
   ('c0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000002', 'DEF X (6th DEF)', 'DEF', 6.5, 'available'),
-  ('c0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000004', 'FWD X (injured)', 'FWD', 6.5, 'injured'),
+  ('c0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000004', 'FWD X (unavailable)', 'FWD', 6.5, 'unavailable'),
+  ('c0000000-0000-0000-0000-000000000024', 'b0000000-0000-0000-0000-000000000006', 'FWD X (injured)', 'FWD', 6.5, 'injured'),
+  ('c0000000-0000-0000-0000-000000000025', 'b0000000-0000-0000-0000-000000000006', 'DEF X (expensive 1)', 'DEF', 15.0, 'available'),
+  ('c0000000-0000-0000-0000-000000000026', 'b0000000-0000-0000-0000-000000000006', 'DEF X (expensive 2)', 'DEF', 15.0, 'available'),
+  ('c0000000-0000-0000-0000-000000000027', 'b0000000-0000-0000-0000-000000000006', 'DEF X (batch 1)', 'DEF', 8.5, 'available'),
+  ('c0000000-0000-0000-0000-000000000028', 'b0000000-0000-0000-0000-000000000006', 'DEF X (batch 2)', 'DEF', 8.5, 'available'),
   ('c0000000-0000-0000-0000-000000000019', 'b0000000-0000-0000-0000-000000000005', 'DEF IN 1', 'DEF', 6.5, 'available'),
   ('c0000000-0000-0000-0000-000000000020', 'b0000000-0000-0000-0000-000000000005', 'MID IN 2', 'MID', 6.5, 'available'),
   ('c0000000-0000-0000-0000-000000000021', 'b0000000-0000-0000-0000-000000000001', 'FWD X (club full)', 'FWD', 6.5, 'available'),
@@ -72,6 +77,10 @@ insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data, aud, r
   ('e0000000-0000-0000-0000-000000000002', 'pg_u2@kamsa.test',
    '{"provider":"email","providers":["email"]}',
    '{"username":"pg_u2","display_name":"PG U2","batch":"29"}',
+   'authenticated', 'authenticated'),
+  ('e0000000-0000-0000-0000-000000000003', 'pg_u3@kamsa.test',
+   '{"provider":"email","providers":["email"]}',
+   '{"username":"pg_u3","display_name":"PG U3","batch":"29"}',
    'authenticated', 'authenticated');
 
 -- ---------------------------------------------------------------------------
@@ -302,6 +311,14 @@ select throws_ok($$
   )$$, 'P0001', 'lineup locked for this gameweek', 'locked GW rejects saves');
 
 -- ===== transfers ==========================================================
+-- The lineup save above stored the wildcard chip; clear it so these tests
+-- exercise the normal (hit-charging) path.
+reset role;
+update app.lineups set chip = null
+ where gameweek_id = 'd0000000-0000-0000-0000-000000000001';
+select set_config('request.jwt.claims',
+  '{"sub":"e0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
 select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000007","in":"c0000000-0000-0000-0000-000000000019"}]'::jsonb)$$,
   'first transfer applies');
 select is((select points_hit from app.transfers where player_in = 'c0000000-0000-0000-0000-000000000019'), 0,
@@ -309,13 +326,35 @@ select is((select points_hit from app.transfers where player_in = 'c0000000-0000
 
 select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000012","in":"c0000000-0000-0000-0000-000000000020"}]'::jsonb)$$,
   'second transfer applies');
-select is((select points_hit from app.transfers where player_in = 'c0000000-0000-0000-0000-000000000020'), 2,
-  'second transfer costs 2 points');
+select is((select points_hit from app.transfers where player_in = 'c0000000-0000-0000-0000-000000000020'), 4,
+  'second transfer costs 4 points');
 
 select is((select count(*) from app.lineup_players where player_id = 'c0000000-0000-0000-0000-000000000007'), 0::bigint,
   'transferred-out player leaves the lineup');
 select is((select count(*) from app.lineup_players where player_id = 'c0000000-0000-0000-0000-000000000019'), 1::bigint,
   'transferred-in player takes the lineup slot');
+
+-- ===== v2 rules: sell price, price drift, reversal, batch ================
+select is(app.sell_price(6.5, 8.5), 7.5::numeric, 'sell price keeps half the profit');
+select is(app.sell_price(6.5, 5.0), 5.0::numeric, 'sell price follows the market down');
+select is(app.sell_price(6.0, 7.9), 6.9::numeric, 'sell price floors to 0.1');
+
+select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000006","in":"c0000000-0000-0000-0000-000000000025","expected_buy_price":1.0}]'::jsonb)$$,
+  'P0001', 'price_changed', 'stale buy price is rejected');
+
+-- buying back the player sold in this GW cancels both transfers
+select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000019","in":"c0000000-0000-0000-0000-000000000007"}]'::jsonb)$$,
+  'buy-back transfer applies');
+select is((select count(*) from app.transfers where reversed_by is not null), 2::bigint,
+  'reversal marks both transfer rows');
+select is((select coalesce(sum(points_hit), 0) from app.transfers), 0::bigint,
+  'reversal refunds the hit');
+select is((select count(*) from app.squad_players where player_id = 'c0000000-0000-0000-0000-000000000007'), 1::bigint,
+  'the sold player returns to the squad');
+
+-- each swap fits the budget alone, the pair does not (final-state validation)
+select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000003","in":"c0000000-0000-0000-0000-000000000027"},{"out":"c0000000-0000-0000-0000-000000000004","in":"c0000000-0000-0000-0000-000000000028"}]'::jsonb)$$,
+  'P0001', 'not_enough_budget', 'batch budget is validated on the final squad');
 
 select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000013","in":"c0000000-0000-0000-0000-000000000023"}]'::jsonb)$$,
   'P0001', 'position_mismatch', 'cross-position transfer is rejected');
@@ -325,6 +364,18 @@ select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-
   'P0001', 'not_enough_budget', 'budget is enforced on transfers');
 select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000001","in":"c0000000-0000-0000-0000-000000000001"}]'::jsonb)$$,
   'P0001', 'invalid_transfer', 'self-transfer is rejected');
+
+-- injury is a warning, not a block; `unavailable` still blocks
+select set_config('request.jwt.claims',
+  '{"sub":"e0000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+set local role authenticated;
+select lives_ok($$select app.create_my_entry('فريق U2')$$, 'u2 creates an entry');
+select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000024')$$,
+  'an injured player can be signed (warning only)');
+
+select set_config('request.jwt.claims',
+  '{"sub":"e0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
 
 -- deadline: close the only open gameweek (as postgres, bypassing RLS)
 reset role;
@@ -344,8 +395,12 @@ select set_config('request.jwt.claims',
   '{"sub":"e0000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 set local role authenticated;
 
-select is((select count(*) from app.entries), 0::bigint, 'u2 cannot read u1 entries');
-select is((select count(*) from public.entries), 0::bigint, 'u2 sees nothing through the bridge view');
+select is((select count(*) from app.entries), 1::bigint, 'u2 sees only its own entry');
+select is((select count(*) from app.entries where user_id = 'e0000000-0000-0000-0000-000000000001'), 0::bigint,
+  'u2 cannot read u1 entries');
+select is((select count(*) from public.entries), 1::bigint, 'u2 sees only its own entry through the bridge view');
+select is((select count(*) from public.entries where user_id = 'e0000000-0000-0000-0000-000000000001'), 0::bigint,
+  'u2 cannot read u1 entries through the bridge view');
 -- Direct table writes are not granted at all — all mutations go through RPCs.
 select throws_ok($$
   update app.entries set name = 'hacked'
@@ -358,6 +413,10 @@ select throws_ok($$
                       where user_id = 'e0000000-0000-0000-0000-000000000001')
   returning 1
 $$, '42501', null, 'u2 cannot update squad rows directly (no grant)');
+-- u3 has no entry: even with a closed window, the entry check comes first
+select set_config('request.jwt.claims',
+  '{"sub":"e0000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+set local role authenticated;
 select throws_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000019')$$,
   'P0001', 'no_fantasy_entry', 'RPCs are scoped to auth.uid()');
 

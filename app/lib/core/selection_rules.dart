@@ -25,6 +25,16 @@ const Map<String, int> kPositionCaps = {
   'FWD': 3,
 };
 
+/// Hit per transfer beyond the free bank (server setting: `transfer_hit`).
+const int kTransferHit = 4;
+
+/// Sell price: purchase + half the profit, floored to 0.1.
+/// Matches `app.sell_price()` in migration 0009.
+double sellPriceFor(double purchase, double nowPrice) {
+  final raw = nowPrice > purchase ? purchase + (nowPrice - purchase) / 2 : nowPrice;
+  return (raw * 10).floorToDouble() / 10;
+}
+
 double squadSpend(Iterable<FSquadPlayer> squad) =>
     squad.fold<double>(0, (sum, s) => sum + s.purchasedPrice);
 
@@ -64,7 +74,11 @@ bool canBuyPlayer({
     return false;
   }
 
-  final spent = squadSpend(squad) + pendingNetSpend - (outgoing?.purchasedPrice ?? 0);
+  final spent = squadSpend(squad) +
+      pendingNetSpend -
+      (outgoing == null
+          ? 0
+          : sellPriceFor(outgoing.purchasedPrice, outgoing.player.price));
   if (spent + player.price > kSquadBudget + 0.001) return false;
 
   var samePosition = 0;
