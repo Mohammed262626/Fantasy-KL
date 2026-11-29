@@ -97,6 +97,22 @@ select is((select count(*) from app.entries where user_id = auth.uid()), 1::bigi
 select throws_ok($$select app.create_my_entry('فريقي ٢')$$,
   'P0001', 'entry already exists', 'a second entry is rejected');
 
+-- ===== public wrappers (PostgREST exposes only `public`) ==================
+select has_function('public', 'apply_transfers',
+  array['jsonb', 'text', 'uuid', 'uuid'], 'public.apply_transfers exists');
+select has_function('public', 'create_my_entry',
+  array['text'], 'public.create_my_entry exists');
+select has_function('public', 'squad_add_player',
+  array['uuid'], 'public.squad_add_player exists');
+select has_function('public', 'squad_remove_player',
+  array['uuid'], 'public.squad_remove_player exists');
+select has_function('public', 'validate_and_save_lineup',
+  array['uuid', 'uuid', 'uuid', 'text', 'uuid[]', 'uuid[]'],
+  'public.validate_and_save_lineup exists');
+
+select throws_ok($$select public.apply_transfers('[]'::jsonb)$$,
+  'P0001', 'no_transfers', 'the wrapper delegates to app.apply_transfers');
+
 -- ===== squad rules ========================================================
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000001')$$, 'add GK1');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000003')$$, 'add DEF1');
