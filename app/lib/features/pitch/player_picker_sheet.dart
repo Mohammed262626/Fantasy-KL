@@ -256,15 +256,15 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                               ],
                                               if (!p.isAvailable) ...[
                                                 const SizedBox(width: 6),
-                                                Text('غير متاح', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('غير متاح', style: TextStyle(color: K.textDim, fontSize: 10)),
                                               ],
                                               if (posFull) ...[
                                                 const SizedBox(width: 6),
-                                                Text('مركز كامل', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('مركز كامل', style: TextStyle(color: K.textDim, fontSize: 10)),
                                               ],
                                               if (budgetShort) ...[
                                                 const SizedBox(width: 6),
-                                                Text('الميزانية', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('الميزانية', style: TextStyle(color: K.textDim, fontSize: 10)),
                                               ],
                                             ],
                                           ),
