@@ -51,7 +51,7 @@ class DeadlineBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.schedule, size: 18, color: K.cyan),
+          Icon(Icons.schedule, size: 18, color: K.cyan),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -97,14 +97,14 @@ class DeadlineBanner extends StatelessWidget {
                   '${arWeekday(deadline)} ${arClock(deadline)} • قبل انطلاق أول مباراة',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, color: K.textDim, height: 1.3),
+                  style: TextStyle(fontSize: 10, color: K.textDim, height: 1.3),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
           if (passed)
-            const Text(
+            Text(
               'انتهت المهلة',
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: K.amber),
             )

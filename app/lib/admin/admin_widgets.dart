@@ -18,15 +18,15 @@ InputDecoration adminField(String label, {String? hint}) => InputDecoration(
       fillColor: K.panel,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: K.lineDark),
+        borderSide: BorderSide(color: K.lineDark),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: K.lineDark),
+        borderSide: BorderSide(color: K.lineDark),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: K.cyan),
+        borderSide: BorderSide(color: K.cyan),
       ),
     );
 
@@ -65,13 +65,13 @@ class AdminCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(title!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w800)),
                 ),
                 ?trailing,
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
           ],
           child,
         ],
@@ -81,18 +81,19 @@ class AdminCard extends StatelessWidget {
 }
 
 class AdminStatCard extends StatelessWidget {
-  const AdminStatCard({
+  // ignore: prefer_const_constructors_in_immutables
+  AdminStatCard({
     super.key,
     required this.label,
     required this.value,
     this.icon = Icons.insights,
-    this.accent = K.cyan,
+    this.accent,
   });
 
   final String label;
   final String value;
   final IconData icon;
-  final Color accent;
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -106,10 +107,10 @@ class AdminStatCard extends StatelessWidget {
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
+              color: (accent ?? K.cyan).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: accent, size: 20),
+            child: Icon(icon, color: accent ?? K.cyan, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -121,7 +122,7 @@ class AdminStatCard extends StatelessWidget {
                         fontSize: 20, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 Text(label,
-                    style: const TextStyle(color: K.textDim, fontSize: 11.5)),
+                    style: TextStyle(color: K.textDim, fontSize: 11.5)),
               ],
             ),
           ),

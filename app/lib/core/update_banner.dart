@@ -57,7 +57,7 @@ class UpdateBannerView extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.system_update_alt, size: 18, color: K.cyan),
+            Icon(Icons.system_update_alt, size: 18, color: K.cyan),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -88,7 +88,7 @@ class UpdateBannerView extends StatelessWidget {
               onPressed: onDismiss,
               tooltip: 'تجاهل',
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close, size: 16, color: K.textDim),
+              icon: Icon(Icons.close, size: 16, color: K.textDim),
             ),
           ],
         ),

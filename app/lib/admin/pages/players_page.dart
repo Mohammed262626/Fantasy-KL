@@ -92,7 +92,7 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
     final teamsAsync = ref.watch(adminTeamsProvider);
     final playersAsync = ref.watch(adminPlayersProvider);
     if (teamsAsync.isLoading && !teamsAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator(color: K.cyan));
+      return Center(child: CircularProgressIndicator(color: K.cyan));
     }
     final teams = teamsAsync.value ?? const <Map<String, dynamic>>[];
     final players = playersAsync.value ?? const <Map<String, dynamic>>[];
@@ -191,7 +191,7 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
                       SizedBox(
                         width: 42,
                         child: Text((p['position'] ?? '').toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: K.cyan,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800)),
@@ -203,13 +203,13 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
                         ),
                       ),
                       Text('£${(p['price'] as num?)?.toStringAsFixed(1) ?? '—'}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: K.primary, fontSize: 12)),
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 80,
                         child: Text((p['status'] ?? '').toString(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: K.textDim, fontSize: 10.5)),
                       ),
                       IconButton(

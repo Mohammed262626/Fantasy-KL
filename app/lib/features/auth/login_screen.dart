@@ -161,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: K.cyan, width: 1),
+        borderSide: BorderSide(color: K.cyan, width: 1),
       ),
     );
   }
@@ -215,13 +215,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.medical_services, size: 18, color: K.gold),
+                            Icon(Icons.medical_services, size: 18, color: K.gold),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text('KAMSA FANTASY PREMIER LEAGUE',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       color: K.gold, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
                             ),
                           ],
@@ -255,13 +255,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: K.cyan,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -292,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           right: 0,
                           child: Container(
                             height: 2,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [_fSecondary, K.cyan, Color(0xFFa1efff)],
                               ),
@@ -322,7 +322,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           // password + forgot link (flat row: no nested Expanded)
                           Row(
                             children: [
-                              const Icon(Icons.key_outlined, size: 16, color: K.cyan),
+                              Icon(Icons.key_outlined, size: 16, color: K.cyan),
                               const SizedBox(width: 5),
                               const Text('كلمة المرور',
                                   style: TextStyle(
@@ -332,7 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               const Spacer(),
                               GestureDetector(
                                 onTap: () => _toast('تواصل مع الإدارة لاستعادة الدخول'),
-                                child: const Text('نسيت الرمز؟',
+                                child: Text('نسيت الرمز؟',
                                     style: TextStyle(color: K.cyan, fontSize: 11)),
                               ),
                             ],
@@ -402,7 +402,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       b == 'كادر'
                                           ? 'استشاري / أخصائي / كادر'
                                           : 'الدفعة $b',
-                                      style: const TextStyle(fontSize: 13, color: K.text),
+                                      style: TextStyle(fontSize: 13, color: K.text),
                                     ),
                                   ),
                               ],
@@ -437,13 +437,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.verified, size: 20, color: K.cyan),
+                                  Icon(Icons.verified, size: 20, color: K.cyan),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
+                                        Text(
                                           'عند إنشاء الحساب تلتحق تلقائياً بالدوري العام ودوري دفعتك. لا حاجة لأي دوريات خارجية.',
                                           style: TextStyle(color: K.text, fontSize: 12, fontWeight: FontWeight.w700, height: 1.45),
                                         ),
@@ -485,13 +485,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           // divider pill
                           Row(
                             children: [
-                              const Expanded(child: Divider(color: K.outline, thickness: 1)),
+                              Expanded(child: Divider(color: K.outline, thickness: 1)),
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
                                 child: Text('خيارات إضافية',
                                     style: const TextStyle(color: _fOutline, fontSize: 10.5, letterSpacing: 1)),
                               ),
-                              const Expanded(child: Divider(color: K.outline, thickness: 1)),
+                              Expanded(child: Divider(color: K.outline, thickness: 1)),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -581,18 +581,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _checkRow(String text) => Row(
         children: [
-          const Icon(Icons.check_circle, size: 15, color: K.gold),
-          const SizedBox(width: 6),
-          Text(text, style: const TextStyle(color: _fVariant, fontSize: 11)),
+          Icon(Icons.check_circle, size: 15, color: K.gold),
+          SizedBox(width: 6),
+          Text(text, style: TextStyle(color: _fVariant, fontSize: 11)),
         ],
       );
 }
 
 /// Radiating pulse ring on the ticker dot (design `animate-ping`).
 class OverlappingPing extends StatelessWidget {
-  const OverlappingPing({super.key, required this.controller, this.color = K.cyan});
+  // ignore: prefer_const_constructors_in_immutables
+  OverlappingPing({super.key, required this.controller, this.color});
   final AnimationController controller;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {

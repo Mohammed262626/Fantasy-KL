@@ -77,7 +77,7 @@ class _PushSyncState extends State<PushSync> {
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 9),
                     child: Row(
                       children: [
-                        const PIcon(PIconType.bell, size: 16, color: P.green),
+                        PIcon(PIconType.bell, size: 16, color: P.green),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(

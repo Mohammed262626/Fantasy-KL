@@ -63,7 +63,7 @@ class _Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: K.canvas,
       body: Center(child: CircularProgressIndicator(color: K.cyan)),
     );
@@ -127,7 +127,7 @@ class _AdminLoginPageState extends ConsumerState<AdminLoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.admin_panel_settings,
+                  Icon(Icons.admin_panel_settings,
                       color: K.cyan, size: 44),
                   const SizedBox(height: 10),
                   const Text('KaMSA Admin',
@@ -135,7 +135,7 @@ class _AdminLoginPageState extends ConsumerState<AdminLoginPage> {
                       style: TextStyle(
                           fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text('دخول لوحة التحكم',
+                  Text('دخول لوحة التحكم',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: K.textDim, fontSize: 12)),
                   const SizedBox(height: 20),
@@ -163,7 +163,7 @@ class _AdminLoginPageState extends ConsumerState<AdminLoginPage> {
                     const SizedBox(height: 10),
                     Text(_error!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: K.red, fontSize: 12)),
+                        style: TextStyle(color: K.red, fontSize: 12)),
                   ],
                   const SizedBox(height: 18),
                   FilledButton(
@@ -208,14 +208,14 @@ class _NotAdminPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.block, color: K.red, size: 44),
+              Icon(Icons.block, color: K.red, size: 44),
               const SizedBox(height: 12),
               const Text('لا تملك صلاحية الأدمن',
                   style:
                       TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(email,
-                  style: const TextStyle(color: K.textDim, fontSize: 12)),
+                  style: TextStyle(color: K.textDim, fontSize: 12)),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Supabase.instance.client.auth.signOut(),
@@ -280,7 +280,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
             child: Center(
               child: Text(
                 (widget.profile['display_name'] ?? 'Admin').toString(),
-                style: const TextStyle(fontSize: 12, color: K.textDim),
+                style: TextStyle(fontSize: 12, color: K.textDim),
               ),
             ),
           ),

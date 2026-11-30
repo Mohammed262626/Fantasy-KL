@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../core/paper_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/kamsa_top_bar.dart' show initials;
+import '../../core/match_ticket.dart';
 import '../../core/models.dart';
 import '../../core/paper_theme.dart';
 import '../../core/skeleton_pages.dart';
@@ -49,18 +51,6 @@ class _HomeTabState extends ConsumerState<HomeTab> {
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
-  static String _fmtDay(DateTime utc) {
-    final d = utc.toLocal();
-    const days = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-    return days[d.weekday - 1];
-  }
-
-  static String _fmtTime(DateTime utc) {
-    final d = utc.toLocal();
-    final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    return '$h12:${_two(d.minute)} ${d.hour >= 12 ? 'م' : 'ص'}';
-  }
-
   static String _relTime(DateTime? t) {
     if (t == null) return '';
     final diff = DateTime.now().difference(t);
@@ -86,7 +76,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
 
     if ((entryAsync.isLoading && !entryAsync.hasValue) ||
         (gwsAsync.isLoading && !gwsAsync.hasValue)) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: P.paper,
         body: SafeArea(bottom: false, child: HomeSkeleton()),
       );
@@ -171,8 +161,11 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 gwNumber: currentGw?.number,
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(top: 16, bottom: 28),
+                child: PaperRefresh(
+                  onRefresh: () => refreshShared(ref),
+                  child: ListView(
+                    physics: kPaperScrollPhysics,
+                    padding: const EdgeInsets.only(top: 16, bottom: 28),
                   children: [
                     _countdown(
                       gwNumber: currentGw?.number,
@@ -215,16 +208,20 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       _emptyTickets(currentGw)
                     else
                       for (var i = 0; i < fixtures.length; i++) ...[
-                        _ticket(fixtures[i], index: i),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: MatchTicket(fixture: fixtures[i], index: i + 1),
+                        ),
                         if (i != fixtures.length - 1) const SizedBox(height: 14),
                       ],
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    ),
     );
   }
 
@@ -239,7 +236,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
         color: P.paper,
-        border: const Border(bottom: BorderSide(color: P.ink, width: 2)),
+        border: Border(bottom: BorderSide(color: P.ink, width: 2)),
       ),
       child: Column(
         children: [
@@ -265,7 +262,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const PIcon(PIconType.ball, size: 13, color: P.muted),
+                        PIcon(PIconType.ball, size: 13, color: P.muted),
                         const SizedBox(width: 4),
                         Text('دوري طلاب طب كسلا',
                             style: pLabel(10.5, color: P.muted)),
@@ -341,7 +338,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           // header strip (cream)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: P.paper,
               border: Border(bottom: BorderSide(color: P.ink, width: 2)),
             ),
@@ -359,7 +356,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   Text('من $totalGws', style: pLabel(10.5, color: P.muted)),
                 ],
                 const Spacer(),
-                const PIcon(PIconType.clock, size: 13, color: P.inkSoft),
+                PIcon(PIconType.clock, size: 13, color: P.inkSoft),
                 const SizedBox(width: 4),
                 Text('إقفال التشكيلة',
                     style: pLabel(10.5, color: P.inkSoft)),
@@ -393,7 +390,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       children: [
-                        const PIcon(PIconType.whistle, size: 26, color: P.sand),
+                        PIcon(PIconType.whistle, size: 26, color: P.sand),
                         const SizedBox(width: 10),
                         Text('باب الانتقالات مقفول',
                             style: pTitle(22, color: P.paper)),
@@ -441,7 +438,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                                 style: pTitle(12.5, color: P.ink),
                               ),
                               const SizedBox(width: 6),
-                              const PIcon(PIconType.transfer, size: 15, color: P.ink),
+                              PIcon(PIconType.transfer, size: 15, color: P.ink),
                             ],
                           ),
                         ),
@@ -453,7 +450,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       children: [
                         Row(
                           children: [
-                            const PIcon(PIconType.whistle, size: 14, color: P.sand),
+                            PIcon(PIconType.whistle, size: 14, color: P.sand),
                             const SizedBox(width: 5),
                             Text('$freeTransfers انتقال مجاني',
                                 style: pLabel(11.5, color: P.paper)),
@@ -558,7 +555,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         children: [
           for (var i = 0; i < cells.length; i++) ...[
             if (i > 0)
-              const SizedBox(
+              SizedBox(
                 height: 38,
                 child: DashedLine(vertical: true, color: P.hair, dash: 3, gap: 3),
               ),
@@ -762,7 +759,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         decoration: paperCard(fill: P.paperShade, radius: 4, shadow: false),
         child: Row(
           children: [
-            const PIcon(PIconType.calendar, size: 22, color: P.muted),
+            PIcon(PIconType.calendar, size: 22, color: P.muted),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -775,129 +772,6 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _ticket(FFixture f, {required int index}) {
-    final postponed = f.status == 'postponed';
-    final played = f.homeGoals != null && f.awayGoals != null;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Container(
-        decoration: paperCard(radius: 4, shadow: false).copyWith(
-          boxShadow: const [
-            BoxShadow(color: P.ink, offset: Offset(0, 4), blurRadius: 0),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // stub
-              Container(
-                color: P.paperShade,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Row(
-                  children: [
-                    Text('تذكرة ${_two(index + 1)}',
-                        style: pLabel(9, color: P.muted, spacing: 1)),
-                    const SizedBox(width: 8),
-                    Expanded(child: DashedLine(color: P.hair, dash: 3, gap: 3)),
-                    const SizedBox(width: 8),
-                    Text(
-                      postponed ? 'مؤجلة' : '${_fmtDay(f.kickoffAt)} · ${_fmtTime(f.kickoffAt)}',
-                      style: pLabel(9.5,
-                          color: postponed ? P.rust : P.inkSoft),
-                    ),
-                  ],
-                ),
-              ),
-              const DashedLine(color: P.inkSoft, dash: 6, gap: 4),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Row(
-                  children: [
-                    Expanded(child: _teamSide(f.homeName, f.homeShort, alignEnd: false)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: played
-                          ? Text('${f.homeGoals} — ${f.awayGoals}',
-                              style: pNum(26, color: P.ink))
-                          : Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                border: kEdge(width: 1.6),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                              child: Text('ضد', style: pLabel(10, color: P.ink)),
-                            ),
-                    ),
-                    Expanded(child: _teamSide(f.awayName, f.awayShort, alignEnd: true)),
-                  ],
-                ),
-              ),
-              if (f.venue.isNotEmpty) ...[
-                const DashedLine(color: P.hair, dash: 3, gap: 3),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 7, 12, 9),
-                  child: Row(
-                    children: [
-                      const PIcon(PIconType.pin, size: 12, color: P.muted),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(f.venue,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: pLabel(9.5, color: P.muted)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _teamSide(String name, String short, {required bool alignEnd}) {
-    final color = batchColor(short);
-    return Column(
-      crossAxisAlignment:
-          alignEnd ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-      children: [
-        Text(
-          name.isEmpty ? 'دفعة' : name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: alignEnd ? TextAlign.left : TextAlign.right,
-          style: pTitle(12.5),
-        ),
-        const SizedBox(height: 5),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(2),
-              ),
-              child: Text(
-                short.isEmpty ? '—' : short,
-                style: pLabel(8.5, color: P.paper, spacing: 0.6),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              short.isEmpty ? '' : batchLabel(short),
-              style: pLabel(9, color: P.muted),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

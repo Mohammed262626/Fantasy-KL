@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/paper_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -490,7 +491,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('تبديل الموقع', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                    child: Text('تبديل الموقع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: K.text)),
                   ),
                   IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
                 ],
@@ -506,10 +507,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                   final s = slots[i];
                   final sp = _byId(squad, _idAt(s));
                   return ListTile(
-                    leading: sp == null ? const Icon(Icons.add_circle, color: K.cyan) : const Icon(Icons.swap_horiz, color: K.cyan),
+                    leading: sp == null ? Icon(Icons.add_circle, color: K.cyan) : Icon(Icons.swap_horiz, color: K.cyan),
                     title: Text(sp?.player.name ?? 'فارغة', style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(sp?.player.positionAr ?? ''),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: K.textDim),
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: K.textDim),
                     onTap: () {
                       Navigator.pop(context);
                       if (_canSwap(slot, s, squad)) {
@@ -700,13 +701,13 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                     children: [
                       Text(last == null ? 'آخر جولة منشورة' : 'الجولة ${last.gameweek.number}',
                           style: GoogleFonts.spaceGrotesk(
-                              fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                              fontSize: 13, fontWeight: FontWeight.w700, color: K.text)),
                       const SizedBox(height: 4),
                       Text(
                         last == null
                             ? 'لم تُنشر أي جولة بعد — تُحسب النقاط بعد نشر الجولة.'
                             : 'منها ${last.basePoints} نقطة أساسية',
-                        style: const TextStyle(fontSize: 10.5, color: K.textDim, height: 1.4),
+                        style: TextStyle(fontSize: 10.5, color: K.textDim, height: 1.4),
                       ),
                     ],
                   ),
@@ -735,15 +736,15 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                     children: [
                       Text('نقاط الموسم',
                           style: GoogleFonts.spaceGrotesk(
-                              fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                              fontSize: 13, fontWeight: FontWeight.w700, color: K.text)),
                       const Spacer(),
-                      const Text('لكل لاعب من فريقك',
+                      Text('لكل لاعب من فريقك',
                           style: TextStyle(fontSize: 10, color: K.textDim)),
                     ],
                   ),
                 ),
                 if (!hasSeason)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -779,14 +780,14 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               border: Border.all(color: K.outline),
             ),
             child: Text(p.player.positionAr,
-                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: K.cyan)),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: K.cyan)),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(p.player.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Colors.white)),
+                style: TextStyle(fontSize: 12, color: K.text)),
           ),
           Text('$points',
               style: GoogleFonts.jetBrainsMono(
@@ -823,7 +824,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     final draftInitial =
         draftAsync != null && draftAsync.isLoading && !draftAsync.hasValue;
     if (entryInitial || squadInitial || gwInitial || draftInitial) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: K.canvas,
         body: SafeArea(bottom: false, child: PitchSkeleton()),
       );
@@ -864,7 +865,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
       backgroundColor: K.canvas,
       body: SafeArea(
         bottom: false,
-        child: CustomScrollView(
+        child: PaperRefresh(
+          onRefresh: () => refreshShared(ref),
+          child: CustomScrollView(
+                physics: kPaperScrollPhysics,
           controller: _scroll,
           slivers: [
             // shared top bar — KaMSA Fantasy + GW + budget (design/05-pitch)
@@ -885,8 +889,8 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('الميزانية:',
-                                style: TextStyle(fontSize: 10.5, color: Color(0xFFCBD5E1))),
+                            Text('الميزانية:',
+                                style: TextStyle(fontSize: 10.5, color: K.textDim)),
                             const SizedBox(width: 4),
                             Text(money(budgetInBank(squadList)),
                                 style: GoogleFonts.jetBrainsMono(
@@ -910,7 +914,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
 
             // resyncing after a transfer / save: keep the board, block input
             if (_blocked)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(14, 6, 14, 0),
                   child: LinearProgressIndicator(
@@ -935,7 +939,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                       Expanded(
                         child: Text('تشكيلتي',
                             style: GoogleFonts.spaceGrotesk(
-                                fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                                fontSize: 20, fontWeight: FontWeight.w800, color: K.text)),
                       ),
                       if (entryA.value != null)
                         Container(
@@ -946,7 +950,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                               border: Border.all(color: K.outline)),
                           child: Text(
                               '${_formationLabel(squadList)} • ${_validXI(squadList) ? 'صالح' : 'غير صالح'}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
                         ),
                     ],
@@ -960,11 +964,11 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                     child: Center(
                       child: Column(
                         children: [
-                          const Icon(Icons.sports_soccer, size: 48, color: K.textDim),
+                          Icon(Icons.sports_soccer, size: 48, color: K.textDim),
                           const SizedBox(height: 8),
-                          const Text('أنشئ فريقك أولاً',
+                          Text('أنشئ فريقك أولاً',
                               style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
                           const SizedBox(height: 6),
                           FilledButton(
                               onPressed: _createEntryIfNeeded,
@@ -992,12 +996,12 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.warning_amber_rounded, color: K.amber, size: 18),
+                                Icon(Icons.warning_amber_rounded, color: K.amber, size: 18),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'فريقك ناقص ${15 - squadList.length} لاعباً (${squadList.length}/15) — أكمل التشكيلة من الانتقالات',
-                                    style: const TextStyle(fontSize: 11, color: Colors.white, height: 1.3),
+                                    style: TextStyle(fontSize: 11, color: K.text, height: 1.3),
                                   ),
                                 ),
                                 TextButton(
@@ -1048,11 +1052,11 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                                 border: Border.all(color: K.cyan.withValues(alpha: 0.3))),
                             child: Row(
                               children: [
-                                const Icon(Icons.touch_app, color: K.cyan, size: 18),
+                                Icon(Icons.touch_app, color: K.cyan, size: 18),
                                 const SizedBox(width: 6),
-                                const Expanded(
+                                Expanded(
                                     child: Text('اسحب اللاعبين لمبادلة المواقع',
-                                        style: TextStyle(fontSize: 11, color: Colors.white))),
+                                        style: TextStyle(fontSize: 11, color: K.text))),
                                 TextButton(onPressed: _markDragSeen, child: const Text('فهمت')),
                               ],
                             ),
@@ -1065,15 +1069,15 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.event_seat, size: 16, color: K.textDim),
+                                Icon(Icons.event_seat, size: 16, color: K.textDim),
                                 const SizedBox(width: 6),
                                 Text('البدلاء',
                                     style: GoogleFonts.spaceGrotesk(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.white)),
+                                        color: K.text)),
                                 const Spacer(),
-                                const Text('رتّبهم بالسحب',
+                                Text('رتّبهم بالسحب',
                                     style: TextStyle(fontSize: 10, color: K.textDim)),
                               ],
                             ),
@@ -1126,6 +1130,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               ),
           ],
         ),
+            ),
       ),
     );
   }
@@ -1295,7 +1300,7 @@ class _PlayerSheet extends ConsumerWidget {
               leading: Icon(Icons.workspace_premium, color: isCaptain ? K.gold : K.textDim),
               title: const Text('تعيين كابتن (×٢)'),
               trailing: isCaptain
-                  ? const Text('كابتن',
+                  ? Text('كابتن',
                       style: TextStyle(fontSize: 11, color: K.gold, fontWeight: FontWeight.w700))
                   : null,
               onTap: onCaptain,
@@ -1304,7 +1309,7 @@ class _PlayerSheet extends ConsumerWidget {
               leading: Icon(Icons.person_add_alt, color: isVice ? K.primary : K.textDim),
               title: const Text('تعيين نائب الكابتن'),
               trailing: isVice
-                  ? const Text('نائب',
+                  ? Text('نائب',
                       style: TextStyle(fontSize: 11, color: K.primary, fontWeight: FontWeight.w700))
                   : null,
               onTap: onVice,
@@ -1316,21 +1321,21 @@ class _PlayerSheet extends ConsumerWidget {
             onTap: onSwitchRole,
           ),
           ListTile(
-            leading: const Icon(Icons.swap_horiz, color: K.cyan),
+            leading: Icon(Icons.swap_horiz, color: K.cyan),
             title: const Text('تبديل الموقع'),
             onTap: onSwapPosition,
           ),
           ListTile(
-            leading: const Icon(Icons.sync_alt, color: K.cyan),
+            leading: Icon(Icons.sync_alt, color: K.cyan),
             title: const Text('تبديل اللاعب'),
-            subtitle: const Text('بيع هذا اللاعب وشراء بديل في نفس المركز',
+            subtitle: Text('بيع هذا اللاعب وشراء بديل في نفس المركز',
                 style: TextStyle(fontSize: 10.5, color: K.textDim)),
             onTap: onSwitchPlayer,
           ),
           if (canRemove)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: K.red),
-              title: const Text('إزالة من الفريق', style: TextStyle(color: K.red)),
+              leading: Icon(Icons.delete_outline, color: K.red),
+              title: Text('إزالة من الفريق', style: TextStyle(color: K.red)),
               onTap: onRemove,
             ),
           const SizedBox(height: 4),
@@ -1361,7 +1366,7 @@ class _PlayerSheet extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              Text(label, style: const TextStyle(fontSize: 9.5, color: K.textDim)),
+              Text(label, style: TextStyle(fontSize: 9.5, color: K.textDim)),
               const SizedBox(height: 3),
               Text(value,
                   maxLines: 1,
@@ -1393,14 +1398,15 @@ class _PlayerChip extends StatelessWidget {
   final VoidCallback onTap;
   final int? order;
 
+  /// Kit colours for the batches, all inside the «ورق كسلا» earthy family.
   static const _kitPalette = [
-    Color(0xFF00bcd4), // B29
-    Color(0xFF1e88e5), // B30
-    Color(0xFFef4444), // B31
-    Color(0xFF8b5cf6), // B32
-    Color(0xFFf97316), // B33
-    Color(0xFF14b8a6), // B34
-    Color(0xFF6366f1), // B35
+    Color(0xFF1D4630), // B29 deep grass
+    Color(0xFFBF5520), // B30 burnt orange
+    Color(0xFFC0973C), // B31 ochre
+    Color(0xFF6B4A2E), // B32 cocoa
+    Color(0xFF3D5C55), // B33 slate green
+    Color(0xFF8E3B2C), // B34 brick
+    Color(0xFF77733A), // B35 olive
   ];
 
   Color _kitColor(String? teamShort) {
@@ -1466,7 +1472,7 @@ class _PlayerChip extends StatelessWidget {
                     children: [
                       Container(
                         width: double.infinity,
-                        color: Colors.white,
+                        color: K.text,
                         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
                         child: Text.rich(
                           TextSpan(
@@ -1484,7 +1490,7 @@ class _PlayerChip extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 9,
                             color: K.header,
                             height: 1.1,
@@ -1523,14 +1529,14 @@ class _PlayerChip extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: K.canvas,
-                  border: Border.all(color: Colors.white, width: 1),
+                  border: Border.all(color: K.text, width: 1),
                   boxShadow: isCaptain
                       ? [BoxShadow(color: K.gold.withValues(alpha: 0.5), blurRadius: 8)]
                       : null,
                 ),
                 child: Text(
                   isCaptain ? 'C' : 'V',
-                  style: GoogleFonts.jetBrainsMono(fontSize: 8.5, fontWeight: FontWeight.w900, color: Colors.white),
+                  style: GoogleFonts.jetBrainsMono(fontSize: 8.5, fontWeight: FontWeight.w900, color: K.text),
                 ),
               ),
             ),

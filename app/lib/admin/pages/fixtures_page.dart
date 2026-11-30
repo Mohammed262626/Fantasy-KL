@@ -54,7 +54,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: K.surface,
         title: const Text('حذف المباراة؟'),
-        content: const Text('سيتم حذف إحصائيات اللاعبين المرتبطة بها.',
+        content: Text('سيتم حذف إحصائيات اللاعبين المرتبطة بها.',
             style: TextStyle(color: K.textDim)),
         actions: [
           TextButton(
@@ -92,10 +92,10 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
     };
 
     if (gwsAsync.isLoading && !gwsAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator(color: K.cyan));
+      return Center(child: CircularProgressIndicator(color: K.cyan));
     }
     if (gw == null) {
-      return const Center(
+      return Center(
           child: Text('أضف جولة أولاً', style: TextStyle(color: K.textDim)));
     }
 
@@ -121,7 +121,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
         ),
         const SizedBox(height: 12),
         if (fixtures.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Text('لا مباريات لهذه الجولة.',
                 style: TextStyle(color: K.textDim), textAlign: TextAlign.center),
@@ -145,7 +145,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
                   Text(
                     '${fx['status']} · ${adminDate(fx['kickoff_at'])}'
                     '${fx['home_goals'] != null ? ' · ${fx['home_goals']}-${fx['away_goals']}' : ''}',
-                    style: const TextStyle(color: K.textDim, fontSize: 11.5),
+                    style: TextStyle(color: K.textDim, fontSize: 11.5),
                   ),
                   const SizedBox(width: 8),
                   IconButton(
@@ -315,7 +315,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                     child: Row(
                       children: [
                         Expanded(child: Text(adminDate(_kickoff))),
-                        const Icon(Icons.edit_calendar_outlined,
+                        Icon(Icons.edit_calendar_outlined,
                             size: 18, color: K.textDim),
                       ],
                     ),

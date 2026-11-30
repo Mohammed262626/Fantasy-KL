@@ -57,7 +57,7 @@ class SkeletonCircle extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(color: K.row, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: K.row, shape: BoxShape.circle),
     );
   }
 }
@@ -109,7 +109,7 @@ class _KamsaSkeletonState extends State<KamsaSkeleton>
           shaderCallback: (bounds) => LinearGradient(
             begin: Alignment(-2.0 + 4.0 * t, 0),
             end: Alignment(-1.0 + 4.0 * t, 0),
-            colors: const [K.row, Color(0xFF1B2E4D), K.row],
+            colors: [K.row, Color(0xFF1B2E4D), K.row],
             stops: const [0.0, 0.5, 1.0],
           ).createShader(bounds),
           child: inner,

@@ -76,7 +76,7 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
       initialChildSize: 0.92,
       maxChildSize: 0.92,
       builder: (context, scrollCtrl) => Container(
-        decoration: const BoxDecoration(color: K.surface),
+        decoration: BoxDecoration(color: K.surface),
         child: Column(
           children: [
             // header
@@ -91,7 +91,7 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                       const Spacer(),
                       if (widget.showCount)
                         Text('${widget.squad.length}/15',
-                            style: const TextStyle(color: K.cyan, fontWeight: FontWeight.w800)),
+                            style: TextStyle(color: K.cyan, fontWeight: FontWeight.w800)),
                     ],
                   ),
                   if (widget.showCount) ...[
@@ -111,14 +111,14 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                             ),
                           ),
                         const Spacer(),
-                        const Text('ميزانية £100m',
+                        Text('ميزانية £100m',
                             style: TextStyle(fontSize: 10.5, color: K.textDim)),
                       ],
                     ),
                   ],
                   const SizedBox(height: 10),
                   TextField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'بحث بالاسم أو الفريق / Search',
                       prefixIcon: Icon(Icons.search, color: K.textDim),
                     ),
@@ -160,7 +160,7 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
             Expanded(
               child: players.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => const Center(child: Text('تعذر تحميل اللاعبين', style: TextStyle(color: K.red))),
+                error: (e, _) => Center(child: Text('تعذر تحميل اللاعبين', style: TextStyle(color: K.red))),
                 data: (all) {
                   var list = all.where(_matches).toList();
 
@@ -247,24 +247,24 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                           const SizedBox(height: 2),
                                           Row(
                                             children: [
-                                              Text(shortForm(p.teamShort), style: const TextStyle(color: K.cyan, fontSize: 11, fontWeight: FontWeight.w700)),
+                                              Text(shortForm(p.teamShort), style: TextStyle(color: K.cyan, fontSize: 11, fontWeight: FontWeight.w700)),
                                               const SizedBox(width: 6),
-                                              Text(p.teamName, style: const TextStyle(color: K.textDim, fontSize: 11)),
+                                              Text(p.teamName, style: TextStyle(color: K.textDim, fontSize: 11)),
                                               if (teamFull) ...[
                                                 const SizedBox(width: 6),
-                                                const Text('اكتمل', style: TextStyle(color: K.red, fontSize: 10)),
+                                                Text('اكتمل', style: TextStyle(color: K.red, fontSize: 10)),
                                               ],
                                               if (!p.isAvailable) ...[
                                                 const SizedBox(width: 6),
-                                                const Text('غير متاح', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('غير متاح', style: TextStyle(color: K.amber, fontSize: 10)),
                                               ],
                                               if (posFull) ...[
                                                 const SizedBox(width: 6),
-                                                const Text('مركز كامل', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('مركز كامل', style: TextStyle(color: K.amber, fontSize: 10)),
                                               ],
                                               if (budgetShort) ...[
                                                 const SizedBox(width: 6),
-                                                const Text('الميزانية', style: TextStyle(color: K.amber, fontSize: 10)),
+                                                Text('الميزانية', style: TextStyle(color: K.amber, fontSize: 10)),
                                               ],
                                             ],
                                           ),
@@ -272,14 +272,14 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                       ),
                                     ),
                                     Text(p.price.toStringAsFixed(1),
-                                        style: const TextStyle(color: K.primary, fontWeight: FontWeight.w800, fontSize: 15)),
+                                        style: TextStyle(color: K.primary, fontWeight: FontWeight.w800, fontSize: 15)),
                                     const SizedBox(width: 8),
                                     if (owned)
-                                      const Icon(Icons.check_circle, color: K.cyan, size: 20)
+                                      Icon(Icons.check_circle, color: K.cyan, size: 20)
                                     else if (blocked)
-                                      const Icon(Icons.block, color: K.red, size: 18)
+                                      Icon(Icons.block, color: K.red, size: 18)
                                     else
-                                      const Icon(Icons.add_circle_outline, color: K.textDim, size: 20),
+                                      Icon(Icons.add_circle_outline, color: K.textDim, size: 20),
                                   ],
                                 ),
                               ),

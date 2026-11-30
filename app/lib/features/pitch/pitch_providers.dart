@@ -11,8 +11,10 @@ final dbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 /// Fetched in parallel with the squad (instead of after it), so the pitch can
 /// hydrate on the same frame the skeleton disappears. Auto-invalidates when
 /// the squad changes; a transfer therefore refreshes the remapped lineup.
-final lineupDraftProvider = FutureProvider.autoDispose
-    .family<LineupDraft?, ({String entryId, String gwId})>((ref, key) async {
+/// Kept alive on purpose: switching tabs must not throw the loaded lineup
+/// away and refetch it. Pull-to-refresh invalidates it instead.
+final lineupDraftProvider =
+    FutureProvider.family<LineupDraft?, ({String entryId, String gwId})>((ref, key) async {
   final db = ref.read(dbProvider);
   final lineups = await db
       .from('lineups')
@@ -67,7 +69,8 @@ final entryProvider = FutureProvider<FEntry?>((ref) async {
 
 /// Reactive squad stream. Realtime emits raw `squad_players` rows
 /// (no embedded joins), so player info is joined from playersProvider.
-final squadProvider = StreamProvider.autoDispose.family<List<FSquadPlayer>, String>((ref, entryId) {
+/// Realtime, and kept alive across tabs so re-entering shows data instantly.
+final squadProvider = StreamProvider.family<List<FSquadPlayer>, String>((ref, entryId) {
   final db = ref.read(dbProvider);
   return db
       .from('squad_players')

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/paper_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,15 +13,15 @@ import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
 // ---------- design tokens (18-standings) ----------
-const _muted = Color(0xFFA2C9FF); // text-secondary
-const _sky = Color(0xFF38BDF8);
-const _rowA = Color(0xFF0D1B33);
-const _rowB = Color(0xFF09152B);
-const _line = Color(0xFF132545);
-const _tableHead = Color(0xFF0E2142);
-const _tableBg = Color(0xFF0B1933);
-const _tableBorder = Color(0xFF1A2D50);
-const _amberBadge = Color(0xFFFFB95F);
+final _muted = K.textDim; // text-secondary
+final _sky = K.primary;
+final _rowA = K.canvas;
+final _rowB = K.navy;
+final _line = K.outline;
+final _tableHead = K.rowAlt;
+final _tableBg = K.canvas;
+final _tableBorder = K.outline;
+final _amberBadge = K.gold;
 
 /// GW points per entry for the latest published gameweek.
 final _gwPointsProvider = FutureProvider<Map<String, int>>((ref) async {
@@ -84,7 +85,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
 
     if ((lbAsync.isLoading && !lbAsync.hasValue) ||
         (gwsAsync.isLoading && !gwsAsync.hasValue)) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: K.canvas,
         body: SafeArea(bottom: false, child: StandingsSkeleton()),
       );
@@ -160,7 +161,10 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
           children: [
             _header(gwNumber: currentGw?.number, displayName: (profile?['display_name'] ?? '') as String),
             Expanded(
-              child: ListView(
+              child: PaperRefresh(
+                onRefresh: () => refreshShared(ref),
+                child: ListView(
+                physics: kPaperScrollPhysics,
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
                   // league system notice
@@ -190,9 +194,9 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('ترتيب دوري أطباء وطلاب كسلا العام',
+                              Text('ترتيب دوري أطباء وطلاب كسلا العام',
                                   style: TextStyle(
-                                      fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                                      fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
                               const SizedBox(height: 2),
                               Text('${_n(lb.length)} مدرب مسجل في الرابطة',
                                   style: TextStyle(
@@ -203,14 +207,14 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                         GestureDetector(
                           onTap: () => _openFilter(batchSums.keys.toList()..sort()),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: K.navy,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFF1E3458)),
+                              border: Border.all(color: K.outline),
                             ),
                             child: Row(
-                              children: const [
+                              children: [
                                 Icon(Icons.tune, size: 14, color: _sky),
                                 SizedBox(width: 4),
                                 Text('تصفية', style: TextStyle(fontSize: 12, color: _sky)),
@@ -237,6 +241,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 ],
               ),
             ),
+            ),
           ],
         ),
       ),
@@ -257,7 +262,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
               decoration: BoxDecoration(
                 color: K.navy,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFF1E3458)),
+                border: Border.all(color: K.outline),
               ),
               child: Row(
                 children: [
@@ -265,7 +270,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                       style: GoogleFonts.jetBrainsMono(
                           fontSize: 12, fontWeight: FontWeight.w700, color: K.cyan)),
                   const SizedBox(width: 6),
-                  Text('الجولة $gwNumber', style: const TextStyle(fontSize: 12, color: _muted)),
+                  Text('الجولة $gwNumber', style: TextStyle(fontSize: 12, color: _muted)),
                 ],
               ),
             ),
@@ -278,7 +283,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [K.navy, Color(0xFF081833)]),
+        gradient: LinearGradient(colors: [K.navy, K.navy]),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: K.cyan.withValues(alpha: 0.3)),
       ),
@@ -293,7 +298,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: K.cyan.withValues(alpha: 0.4)),
             ),
-            child: const Icon(Icons.verified_outlined, size: 20, color: K.cyan),
+            child: Icon(Icons.verified_outlined, size: 20, color: K.cyan),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -302,13 +307,13 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
               children: [
                 Row(
                   children: [
-                    const Text('نظام دوريات KaMSA التلقائي',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                    Text('نظام دوريات KaMSA التلقائي',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.text)),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(color: K.cyan, borderRadius: BorderRadius.circular(3)),
-                      child: const Text('مفعّل',
+                      child: Text('مفعّل',
                           style: TextStyle(
                               fontSize: 9, fontWeight: FontWeight.w800, color: K.canvas)),
                     ),
@@ -349,7 +354,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
         decoration: BoxDecoration(
           color: K.navy,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF1D355D)),
+          border: Border.all(color: K.outline),
         ),
         child: Text(
           gw == null
@@ -363,9 +368,9 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF0E2448), Color(0xFF0B1C3A)]),
+        gradient: LinearGradient(colors: [K.rowAlt, K.canvas]),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF1D355D)),
+        border: Border.all(color: K.outline),
       ),
       child: Row(
         children: [
@@ -379,7 +384,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             ),
             alignment: Alignment.center,
             child: Text(_initials(leader.displayName),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: K.cyan)),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: K.cyan)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -391,11 +396,11 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(color: K.cyan, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: K.cyan, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 5),
                     Text('الأعلى في الجولة (GW${gw.number})',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.3,
@@ -406,7 +411,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 Text(leader.teamName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
                 Text(
                   '${leader.displayName}${leader.batch.isEmpty ? '' : ' • دفعة ${leader.batch}'}',
                   maxLines: 1,
@@ -420,13 +425,13 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFF06142C),
+              color: K.navy,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF1F375F)),
+              border: Border.all(color: K.outline),
             ),
             child: Column(
               children: [
-                const Text('نقاط الجولة', style: TextStyle(fontSize: 10, color: _muted)),
+                Text('نقاط الجولة', style: TextStyle(fontSize: 10, color: _muted)),
                 Text('$pts',
                     style: GoogleFonts.jetBrainsMono(
                         fontSize: 18, fontWeight: FontWeight.w800, color: K.cyan, height: 1.15)),
@@ -453,11 +458,11 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
           // header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: _tableHead,
-              border: Border(bottom: BorderSide(color: Color(0xFF1C335A))),
+              border: Border(bottom: BorderSide(color: K.outline)),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 SizedBox(width: 34, child: Text('المركز', textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted, letterSpacing: 0.3))),
@@ -494,12 +499,12 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 width: double.infinity,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: _tableHead,
-                  border: Border(top: BorderSide(color: Color(0xFF1C335A))),
+                  border: Border(top: BorderSide(color: K.outline)),
                 ),
                 child: Text('عرض الكل (${_n(total)})',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _sky)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _sky)),
               ),
             ),
         ],
@@ -517,10 +522,10 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: isMe ? const Color(0xFF0D274C) : (even ? _rowA : _rowB),
+        color: isMe ? K.rowAlt : (even ? _rowA : _rowB),
         border: isMe
-            ? const Border(top: BorderSide(color: K.cyan, width: 2), bottom: BorderSide(color: K.cyan, width: 2))
-            : const Border(bottom: BorderSide(color: _line)),
+            ? Border(top: BorderSide(color: K.cyan, width: 2), bottom: BorderSide(color: K.cyan, width: 2))
+            : Border(bottom: BorderSide(color: _line)),
       ),
       child: Row(
         children: [
@@ -531,7 +536,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 style: GoogleFonts.jetBrainsMono(
                     fontSize: 13,
                     fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
-                    color: isMe ? K.cyan : Colors.white)),
+                    color: isMe ? K.cyan : K.text)),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -546,7 +551,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                     border: Border.all(
                       color: isMe
                           ? K.cyan
-                          : (isLeader ? _amberBadge.withValues(alpha: 0.7) : const Color(0xFF1C3258)),
+                          : (isLeader ? _amberBadge.withValues(alpha: 0.7) : K.green),
                       width: isMe ? 2 : 1,
                     ),
                   ),
@@ -568,8 +573,8 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                             child: Text(r.teamName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                                style: TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.w700, color: K.text)),
                           ),
                           if (isLeader) ...[
                             const SizedBox(width: 5),
@@ -577,7 +582,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                               decoration: BoxDecoration(
                                   color: _amberBadge, borderRadius: BorderRadius.circular(3)),
-                              child: const Text('1#',
+                              child: Text('1#',
                                   style: TextStyle(
                                       fontSize: 9, fontWeight: FontWeight.w800, color: K.canvas)),
                             ),
@@ -588,7 +593,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
                                   color: K.cyan, borderRadius: BorderRadius.circular(3)),
-                              child: const Text('فريقك',
+                              child: Text('فريقك',
                                   style: TextStyle(
                                       fontSize: 9, fontWeight: FontWeight.w900, color: K.canvas)),
                             ),
@@ -620,7 +625,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 style: GoogleFonts.jetBrainsMono(
                     fontSize: 13.5,
                     fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
-                    color: isMe || isLeader ? K.cyan : Colors.white)),
+                    color: isMe || isLeader ? K.cyan : K.text)),
           ),
         ],
       ),
@@ -649,12 +654,12 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Text('تصفية حسب الدفعة',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
               ),
             ),
             for (final b in ['ALL', ...batches])
@@ -669,7 +674,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                   color: K.cyan,
                 ),
                 title: Text(b == 'ALL' ? 'الكل' : 'دفعة $b',
-                    style: const TextStyle(fontSize: 13, color: Colors.white)),
+                    style: TextStyle(fontSize: 13, color: K.text)),
               ),
             const SizedBox(height: 8),
           ],
@@ -698,13 +703,13 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFF081833),
+            color: K.navy,
             borderRadius: BorderRadius.circular(8),
             border: Border(
               top: BorderSide(color: accent, width: 2),
-              left: const BorderSide(color: Color(0xFF152A4E)),
-              right: const BorderSide(color: Color(0xFF152A4E)),
-              bottom: const BorderSide(color: Color(0xFF152A4E)),
+              left: BorderSide(color: K.outline),
+              right: BorderSide(color: K.outline),
+              bottom: BorderSide(color: K.outline),
             ),
           ),
           child: Column(
@@ -729,22 +734,22 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
             begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [K.navy, Color(0xFF07152B)]),
+            colors: [K.navy, K.navy]),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF1A2E52)),
+        border: Border.all(color: K.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.sports_soccer, size: 18, color: K.cyan),
+              Icon(Icons.sports_soccer, size: 18, color: K.cyan),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text('ديربي الدفعات (Batches Derby)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.text)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -755,7 +760,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 ),
                 child: Text(
                     gwNumber == null ? 'قبل الانطلاق' : 'الجولة $gwNumber${totalGws > 0 ? ' من $totalGws' : ''}',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
               ),
             ],
           ),
@@ -765,7 +770,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             children: [
               side(a, sumA, avgA, K.cyan, K.cyan),
               const SizedBox(width: 8),
-              side(b, sumB, avgB, _amberBadge, Colors.white),
+              side(b, sumB, avgB, _amberBadge, K.text),
             ],
           ),
           const SizedBox(height: 8),
@@ -773,7 +778,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             children: [
               Expanded(
                 child: Text('+${_n(diff)} نقطة لصالح دفعة $leaderName',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: K.cyan)),
               ),
             ],
           ),
@@ -781,9 +786,9 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
           Container(
             height: 8,
             decoration: BoxDecoration(
-              color: const Color(0xFF051124),
+              color: K.navy,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFF172B4F)),
+              border: Border.all(color: K.outline),
             ),
             padding: const EdgeInsets.all(2),
             child: ClipRRect(
@@ -793,7 +798,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                   Expanded(
                     flex: total == 0 ? 1 : sumA,
                     child: Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(colors: [K.cyan, _sky]),
                       ),
                     ),
@@ -801,7 +806,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                   Expanded(
                     flex: total == 0 ? 1 : sumB,
                     child: Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(colors: [K.red, _amberBadge]),
                       ),
                     ),

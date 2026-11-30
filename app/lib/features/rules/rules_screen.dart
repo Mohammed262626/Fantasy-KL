@@ -112,7 +112,7 @@ class _RulesScreenState extends State<RulesScreen> {
                         children: [
                           Text('•  ', style: TextStyle(color: K.cyan, fontWeight: FontWeight.w800)),
                           Text('$k: ', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                          Expanded(child: Text(v, style: const TextStyle(color: K.textDim, fontSize: 13, height: 1.5))),
+                          Expanded(child: Text(v, style: TextStyle(color: K.textDim, fontSize: 13, height: 1.5))),
                         ],
                       ),
                     ),

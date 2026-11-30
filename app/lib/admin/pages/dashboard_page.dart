@@ -22,7 +22,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: K.surface,
         title: Text(title),
-        content: Text(body, style: const TextStyle(color: K.textDim)),
+        content: Text(body, style: TextStyle(color: K.textDim)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -91,7 +91,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final entriesAsync = ref.watch(adminEntryCountProvider);
 
     if (gwsAsync.isLoading && !gwsAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator(color: K.cyan));
+      return Center(child: CircularProgressIndicator(color: K.cyan));
     }
 
     final gws = gwsAsync.value ?? const <Map<String, dynamic>>[];
@@ -100,7 +100,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final entries = entriesAsync.value ?? 0;
 
     if (gw == null) {
-      return const Center(
+      return Center(
           child: Text('لا توجد جولات بعد — أضف جولة من صفحة الجولات',
               style: TextStyle(color: K.textDim)));
     }
@@ -228,7 +228,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 : (open
                     ? 'السوق مفتوح: المدربون يعدّلون التشكيلات حتى ${adminDate(gw['deadline_at'])}.'
                     : 'السوق مغلق: لا يمكن تعديل التشكيلات. يمكنك احتساب النقاط الآن.'),
-            style: const TextStyle(color: K.textDim, fontSize: 12.5),
+            style: TextStyle(color: K.textDim, fontSize: 12.5),
           ),
         ),
       ],

@@ -85,7 +85,7 @@ class PitchStatsRow extends ConsumerWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 9.5, color: K.textDim),
+            style: TextStyle(fontSize: 9.5, color: K.textDim),
           ),
           const SizedBox(height: 3),
           Text(
@@ -102,7 +102,7 @@ class PitchStatsRow extends ConsumerWidget {
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 8.5, color: K.textDim),
+            style: TextStyle(fontSize: 8.5, color: K.textDim),
           ),
         ],
       ),

@@ -10,7 +10,9 @@ import '../../core/notifications.dart';
 import '../../core/push.dart';
 import '../../core/skeleton.dart';
 import '../../core/skeleton_pages.dart';
+import '../../core/paper_theme.dart';
 import '../../core/theme.dart';
+import '../../core/theme_mode.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
@@ -139,7 +141,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 CircleAvatar(
                   radius: 36,
                   backgroundColor: K.row,
-                  child: const Icon(Icons.person, size: 40, color: K.cyan),
+                  child: Icon(Icons.person, size: 40, color: K.cyan),
                 ),
                 const SizedBox(height: 12),
                 Text(displayName,
@@ -148,7 +150,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 if (team != null && team.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(team,
-                      style: const TextStyle(color: K.textDim, fontSize: 13)),
+                      style: TextStyle(color: K.textDim, fontSize: 13)),
                 ],
                 if (batch.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -161,7 +163,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       border: Border.all(color: K.cyan.withValues(alpha: 0.3)),
                     ),
                     child: Text('دفعة $batch',
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: K.primary,
                             fontSize: 11,
                             fontWeight: FontWeight.w700)),
@@ -176,7 +178,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: kCard(color: K.row),
-            child: const Text(
+            child: Text(
               'إحصائياتك تظهر بعد مشاركتك في أول جولة',
               style: TextStyle(color: K.textDim, fontSize: 13),
               textAlign: TextAlign.center,
@@ -187,6 +189,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _notificationsCard(),
 
           // actions
+          _themeTile(context, ref),
           _ActionTile(
             icon: Icons.menu_book_outlined,
             label: 'قواعد اللعبة',
@@ -219,7 +222,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 18, color: K.cyan),
+                    Icon(Icons.info_outline, size: 18, color: K.cyan),
                     const SizedBox(width: 8),
                     const Text('حول التطبيق',
                         style: TextStyle(
@@ -232,21 +235,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ref.invalidate(appReleaseProvider);
                         ref.invalidate(pendingUpdateProvider);
                       },
-                      icon: const Icon(Icons.refresh, size: 18, color: K.textDim),
+                      icon: Icon(Icons.refresh, size: 18, color: K.textDim),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Text('الإصدار',
+                    Text('الإصدار',
                         style: TextStyle(color: K.textDim, fontSize: 12)),
                     const Spacer(),
                     if (info == null)
                       const SkeletonLine(width: 70, height: 10)
                     else
                       Text(appVersionLabel(info),
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: K.text,
                               fontSize: 12,
                               fontWeight: FontWeight.w700)),
@@ -260,7 +263,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       Expanded(
                         child: Text('إصدار جديد ${release.tag} متاح',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: K.emerald,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700)),
@@ -282,10 +285,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                   )
                 else
-                  const Text('أنت على آخر إصدار',
+                  Text('أنت على آخر إصدار',
                       style: TextStyle(color: K.textDim, fontSize: 12)),
                 const SizedBox(height: 6),
-                const Text('KaMSA Fantasy KL',
+                Text('KaMSA Fantasy KL',
                     style: TextStyle(color: K.textDim, fontSize: 10.5)),
               ],
             ),
@@ -308,7 +311,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         subtitle: subtitle == null
             ? null
             : Text(subtitle,
-                style: const TextStyle(fontSize: 10.5, color: K.textDim)),
+                style: TextStyle(fontSize: 10.5, color: K.textDim)),
         value: prefs?.enabled(key) ?? true,
         onChanged:
             prefs == null ? null : (v) => _toggle(key, v),
@@ -323,7 +326,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.notifications_active_outlined,
+              Icon(Icons.notifications_active_outlined,
                   size: 18, color: K.cyan),
               const SizedBox(width: 8),
               const Text('الإشعارات',
@@ -343,7 +346,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
           if (!_notifEnabled)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
                 'إذن الإشعارات غير مفعّل — فعّله لتصل التذكيرات والنتائج.',
@@ -392,7 +395,7 @@ class _ActionTile extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(label, style: TextStyle(color: danger ? K.red : K.text, fontWeight: FontWeight.w600)),
                 const Spacer(),
-                const Icon(Icons.chevron_left, color: K.textDim),
+                Icon(Icons.chevron_left, color: K.textDim),
               ],
             ),
           ),
@@ -400,4 +403,64 @@ class _ActionTile extends StatelessWidget {
       ),
     );
   }
+}
+/// Theme switch: نظام / نهاري / ليلي — stored locally.
+Widget _themeTile(BuildContext context, WidgetRef ref) {
+  final mode = ref.watch(themeModeProvider);
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+      decoration: BoxDecoration(
+        color: K.navy,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: K.outline, width: 1.6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PIcon(mode == ThemeMode.dark ? PIconType.star : PIconType.ball,
+                  size: 18, color: K.cyan),
+              const SizedBox(width: 10),
+              Text('المظهر', style: TextStyle(color: K.text, fontWeight: FontWeight.w800, fontSize: 14)),
+              const Spacer(),
+              Text(themeModeLabel(mode), style: TextStyle(color: K.textDim, fontSize: 11.5)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final m in [ThemeMode.system, ThemeMode.light, ThemeMode.dark]) ...[
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => ref.read(themeModeProvider.notifier).set(m),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: mode == m ? K.cyan : Colors.transparent,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: K.outline, width: 1.4),
+                      ),
+                      child: Text(
+                        themeModeLabel(m),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: mode == m ? K.canvas : K.text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

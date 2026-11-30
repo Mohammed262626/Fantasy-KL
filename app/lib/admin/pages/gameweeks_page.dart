@@ -41,7 +41,7 @@ class GameweeksPage extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: K.surface,
         title: Text('حذف GW${gw['number']}؟'),
-        content: const Text('سيتم حذف الجولة ومبارياتها ونتائجها.',
+        content: Text('سيتم حذف الجولة ومبارياتها ونتائجها.',
             style: TextStyle(color: K.textDim)),
         actions: [
           TextButton(
@@ -72,7 +72,7 @@ class GameweeksPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gwsAsync = ref.watch(adminGameweeksProvider);
     if (gwsAsync.isLoading && !gwsAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator(color: K.cyan));
+      return Center(child: CircularProgressIndicator(color: K.cyan));
     }
     final gws = gwsAsync.value ?? const <Map<String, dynamic>>[];
 
@@ -111,7 +111,7 @@ class GameweeksPage extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text('${gw['number']}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: K.primary,
                             fontSize: 18,
                             fontWeight: FontWeight.w800)),
@@ -131,7 +131,7 @@ class GameweeksPage extends ConsumerWidget {
                           'البداية ${adminDate(gw['starts_at'])} · '
                           'الديدلاين ${adminDate(gw['deadline_at'])} · '
                           'انتقالات مجانية ${gw['lock_free_transfers'] ?? 1}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: K.textDim, fontSize: 11.5),
                         ),
                       ],
@@ -311,7 +311,7 @@ class _DateTimeField extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(adminDate(value))),
-            const Icon(Icons.edit_calendar_outlined,
+            Icon(Icons.edit_calendar_outlined,
                 size: 18, color: K.textDim),
           ],
         ),

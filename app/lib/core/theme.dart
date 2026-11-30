@@ -1,159 +1,173 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// KaMSA Fantasy League — "blue concept" tokens
-/// Extracted from the Stitch design system (KaMSA FPL Pitch).
+import 'paper_theme.dart';
+
+/// KaMSA Fantasy League — shared tokens.
+///
+/// «ورق كسلا»: cream paper by day, warm night sheet after dark. Every value
+/// delegates to [P], which resolves the active brightness, so the older
+/// screens follow the theme without touching their call sites.
 class K {
   // surfaces
-  static const canvas = Color(0xFF04132b);
-  static const navy = Color(0xFF0c1c38);
-  static const surface = Color(0xFF111f38);
-  static const row = Color(0xFF0d1b33);
-  static const rowAlt = Color(0xFF112240);
+  static Color get canvas => P.paper;
+  static Color get navy => P.paperShade;
+  static Color get surface => P.paper;
+  static Color get row => P.paperShade;
+  static Color get rowAlt => P.paperDeep;
   // accents
-  static const cyan = Color(0xFF00bcd4);
-  static const primary = Color(0xFF44d8f1);
-  static const sky = Color(0xFF38bdf8);
-  static const text = Color(0xFFd7e2ff);
-  static const textDim = Color(0xFF94a8c8);
+  static Color get cyan => P.green;
+  static Color get primary => P.greenInk;
+  static Color get sky => P.greenInk;
+  static Color get text => P.ink;
+  static Color get textDim => P.muted;
   // status
-  static const red = Color(0xFFf43f5e);
-  static const amber = Color(0xFFffb95f);
-  static const green = Color(0xFF22c55e);
+  static Color get red => P.isDark ? const Color(0xFFD98070) : const Color(0xFF8E3B2C);
+  static Color get amber => P.rust;
+  static Color get green => P.green;
   // lines
-  static const outline = Color(0xFF27354e);
-  static const divider = Color(0x14ffffff); // 8% white
-  // Stitch header / pitch palette
-  static const header = Color(0xFF0b1a33);
-  static const lineDark = Color(0xFF1a3666);
-  static const panel = Color(0xFF071731);
-  static const badgeBg = Color(0xFF0f2347);
-  static const grass1 = Color(0xFF1e7e2e);
-  static const grass2 = Color(0xFF186926);
-  static const gold = Color(0xFFf59e0b);
-  // 14-home dashboard
-  static const homeTop = Color(0xFF061833);
-  static const emerald = Color(0xFF10b981);
+  static Color get outline => P.ink;
+  static Color get divider => P.ink.withValues(alpha: 0.14);
+  // shared header / panels
+  static Color get header => P.paper;
+  static Color get lineDark => P.ink;
+  static Color get panel => P.paperShade;
+  static Color get badgeBg => P.paperDeep;
+  static Color get grass1 => P.isDark ? const Color(0xFF2E4A38) : const Color(0xFF35704B);
+  static Color get grass2 => P.isDark ? const Color(0xFF24392C) : const Color(0xFF2A5C3C);
+  static Color get gold => P.sand;
+  static Color get homeTop => P.paper;
+  static Color get emerald => P.green;
 }
 
 class KRadius {
-  static const sm = BorderRadius.all(Radius.circular(8));
-  static const lg = BorderRadius.all(Radius.circular(12));
-  static const xl = BorderRadius.all(Radius.circular(16));
+  static const sm = BorderRadius.all(Radius.circular(4));
+  static const lg = BorderRadius.all(Radius.circular(6));
+  static const xl = BorderRadius.all(Radius.circular(8));
 }
 
-/// Card look used everywhere (1px white 8% border, navy fill).
-BoxDecoration kCard({Color? color, BorderRadius? radius}) => BoxDecoration(
+/// Hard offset shadow — the printed-sheet look (no blur).
+BoxShadow get kShadow => BoxShadow(color: P.ink, offset: const Offset(0, 4), blurRadius: 0);
+
+/// Card look used everywhere: paper fill, 1.6px ink border, small radius.
+BoxDecoration kCard({Color? color, BorderRadius? radius, bool shadow = false}) => BoxDecoration(
       color: color ?? K.navy,
       borderRadius: radius ?? KRadius.lg,
-      border: Border.all(color: K.divider),
+      border: Border.all(color: K.outline, width: 1.6),
+      boxShadow: shadow ? [kShadow] : null,
     );
 
-ThemeData buildKamsaTheme() {
-  final headline = GoogleFonts.spaceGroteskTextTheme();
-  final body = GoogleFonts.cairoTextTheme();
+/// Builds the theme for [brightness] and points the shared palette at it.
+ThemeData buildKamsaTheme([Brightness brightness = Brightness.light]) {
+  P.apply(brightness);
+  final dark = brightness == Brightness.dark;
+  final text = GoogleFonts.tajawalTextTheme().apply(
+    bodyColor: P.ink,
+    displayColor: P.ink,
+  );
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: K.canvas,
-    colorScheme: ColorScheme.dark(
-      primary: K.cyan,
-      onPrimary: K.canvas,
-      secondary: K.sky,
-      onSecondary: K.canvas,
-      surface: K.surface,
-      onSurface: K.text,
-      onSurfaceVariant: K.textDim,
+    brightness: brightness,
+    scaffoldBackgroundColor: P.paper,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: P.green,
+      brightness: brightness,
+    ).copyWith(
+      primary: P.green,
+      onPrimary: P.paper,
+      secondary: P.rust,
+      onSecondary: P.paper,
+      surface: P.paper,
+      onSurface: P.ink,
+      onSurfaceVariant: P.muted,
       error: K.red,
-      outline: K.outline,
+      outline: P.ink,
     ),
-    textTheme: body.apply(
-      bodyColor: K.text,
-      displayColor: K.text,
-    ),
+    textTheme: text,
     appBarTheme: AppBarTheme(
-      backgroundColor: K.canvas,
+      backgroundColor: P.paper,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: true,
-      foregroundColor: K.text,
-      titleTextStyle: headline.headlineSmall?.copyWith(
-        color: K.text,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.01,
-      ),
+      foregroundColor: P.ink,
+      shape: Border(bottom: BorderSide(color: P.ink, width: 2)),
+      titleTextStyle: text.headlineSmall?.copyWith(color: P.ink, fontWeight: FontWeight.w900),
     ),
-    cardTheme: const CardThemeData(
-      color: K.navy,
+    cardTheme: CardThemeData(
+      color: P.paperShade,
       elevation: 0,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: KRadius.lg,
-        side: BorderSide(color: K.divider),
-      ),
+      ).copyWith(side: BorderSide(color: P.ink, width: 1.6)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: K.cyan,
-        foregroundColor: K.canvas,
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        backgroundColor: P.green,
+        foregroundColor: P.paper,
+        textStyle: const TextStyle(fontWeight: FontWeight.w800),
         shape: const RoundedRectangleBorder(borderRadius: KRadius.sm),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: K.text,
-        side: const BorderSide(color: K.outline),
+        foregroundColor: P.ink,
+        side: BorderSide(color: P.ink, width: 1.6),
         shape: const RoundedRectangleBorder(borderRadius: KRadius.sm),
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: K.row,
-      selectedColor: K.cyan,
-      labelStyle: const TextStyle(color: K.text, fontSize: 12),
-      side: const BorderSide(color: K.outline),
+      backgroundColor: P.paperShade,
+      selectedColor: P.green,
+      labelStyle: TextStyle(color: P.ink, fontSize: 12),
+      side: BorderSide(color: P.ink, width: 1.4),
       shape: const RoundedRectangleBorder(borderRadius: KRadius.sm),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: K.row,
-      hintStyle: const TextStyle(color: K.textDim),
+      fillColor: P.paperShade,
+      hintStyle: TextStyle(color: P.muted),
       border: OutlineInputBorder(
         borderRadius: KRadius.sm,
-        borderSide: const BorderSide(color: K.outline),
+        borderSide: BorderSide(color: P.ink, width: 1.6),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: KRadius.sm,
-        borderSide: const BorderSide(color: K.outline),
+        borderSide: BorderSide(color: P.ink, width: 1.6),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: KRadius.sm,
-        borderSide: const BorderSide(color: K.cyan, width: 1.5),
+        borderSide: BorderSide(color: P.green, width: 2),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: K.navy,
-      indicatorColor: K.cyan.withValues(alpha: 0.18),
+      backgroundColor: P.paper,
+      indicatorColor: P.paperDeep,
       iconTheme: WidgetStateProperty.resolveWith((states) {
-        return IconThemeData(
-          color: states.contains(WidgetState.selected) ? K.cyan : K.textDim,
-        );
+        return IconThemeData(color: states.contains(WidgetState.selected) ? P.green : P.muted);
       }),
-      labelTextStyle: WidgetStatePropertyAll(body.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+      labelTextStyle: WidgetStatePropertyAll(
+        text.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: P.ink),
+      ),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: K.surface,
-      modalBackgroundColor: K.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: P.paper,
+      modalBackgroundColor: P.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+      ),
       showDragHandle: true,
     ),
-    snackBarTheme: const SnackBarThemeData(
-      backgroundColor: K.surface,
-      contentTextStyle: TextStyle(color: K.text),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: P.ink,
+      contentTextStyle: TextStyle(color: P.paper),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: KRadius.sm),
+      shape: const RoundedRectangleBorder(borderRadius: KRadius.sm),
     ),
-    dividerTheme: const DividerThemeData(color: K.divider, thickness: 1),
+    dividerTheme: DividerThemeData(color: P.ink.withValues(alpha: 0.14), thickness: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: P.green),
+    // dark mode keeps the printed feel: no elevation tinting
+    splashFactory: dark ? InkSparkle.splashFactory : InkRipple.splashFactory,
   );
 }

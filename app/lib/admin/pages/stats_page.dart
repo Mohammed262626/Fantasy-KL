@@ -62,7 +62,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         const <Map<String, dynamic>>[];
     final gw = resolveGw(gws, ref.watch(selectedGwProvider));
     if (gw == null) {
-      return const Center(
+      return Center(
           child: Text('أضف جولة أولاً', style: TextStyle(color: K.textDim)));
     }
 
@@ -123,7 +123,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         ),
         const SizedBox(height: 12),
         if (fixtures.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Text('لا مباريات لهذه الجولة — أضف مباراة أولاً.',
                 style: TextStyle(color: K.textDim), textAlign: TextAlign.center),
@@ -146,7 +146,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           ),
         const SizedBox(height: 12),
         if (_fixtureId != null && statsAsync != null && statsAsync.isLoading && !statsAsync.hasValue)
-          const Center(
+          Center(
               child: Padding(
             padding: EdgeInsets.all(24),
             child: CircularProgressIndicator(color: K.cyan),
@@ -157,7 +157,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
-                headingTextStyle: const TextStyle(
+                headingTextStyle: TextStyle(
                     fontSize: 10.5,
                     color: K.textDim,
                     fontWeight: FontWeight.w700),
@@ -198,7 +198,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             ),
           ),
         if (_fixtureId != null && _rows.isEmpty && statsAsync != null && statsAsync.hasValue)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Text('لا لاعبين لهذه المباراة.',
                 style: TextStyle(color: K.textDim), textAlign: TextAlign.center),

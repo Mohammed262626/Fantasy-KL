@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import 'theme.dart';
+import 'paper_theme.dart';
 
-/// Shared top app bar used by every shell screen (home / pitch / transfers /
-/// standings). Matches the design ground truth (design/05-pitch, 18-standings):
-/// gradient-framed logo, "KaMSA Fantasy" + GW badge, a subtitle line, an
-/// optional trailing pill supplied by the screen, and the profile avatar.
+/// Shared top app bar used by every shell screen (pitch / transfers /
+/// standings / profile). «ورق كسلا»: a cream strip with a 2px ink rule, a
+/// stamped brand mark, an optional trailing pill and the profile initials.
 class KamsaTopBar extends StatelessWidget {
   const KamsaTopBar({
     super.key,
@@ -33,33 +31,23 @@ class KamsaTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: const BoxDecoration(
-        color: K.header,
-        border: Border(bottom: BorderSide(color: K.lineDark)),
+      decoration: BoxDecoration(
+        color: P.paper,
+        border: Border(bottom: BorderSide(color: P.ink, width: 2)),
       ),
       child: Row(
         children: [
-          // brand mark — gradient frame like the design
+          // brand mark — stamped square, no gradient
           Container(
             width: 36,
             height: 36,
-            padding: const EdgeInsets.all(1.5),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: const LinearGradient(
-                begin: Alignment.bottomLeft,
-                end: Alignment.topRight,
-                colors: [K.cyan, Color(0xFF1E88E5), Color(0xFFF97316)],
-              ),
+              color: P.green,
+              border: Border.all(color: P.ink, width: 1.8),
+              borderRadius: BorderRadius.circular(3),
             ),
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: K.canvas,
-                borderRadius: BorderRadius.circular(8.5),
-              ),
-              child: Image.asset('assets/branding/kamsa_logo_dark.png', fit: BoxFit.contain),
-            ),
+            child: Image.asset('assets/branding/kamsa_logo_dark.png', fit: BoxFit.contain),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -71,45 +59,31 @@ class KamsaTopBar extends StatelessWidget {
                   children: [
                     Text(
                       'KaMSA Fantasy',
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 0.2,
-                      ),
+                      style: pTitle(15, color: P.ink),
                     ),
                     if (gwNumber != null) ...[
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: K.badgeBg,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: K.cyan.withValues(alpha: 0.3)),
+                          color: P.paperShade,
+                          borderRadius: BorderRadius.circular(2),
+                          border: Border.all(color: P.ink, width: 1.4),
                         ),
                         child: Text(
-                          'GW$gwNumber',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: K.primary,
-                            height: 1.2,
-                          ),
+                          'الجولة $gwNumber',
+                          style: pLabel(9.5, color: P.inkSoft),
                         ),
                       ),
                     ],
                   ],
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFFCBD5E1),
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: pLabel(10.5, color: P.muted),
                 ),
               ],
             ),
@@ -123,17 +97,17 @@ class KamsaTopBar extends StatelessWidget {
           GestureDetector(
             onTap: () => context.push('/profile'),
             child: Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: K.canvas,
-                border: Border.all(color: K.cyan, width: 1.5),
+                color: P.paperShade,
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: P.ink, width: 1.8),
               ),
               child: Text(
                 initials(displayName),
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: K.primary),
+                style: pTitle(11, color: P.green),
               ),
             ),
           ),

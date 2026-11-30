@@ -11,6 +11,7 @@ import 'core/push_banner.dart';
 import 'core/theme.dart';
 import 'core/update_banner.dart';
 import 'features/auth/login_screen.dart';
+import 'features/fixtures/fixtures_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/pitch/pitch_screen.dart';
 import 'features/profile/profile_screen.dart';
@@ -71,7 +72,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/fixtures',
             name: 'fixtures',
-            builder: (_, _) => const PlaceholderTab(title: 'المباريات', icon: Icons.emoji_events),
+            builder: (_, _) => const FixturesScreen(),
           ),
           GoRoute(
             path: '/standings',
@@ -128,7 +129,7 @@ class _KamsaNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: P.paper,
         border: Border(top: BorderSide(color: P.ink, width: 2)),
       ),
@@ -194,7 +195,7 @@ class _NavItem extends StatelessWidget {
               width: 16,
               height: 2.5,
               child: active
-                  ? const DecoratedBox(
+                  ? DecoratedBox(
                       decoration: BoxDecoration(color: P.rust),
                     )
                   : null,
@@ -221,7 +222,7 @@ class PlaceholderTab extends StatelessWidget {
           children: [
             Icon(icon, size: 56, color: K.textDim),
             const SizedBox(height: 12),
-            Text('$title — قيد البناء', style: const TextStyle(color: K.textDim)),
+            Text('$title — قيد البناء', style: TextStyle(color: K.textDim)),
           ],
         ),
       ),

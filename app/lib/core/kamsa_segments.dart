@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'theme.dart';
+import 'paper_theme.dart';
 
 /// Visual variant of [KamsaSegments].
 enum KamsaSegmentStyle {
-  /// Dimmed label; the active label turns cyan with a 2px underline
+  /// Dimmed label; the active label turns green with a 2px ink underline
   /// (FPL-style tabs, used by the pitch screen).
   underline,
 
-  /// The active segment is filled with cyan and its text turns canvas-dark
+  /// The active segment is filled with green and its text turns cream
   /// (used by standings).
   filled,
 }
@@ -31,18 +31,14 @@ class KamsaSegments extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final KamsaSegmentStyle style;
 
-  static const _track = Color(0xFF081730);
-  static const _trackBorder = Color(0xFF1A2C4E);
-  static const _muted = Color(0xFF8DA2C0);
-
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _track,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _trackBorder),
+        color: P.paperShade,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: P.ink, width: 1.6),
       ),
       child: Row(
         children: [
@@ -63,11 +59,10 @@ class KamsaSegments extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
+        fontFamily: PFont.display,
         fontSize: 12,
-        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-        color: active
-            ? (filled ? K.canvas : K.primary)
-            : _muted.withValues(alpha: 0.8),
+        fontWeight: active ? FontWeight.w900 : FontWeight.w600,
+        color: active ? (filled ? P.paper : P.green) : P.muted,
       ),
     );
 
@@ -76,29 +71,27 @@ class KamsaSegments extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: filled
           ? Container(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
               decoration: BoxDecoration(
-                color: active ? K.cyan : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                boxShadow: active
-                    ? [BoxShadow(color: K.cyan.withValues(alpha: 0.35), blurRadius: 12)]
-                    : null,
+                color: active ? P.green : Colors.transparent,
+                borderRadius: BorderRadius.circular(3),
+                border: active ? Border.all(color: P.ink, width: 1.4) : null,
               ),
               alignment: Alignment.center,
               child: text,
             )
           : Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+              padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   text,
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Container(
                     height: 2,
                     width: 26,
                     decoration: BoxDecoration(
-                      color: active ? K.primary : Colors.transparent,
+                      color: active ? P.rust : Colors.transparent,
                       borderRadius: BorderRadius.circular(1),
                     ),
                   ),

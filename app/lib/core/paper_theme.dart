@@ -7,26 +7,94 @@ import 'package:flutter/material.dart';
 /// Four earthy colours only, thick single-colour borders, hard offset shadows,
 /// small radii and hand-drawn line icons. Nothing here glows, gradients or
 /// blurs — the whole point is that it looks printed, not generated.
+///
+/// The fields are resolved from the active [Brightness] via [apply], so every
+/// widget that reads `P.*` follows the theme. That is also why they can no
+/// longer be `const` — widgets using them rebuild on a theme switch.
 class P {
-  // ---- paper ----
-  static const paper = Color(0xFFF3EBDB);
-  static const paperShade = Color(0xFFE7DBC3);
-  static const paperDeep = Color(0xFFDACBAE);
+  // ---- light (day sheet) ----
+  static const _day = _Palette(
+    paper: Color(0xFFF3EBDB),
+    paperShade: Color(0xFFE7DBC3),
+    paperDeep: Color(0xFFDACBAE),
+    ink: Color(0xFF1F1710),
+    inkSoft: Color(0xFF4B3C2C),
+    muted: Color(0xFF7C6A54),
+    green: Color(0xFF1D4630),
+    greenInk: Color(0xFF2C6144),
+    rust: Color(0xFFBF5520),
+    rustLight: Color(0xFFD9772F),
+    sand: Color(0xFFD9A441),
+    hair: Color(0xFFB9A88B),
+  );
 
-  // ---- ink (warm black) ----
-  static const ink = Color(0xFF1F1710);
-  static const inkSoft = Color(0xFF4B3C2C);
-  static const muted = Color(0xFF7C6A54);
+  // ---- dark (night sheet) ----
+  static const _night = _Palette(
+    paper: Color(0xFF17130E),
+    paperShade: Color(0xFF241D15),
+    paperDeep: Color(0xFF2F261A),
+    ink: Color(0xFFF2EADB),
+    inkSoft: Color(0xFFD6C7AF),
+    muted: Color(0xFFA0906F),
+    green: Color(0xFF4E9C6E),
+    greenInk: Color(0xFF6FB98D),
+    rust: Color(0xFFE07B39),
+    rustLight: Color(0xFFF09A5C),
+    sand: Color(0xFFE0B755),
+    hair: Color(0xFF4A3E2E),
+  );
 
-  // ---- accents ----
-  static const green = Color(0xFF1D4630); // deep grass
-  static const greenInk = Color(0xFF2C6144);
-  static const rust = Color(0xFFBF5520); // burnt orange
-  static const rustLight = Color(0xFFD9772F);
-  static const sand = Color(0xFFD9A441);
+  static _Palette _active = _day;
+  static bool isDark = false;
 
-  // ---- lines ----
-  static const hair = Color(0xFFB9A88B);
+  /// Resolves the palette for [brightness]. Called from the theme builders.
+  static void apply(Brightness brightness) {
+    isDark = brightness == Brightness.dark;
+    _active = isDark ? _night : _day;
+  }
+
+  static Color get paper => _active.paper;
+  static Color get paperShade => _active.paperShade;
+  static Color get paperDeep => _active.paperDeep;
+  static Color get ink => _active.ink;
+  static Color get inkSoft => _active.inkSoft;
+  static Color get muted => _active.muted;
+  static Color get green => _active.green;
+  static Color get greenInk => _active.greenInk;
+  static Color get rust => _active.rust;
+  static Color get rustLight => _active.rustLight;
+  static Color get sand => _active.sand;
+  static Color get hair => _active.hair;
+}
+
+class _Palette {
+  const _Palette({
+    required this.paper,
+    required this.paperShade,
+    required this.paperDeep,
+    required this.ink,
+    required this.inkSoft,
+    required this.muted,
+    required this.green,
+    required this.greenInk,
+    required this.rust,
+    required this.rustLight,
+    required this.sand,
+    required this.hair,
+  });
+
+  final Color paper;
+  final Color paperShade;
+  final Color paperDeep;
+  final Color ink;
+  final Color inkSoft;
+  final Color muted;
+  final Color green;
+  final Color greenInk;
+  final Color rust;
+  final Color rustLight;
+  final Color sand;
+  final Color hair;
 }
 
 /// Bundled fonts (assets/fonts, see pubspec.yaml).
@@ -36,42 +104,42 @@ class PFont {
 }
 
 /// One hard shadow, zero blur — the printed-sheet look.
-const kHardShadow = BoxShadow(color: P.ink, offset: Offset(0, 5), blurRadius: 0);
-const kHardShadowSm = BoxShadow(color: P.ink, offset: Offset(0, 3), blurRadius: 0);
+BoxShadow get kHardShadow => BoxShadow(color: P.ink, offset: const Offset(0, 5), blurRadius: 0);
+BoxShadow get kHardShadowSm => BoxShadow(color: P.ink, offset: const Offset(0, 3), blurRadius: 0);
 
-Border kEdge({double width = 2, Color color = P.ink}) =>
-    Border.all(color: color, width: width);
+Border kEdge({double width = 2, Color? color}) =>
+    Border.all(color: color ?? P.ink, width: width);
 
 /// Paper card: cream fill, 2px ink border, hard shadow, small radius.
 BoxDecoration paperCard({
-  Color fill = P.paper,
+  Color? fill,
   double radius = 5,
   bool shadow = true,
-  Color border = P.ink,
+  Color? border,
   double width = 2,
 }) =>
     BoxDecoration(
-      color: fill,
+      color: fill ?? P.paper,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: border, width: width),
-      boxShadow: shadow ? const [kHardShadow] : null,
+      border: Border.all(color: border ?? P.ink, width: width),
+      boxShadow: shadow ? [kHardShadow] : null,
     );
 
 // ---------------------------------------------------------------- typography
 
-TextStyle pTitle(double size, {Color color = P.ink, double height = 1.15}) =>
+TextStyle pTitle(double size, {Color? color, double height = 1.15}) =>
     TextStyle(
       fontFamily: PFont.display,
       fontSize: size,
       height: height,
       fontWeight: FontWeight.w900,
-      color: color,
+      color: color ?? P.ink,
       letterSpacing: 0,
     );
 
 TextStyle pBody(
   double size, {
-  Color color = P.ink,
+  Color? color,
   FontWeight weight = FontWeight.w500,
   double height = 1.5,
 }) =>
@@ -80,26 +148,26 @@ TextStyle pBody(
       fontSize: size,
       height: height,
       fontWeight: weight,
-      color: color,
+      color: color ?? P.ink,
     );
 
-TextStyle pLabel(double size, {Color color = P.muted, double spacing = 0.4}) =>
+TextStyle pLabel(double size, {Color? color, double spacing = 0.4}) =>
     TextStyle(
       fontFamily: PFont.display,
       fontSize: size,
       height: 1.2,
       fontWeight: FontWeight.w700,
-      color: color,
+      color: color ?? P.muted,
       letterSpacing: spacing,
     );
 
 /// Scoreboard numerals (Bebas Neue) — digits only.
-TextStyle pNum(double size, {Color color = P.ink, double spacing = 0.5}) =>
+TextStyle pNum(double size, {Color? color, double spacing = 0.5}) =>
     TextStyle(
       fontFamily: PFont.numbers,
       fontSize: size,
       height: 1.0,
-      color: color,
+      color: color ?? P.ink,
       letterSpacing: spacing,
     );
 
@@ -147,7 +215,8 @@ String kamsaGreeting(DateTime now) {
 
 /// Static paper fibre/speckle texture. Cheap: painted once, never repainted.
 class PaperGrain extends StatelessWidget {
-  const PaperGrain({super.key, this.opacity = 0.55});
+  // ignore: prefer_const_constructors_in_immutables
+  PaperGrain({super.key, this.opacity = 0.55});
 
   final double opacity;
 
@@ -198,7 +267,8 @@ class _GrainPainter extends CustomPainter {
 
 /// Cream sheet with grain — wrap every paper screen in this.
 class PaperBackground extends StatelessWidget {
-  const PaperBackground({super.key, required this.child});
+  // ignore: prefer_const_constructors_in_immutables
+  PaperBackground({super.key, required this.child});
 
   final Widget child;
 
@@ -208,7 +278,7 @@ class PaperBackground extends StatelessWidget {
       color: P.paper,
       child: Stack(
         children: [
-          const Positioned.fill(child: PaperGrain()),
+          Positioned.fill(child: PaperGrain()),
           Positioned.fill(child: child),
         ],
       ),
@@ -220,17 +290,18 @@ class PaperBackground extends StatelessWidget {
 
 /// Hand-ruled dashed line (horizontal or vertical).
 class DashedLine extends StatelessWidget {
-  const DashedLine({
+  // ignore: prefer_const_constructors_in_immutables
+  DashedLine({
     super.key,
     this.vertical = false,
-    this.color = P.hair,
+    this.color,
     this.thickness = 1.6,
     this.dash = 4,
     this.gap = 4,
   });
 
   final bool vertical;
-  final Color color;
+  final Color? color;
   final double thickness;
   final double dash;
   final double gap;
@@ -243,7 +314,7 @@ class DashedLine extends StatelessWidget {
       child: CustomPaint(
         painter: _DashPainter(
           vertical: vertical,
-          color: color,
+          color: color ?? P.hair,
           thickness: thickness,
           dash: dash,
           gap: gap,
@@ -263,7 +334,7 @@ class _DashPainter extends CustomPainter {
   });
 
   final bool vertical;
-  final Color color;
+  final Color? color;
   final double thickness;
   final double dash;
   final double gap;
@@ -271,7 +342,7 @@ class _DashPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color
+      ..color = color ?? P.hair
       ..strokeWidth = thickness
       ..strokeCap = StrokeCap.round;
     final len = vertical ? size.height : size.width;
@@ -308,15 +379,18 @@ enum PIconType {
   alert,
   clock,
   pin,
+  arrowLeft,
+  arrowRight,
 }
 
 /// Hand-drawn line icon set — one stroke weight, no fills, no libraries.
 class PIcon extends StatelessWidget {
-  const PIcon(this.type, {super.key, this.size = 22, this.color = P.ink, this.stroke = 1.9});
+  // ignore: prefer_const_constructors_in_immutables
+  PIcon(this.type, {super.key, this.size = 22, this.color, this.stroke = 1.9});
 
   final PIconType type;
   final double size;
-  final Color color;
+  final Color? color;
   final double stroke;
 
   @override
@@ -325,7 +399,7 @@ class PIcon extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _PIconPainter(type: type, color: color, stroke: stroke),
+        painter: _PIconPainter(type: type, color: color ?? P.ink, stroke: stroke),
       ),
     );
   }
@@ -522,6 +596,26 @@ class _PIconPainter extends CustomPainter {
             ..lineTo(15.4, 14.2),
           paint,
         );
+      case PIconType.arrowLeft:
+        canvas.drawPath(
+          Path()
+            ..moveTo(19, 12)
+            ..lineTo(6, 12)
+            ..moveTo(12, 5)
+            ..lineTo(5, 12)
+            ..lineTo(12, 19),
+          paint,
+        );
+      case PIconType.arrowRight:
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 12)
+            ..lineTo(18, 12)
+            ..moveTo(12, 5)
+            ..lineTo(19, 12)
+            ..lineTo(12, 19),
+          paint,
+        );
       case PIconType.pin:
         canvas.drawPath(
           Path()
@@ -548,7 +642,8 @@ class _PIconPainter extends CustomPainter {
 /// Button that physically sinks into the paper on touch: 2px slide + shadow
 /// collapse. No ripple, no glow.
 class Pressable extends StatefulWidget {
-  const Pressable({
+  // ignore: prefer_const_constructors_in_immutables
+  Pressable({
     super.key,
     required this.child,
     required this.onTap,
@@ -600,18 +695,19 @@ class _PressableState extends State<Pressable> {
 
 /// Small rubber stamp (rotated label chip).
 class Stamp extends StatelessWidget {
-  const Stamp({
+  // ignore: prefer_const_constructors_in_immutables
+  Stamp({
     super.key,
     required this.label,
-    this.color = P.ink,
-    this.fill = P.paper,
+    this.color,
+    this.fill,
     this.angle = -0.04,
     this.fontSize = 10,
   });
 
   final String label;
-  final Color color;
-  final Color fill;
+  final Color? color;
+  final Color? fill;
   final double angle;
   final double fontSize;
 
@@ -622,11 +718,11 @@ class Stamp extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: fill,
-          border: Border.all(color: color, width: 1.6),
+          color: fill ?? P.paper,
+          border: Border.all(color: color ?? P.ink, width: 1.6),
           borderRadius: BorderRadius.circular(2),
         ),
-        child: Text(label, style: pLabel(fontSize, color: color, spacing: 0.6)),
+        child: Text(label, style: pLabel(fontSize, color: color ?? P.ink, spacing: 0.6)),
       ),
     );
   }
