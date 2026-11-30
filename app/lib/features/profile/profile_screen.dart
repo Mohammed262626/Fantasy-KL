@@ -65,6 +65,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  /// Fires a notification immediately so the manager can confirm it works.
+  Future<void> _sendTest() async {
+    if (_notifBusy) return;
+    setState(() => _notifBusy = true);
+    final ok = await NotificationService.instance.showTest();
+    final enabled = await NotificationService.instance.areEnabled();
+    if (!mounted) return;
+    setState(() {
+      _notifBusy = false;
+      _notifEnabled = enabled;
+    });
+    if (!ok) {
+      _snack('ما قدرنا نرسل التنبيه — تأكد من إذن الإشعارات في إعدادات النظام');
+    }
+  }
+
   Future<void> _toggle(NotifKey key, bool value) async {
     if (!_notifEnabled) {
       final granted = await NotificationService.instance.requestPermission();
@@ -332,6 +348,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const Text('الإشعارات',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
               const Spacer(),
+              TextButton(
+                onPressed: _notifBusy ? null : _sendTest,
+                style: TextButton.styleFrom(
+                  foregroundColor: K.cyan,
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('جرّب التنبيه',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
               if (!_notifEnabled)
                 TextButton(
                   onPressed: _notifBusy ? null : _requestPermission,
@@ -351,6 +376,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: Text(
                 'إذن الإشعارات غير مفعّل — فعّله لتصل التذكيرات والنتائج.',
                 style: TextStyle(fontSize: 10.5, color: K.amber),
+              ),
+            )
+          else
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                PushService.instance.active
+                    ? 'الإشعارات مفعّلة وتصل من السيرفر حتى والتطبيق مقفول.'
+                    : 'الإشعارات مفعّلة على الجهاز (تصل والتطبيق مفتوح أو في الخلفية).',
+                style: TextStyle(fontSize: 10.5, color: K.textDim),
               ),
             ),
           toggle(NotifKey.master, 'كل الإشعارات', Icons.notifications,

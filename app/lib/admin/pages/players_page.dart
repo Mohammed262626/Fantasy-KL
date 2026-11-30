@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
 import '../admin_providers.dart';
 import '../admin_widgets.dart';
@@ -251,6 +252,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       (widget.existing?['position'] ?? 'MID').toString();
   late String _status =
       (widget.existing?['status'] ?? 'available').toString();
+  late final _photo =
+      TextEditingController(text: widget.existing?['photo_url']?.toString());
 
   static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
   static const _statuses = [
@@ -264,6 +267,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _photo.dispose();
     super.dispose();
   }
 
@@ -276,6 +280,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       'position': _position,
       'price': double.tryParse(_price.text.trim()) ?? 6.0,
       'status': _status,
+      'photo_url': _photo.text.trim().isEmpty ? null : _photo.text.trim(),
     });
   }
 
@@ -297,6 +302,41 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                   decoration: adminField('اسم اللاعب'),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
+                ),
+                const SizedBox(height: 10),
+                // losing this field would wipe photos on every edit
+                TextFormField(
+                  controller: _photo,
+                  onChanged: (_) => setState(() {}),
+                  decoration: adminField('رابط الصورة (اتركه فارغاً للصورة الافتراضية)'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    PlayerAvatar(
+                      name: _name.text.trim().isEmpty ? 'لاعب' : _name.text.trim(),
+                      photoUrl: _photo.text.trim(),
+                      batchShort: () {
+                        for (final t in widget.teams) {
+                          if (t['id'] == _team) {
+                            return t['short_code']?.toString();
+                          }
+                        }
+                        return null;
+                      }(),
+                      size: 54,
+                      showJersey: true,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _photo.text.trim().isEmpty
+                            ? 'بدون رابط — ستظهر الصورة الافتراضية بلون الدفعة'
+                            : 'معاينة الصورة (تُخزَّن مؤقتاً على الجهاز)',
+                        style: TextStyle(fontSize: 11.5, color: K.textDim),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Row(

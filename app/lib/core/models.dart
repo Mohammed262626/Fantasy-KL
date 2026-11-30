@@ -21,6 +21,7 @@ class FPlayer {
   final String status; // available | injured | suspended | unavailable
   final String teamName;
   final String teamShort;
+  final String? photoUrl;
 
   FPlayer({
     required this.id,
@@ -30,6 +31,7 @@ class FPlayer {
     required this.status,
     required this.teamName,
     required this.teamShort,
+    this.photoUrl,
   });
 
   bool get isGk => position == 'GK';
@@ -65,6 +67,7 @@ class FPlayer {
         status: (j['status'] ?? 'available') as String,
         teamName: (j['real_teams']?['name'] ?? '') as String,
         teamShort: (j['real_teams']?['short_code'] ?? '') as String,
+        photoUrl: (j['photo_url'] ?? j['photoUrl']) as String?,
       );
 }
 

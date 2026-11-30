@@ -59,6 +59,7 @@ class NotificationService {
   bool _ready = false;
 
   static const _lastResultGw = 'notif_last_result_gw';
+  static const _askedPermissionKey = 'notif_permission_asked';
   static const _lastVersion = 'notif_last_version';
 
   bool get _isAndroid =>
@@ -74,8 +75,9 @@ class NotificationService {
         ),
       );
       _ready = true;
-    } catch (_) {
+    } catch (e) {
       _ready = false;
+      debugPrint('[notif] init failed: $e');
     }
   }
 
@@ -106,7 +108,47 @@ class NotificationService {
     if (!_isAndroid) return false;
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestNotificationsPermission() ?? false;
+    final granted = await android?.requestNotificationsPermission() ?? false;
+    debugPrint('[notif] permission requested -> $granted');
+    return granted;
+  }
+
+  /// Asks for the notification permission once per install, so reminders can
+  /// actually appear without the manager hunting through the settings screen.
+  Future<void> ensurePermission() async {
+    if (!_isAndroid) return;
+    if (await areEnabled()) return;
+    final prefsStore = await SharedPreferences.getInstance();
+    if (prefsStore.getBool(_askedPermissionKey) == true) return;
+    await prefsStore.setBool(_askedPermissionKey, true);
+    await requestPermission();
+  }
+
+  /// Fires a notification right now — used by the settings screen so the
+  /// manager can confirm the pipeline works without waiting for a gameweek.
+  Future<bool> showTest() async {
+    final p = await prefs();
+    if (!p.master) {
+      debugPrint('[notif] test skipped: master switch off');
+      return false;
+    }
+    if (!_ready) {
+      await init();
+    }
+    if (!await areEnabled()) {
+      await requestPermission();
+      if (!await areEnabled()) return false;
+    }
+    await _plugin.show(
+      id: 99,
+      title: 'التنبيهات شغالة ✅',
+      body: 'هذه تجربة — هكذا بالضبط بتوصلك نتائج الجولة وتذكيرات الإقفال.',
+      notificationDetails: NotificationDetails(
+        android: _androidDetails('test', 'تجربة التنبيهات',
+            importance: Importance.high, priority: Priority.high),
+      ),
+    );
+    return true;
   }
 
   AndroidNotificationDetails _androidDetails(
@@ -137,12 +179,18 @@ class NotificationService {
         body: body,
         notificationDetails: NotificationDetails(android: details),
       );
-    } catch (_) {}
+      debugPrint('[notif] shown #$id: $title');
+    } catch (e) {
+      debugPrint('[notif] show #$id failed: $e');
+    }
   }
 
   /// Schedules 24h / 1h reminders for the open gameweek. Replaces old ones.
   Future<void> scheduleDeadline(FGameweek? gw) async {
-    if (!_ready) return;
+    if (!_ready) {
+      await init();
+      if (!_ready) return;
+    }
     try {
       await _plugin.cancel(id: 1);
       await _plugin.cancel(id: 2);
@@ -179,7 +227,10 @@ class NotificationService {
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
-      } catch (_) {}
+        debugPrint('[notif] scheduled #$id at $at');
+      } catch (e) {
+        debugPrint('[notif] schedule #$id failed: $e');
+      }
     }
   }
 

@@ -45,7 +45,7 @@ final playersProvider = FutureProvider<List<FPlayer>>((ref) async {
   final db = ref.read(dbProvider);
   final rows = await db
       .from('players')
-      .select('id, name, position, price, status, team_id');
+      .select('id, name, position, price, status, team_id, photo_url');
   final teams = await db.from('real_teams').select('id, name, short_code');
   final tmap = <String, Map<String, dynamic>>{
     for (final t in teams) (t['id'] as String): t,

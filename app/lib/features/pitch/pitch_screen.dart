@@ -14,6 +14,7 @@ import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
 import '../../core/paper_theme.dart';
+import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../transfers/transfers_screen.dart';
@@ -1263,6 +1264,15 @@ class _PlayerSheet extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
               children: [
+                // photo (cached) with the batch-kit fallback
+                PlayerAvatar(
+                  name: p.name,
+                  photoUrl: p.photoUrl,
+                  batchShort: p.teamShort,
+                  size: 72,
+                  showJersey: true,
+                ),
+                const SizedBox(height: 10),
                 Text('${p.name} (${p.positionAr})',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -1274,7 +1284,12 @@ class _PlayerSheet extends ConsumerWidget {
                   children: [
                     _pill(p.positionAr, posColor),
                     if (p.teamName.isNotEmpty)
-                      _pill(p.teamShort.isNotEmpty ? p.teamShort : p.teamName, K.textDim),
+                      _pill(
+                        p.teamShort.isNotEmpty
+                            ? 'دفعة ${p.teamShort.replaceAll('B', '')}'
+                            : p.teamName,
+                        batchColor(p.teamShort),
+                      ),
                     if (!p.isAvailable) _pill('غير متاح', K.red),
                   ],
                 ),
@@ -1417,6 +1432,12 @@ class _PlayerChip extends StatelessWidget {
     return _kitPalette[n % _kitPalette.length];
   }
 
+  /// The batch number printed on the chest, e.g. `29` for `B29`.
+  static String? kitNumber(String? teamShort) {
+    if (teamShort == null || teamShort.isEmpty) return null;
+    return RegExp(r'(\d+)').firstMatch(teamShort)?.group(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final sp = squadPlayer;
@@ -1462,7 +1483,13 @@ class _PlayerChip extends StatelessWidget {
                     SizedBox(
                       width: 44,
                       height: 38,
-                      child: CustomPaint(painter: _JerseyPainter(color: kit)),
+                      child: CustomPaint(
+                        painter: JerseyPainter(
+                          color: kit,
+                          number: kitNumber(sp.player.teamShort),
+                          numberColor: P.paper,
+                        ),
+                      ),
                     ),
                     // availability flag — the manager sees the doubt on the pitch
                     if (!sp.player.isAvailable)
@@ -1484,6 +1511,13 @@ class _PlayerChip extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
+                const SizedBox(height: 3),
+                PlayerAvatar(
+                  name: sp.player.name,
+                  photoUrl: sp.player.photoUrl,
+                  batchShort: sp.player.teamShort,
+                  size: 26,
                 ),
                 const SizedBox(height: 3),
                 Container(
@@ -1591,56 +1625,3 @@ class _PlayerChip extends StatelessWidget {
 
 // ================= Jersey painter =================
 
-class _JerseyPainter extends CustomPainter {
-  const _JerseyPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sx = size.width / 64.0;
-    final sy = size.height / 52.0;
-
-    final body = Path()
-      ..moveTo(14 * sx, 6 * sy)
-      ..lineTo(26 * sx, 2 * sy)
-      ..lineTo(38 * sx, 2 * sy)
-      ..lineTo(50 * sx, 6 * sy)
-      ..lineTo(58 * sx, 16 * sy)
-      ..lineTo(49 * sx, 22 * sy)
-      ..lineTo(45 * sx, 18 * sy)
-      ..lineTo(45 * sx, 48 * sy)
-      ..lineTo(19 * sx, 48 * sy)
-      ..lineTo(19 * sx, 18 * sy)
-      ..lineTo(15 * sx, 22 * sy)
-      ..lineTo(6 * sx, 16 * sy)
-      ..close();
-
-    final fill = Paint()..color = color;
-    final stroke = Paint()
-      ..color = Colors.black.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    canvas.drawShadow(body, Colors.black, 3, true);
-    canvas.drawPath(body, fill);
-    canvas.drawPath(body, stroke);
-
-    final stripe = Paint()
-      ..color = Colors.white.withValues(alpha: 0.85)
-      ..strokeWidth = 3 * sy;
-    canvas.drawLine(Offset(26 * sx, 8 * sy), Offset(26 * sx, 46 * sy), stripe);
-    canvas.drawLine(Offset(38 * sx, 8 * sy), Offset(38 * sx, 46 * sy), stripe);
-
-    final collar = Paint()..color = K.canvas;
-    canvas.drawPath(
-      Path()
-        ..moveTo(25 * sx, 2 * sy)
-        ..cubicTo(26 * sx, 9 * sy, 38 * sx, 9 * sy, 39 * sx, 2 * sy)
-        ..close(),
-      collar,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _JerseyPainter oldDelegate) => oldDelegate.color != color;
-}
