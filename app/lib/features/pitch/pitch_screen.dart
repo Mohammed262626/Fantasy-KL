@@ -13,6 +13,7 @@ import '../../core/lineup.dart';
 import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
+import '../../core/paper_theme.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
 import '../transfers/transfers_screen.dart';
@@ -1455,10 +1456,34 @@ class _PlayerChip extends StatelessWidget {
             padding: EdgeInsets.only(top: isCaptain || isVice ? 6 : 0),
             child: Column(
               children: [
-                SizedBox(
-                  width: 44,
-                  height: 38,
-                  child: CustomPaint(painter: _JerseyPainter(color: kit)),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SizedBox(
+                      width: 44,
+                      height: 38,
+                      child: CustomPaint(painter: _JerseyPainter(color: kit)),
+                    ),
+                    // availability flag — the manager sees the doubt on the pitch
+                    if (!sp.player.isAvailable)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          width: 13,
+                          height: 13,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: K.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: P.ink, width: 1.2),
+                          ),
+                          child: const Text('!',
+                              style: TextStyle(
+                                  fontSize: 8, height: 1, fontWeight: FontWeight.w900, color: Colors.white)),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 3),
                 Container(

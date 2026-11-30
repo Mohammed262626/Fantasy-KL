@@ -134,8 +134,7 @@ final gwFixturesProvider = FutureProvider.family<List<FFixture>, String>((ref, g
 });
 
 /// My result in the latest *published* gameweek (null before any publish).
-final latestGwResultProvider = FutureProvider<GwResult?>((ref) async {
-  final gws = await ref.watch(gameweeksProvider.future);
+final latestGwResultProvider = FutureProvider<GwResult?>((ref) async {  final gws = await ref.watch(gameweeksProvider.future);
   FGameweek? latest;
   for (final g in gws) {
     if (g.isPublished) latest = g;
@@ -193,4 +192,64 @@ final myLineupProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
       .eq('gameweek_id', gw.id)
       .limit(1);
   return rows.isEmpty ? null : rows.first;
+});
+/// How my overall rank moved with the latest published gameweek.
+///
+/// Real FPL behaviour: the standing *before* the newest gameweek is rebuilt by
+/// subtracting each manager's most recent gameweek score from their season
+/// total, then compared with the standing after it. That yields the ▲/▼ arrow
+/// shown next to the rank. Null until a gameweek has been published and the
+/// entry has a result, so the UI can simply hide it.
+class RankMove {
+  const RankMove({required this.delta, required this.fromRank, required this.toRank});
+
+  /// Positive = climbed `delta` places, negative = dropped.
+  final int delta;
+  final int fromRank;
+  final int toRank;
+
+  bool get climbed => delta > 0;
+}
+
+final rankMoveProvider = FutureProvider<RankMove?>((ref) async {
+  final result = await ref.watch(latestGwResultProvider.future);
+  if (result == null) return null;
+
+  final lb = await ref.watch(leaderboardProvider.future);
+  if (lb.length < 2) return null;
+
+  final uid = ref.read(dbProvider).auth.currentUser?.id;
+  LBRow? me;
+  for (final r in lb) {
+    if (r.userId == uid) me = r;
+  }
+  if (me == null || me.overallRank <= 0) return null;
+
+  final db = ref.read(dbProvider);
+  final rows = await db
+      .from('entry_gameweek_results')
+      .select('entry_id, total_points')
+      .eq('gameweek_id', result.gameweek.id);
+
+  final lastPoints = <String, int>{};
+  for (final r in rows) {
+    lastPoints[r['entry_id'] as String] = ((r['total_points'] ?? 0) as num).toInt();
+  }
+
+  // season total before the newest gameweek
+  int before(LBRow r) => r.totalPoints - (lastPoints[r.entryId] ?? 0);
+
+  final myBefore = before(me);
+  var ahead = 0;
+  for (final r in lb) {
+    if (r.entryId == me.entryId) continue;
+    if (before(r) > myBefore) ahead++;
+  }
+  final fromRank = ahead + 1;
+
+  return RankMove(
+    delta: fromRank - me.overallRank,
+    fromRank: fromRank,
+    toRank: me.overallRank,
+  );
 });

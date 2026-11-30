@@ -95,6 +95,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     final gws = gwsAsync.value ?? const <FGameweek>[];
     final profile = ref.watch(myProfileProvider).value;
     final gwPoints = ref.watch(_gwPointsProvider).value ?? const <String, int>{};
+    final rankMove = ref.watch(rankMoveProvider).value;
 
     final uid = Supabase.instance.client.auth.currentUser?.id;
     final myBatch = (profile?['batch'] ?? '') as String;
@@ -229,7 +230,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                   // table
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                    child: _table(rows, gwPoints, me, visible.length),
+                    child: _table(rows, gwPoints, me, visible.length, rankMove),
                   ),
 
                   // batch derby
@@ -445,7 +446,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
 
   // ---------- standings table ----------
 
-  Widget _table(List<LBRow> rows, Map<String, int> gwPoints, LBRow? me, int total) {
+  Widget _table(List<LBRow> rows, Map<String, int> gwPoints, LBRow? me, int total, RankMove? rankMove) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -491,6 +492,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 isMe: rows[i].userId == me?.userId,
                 isLeader: rows[i].overallRank == 1,
                 even: i.isEven,
+                move: rankMove,
               ),
           if (!_expanded && total > rows.length)
             GestureDetector(
@@ -518,6 +520,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     required bool isMe,
     required bool isLeader,
     required bool even,
+    RankMove? move,
   }) {
     final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -530,13 +533,30 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
       child: Row(
         children: [
           SizedBox(
-            width: 34,
-            child: Text('${r.overallRank}',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.jetBrainsMono(
-                    fontSize: 13,
-                    fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
-                    color: isMe ? K.cyan : K.text)),
+            width: 38,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${r.overallRank}',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.jetBrainsMono(
+                        fontSize: 13,
+                        fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
+                        color: isMe ? K.cyan : K.text)),
+                // real FPL movement: ▲ climbed / ▼ dropped since the last GW
+                if (isMe && move != null && move.delta != 0)
+                  Text(
+                    move.climbed ? '▲${move.delta}' : '▼${move.delta.abs()}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: move.climbed ? K.green : K.red,
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(width: 6),
           Expanded(

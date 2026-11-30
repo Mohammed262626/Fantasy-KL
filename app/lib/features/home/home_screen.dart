@@ -91,6 +91,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     final lb = ref.watch(leaderboardProvider).value ?? const <LBRow>[];
     final profile = ref.watch(myProfileProvider).value;
     final result = ref.watch(latestGwResultProvider).value;
+    final average = ref.watch(gwAverageProvider).value;
+    final rankMove = ref.watch(rankMoveProvider).value;
     final lineup = ref.watch(myLineupProvider).value;
     final players = ref.watch(playersProvider).value ?? const <FPlayer>[];
 
@@ -182,7 +184,9 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     _statsStrip(
                       gwPoints: result?.totalPoints,
                       gwNumber: latestPublished?.number,
+                      average: average,
                       rank: me?.overallRank,
+                      rankMove: rankMove,
                       totalPlayers: lb.length,
                       squadValue: squadValue,
                       bank: bank,
@@ -527,20 +531,45 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   Widget _statsStrip({
     required int? gwPoints,
     required int? gwNumber,
+    required double? average,
     required int? rank,
+    required RankMove? rankMove,
     required int totalPlayers,
     required double squadValue,
     required double bank,
   }) {
+    // Real FPL delta: how this gameweek compares with the field average.
+    String? deltaCaption;
+    Color? deltaColor;
+    if (gwPoints != null && average != null) {
+      final d = gwPoints - average;
+      final sign = d >= 0 ? '+' : '−';
+      deltaCaption = '$sign${d.abs().toStringAsFixed(d.abs() % 1 == 0 ? 0 : 1)} عن المعدل';
+      deltaColor = d >= 0 ? P.green : P.rust;
+    }
+
+    String? moveCaption;
+    Color? moveColor;
+    if (rankMove != null && rankMove.delta != 0) {
+      moveCaption = rankMove.climbed
+          ? '▲ ${rankMove.delta}'
+          : '▼ ${rankMove.delta.abs()}';
+      moveColor = rankMove.climbed ? P.green : P.rust;
+    }
+
     final cells = <Widget>[
       _stat(
         gwNumber == null ? 'نقاط الجولة' : 'نقاط ج$gwNumber',
         gwPoints?.toString() ?? '—',
+        caption: deltaCaption,
+        captionColor: deltaColor,
       ),
       _stat(
         'ترتيبك',
         rank == null ? '—' : '#$rank',
-        caption: totalPlayers > 0 ? 'من $totalPlayers' : null,
+        caption: moveCaption ?? (totalPlayers > 0 ? 'من $totalPlayers' : null),
+        captionColor: moveColor,
+        captionBold: moveCaption != null,
       ),
       _stat('قيمة الفريق', _money(squadValue)),
       _stat('في البنك', _money(bank), accent: P.green),
@@ -566,7 +595,14 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     );
   }
 
-  Widget _stat(String label, String value, {String? caption, Color? accent}) {
+  Widget _stat(
+    String label,
+    String value, {
+    String? caption,
+    Color? accent,
+    Color? captionColor,
+    bool captionBold = false,
+  }) {
     return Column(
       children: [
         Text(label,
@@ -580,7 +616,13 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         ),
         if (caption != null) ...[
           const SizedBox(height: 1),
-          Text(caption, style: pLabel(9, color: P.muted)),
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: pLabel(9, color: captionColor ?? P.muted)
+                .copyWith(fontWeight: captionBold ? FontWeight.w900 : FontWeight.w700),
+          ),
         ],
       ],
     );

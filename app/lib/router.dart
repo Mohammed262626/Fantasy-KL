@@ -57,27 +57,27 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/',
             name: 'home',
-            builder: (_, _) => const HomeTab(),
+            pageBuilder: (context, state) => _tabPage(state, const HomeTab()),
           ),
           GoRoute(
             path: '/pitch',
             name: 'pitch',
-            builder: (_, _) => const PitchScreen(),
+            pageBuilder: (context, state) => _tabPage(state, const PitchScreen()),
           ),
           GoRoute(
             path: '/transfers',
             name: 'transfers',
-            builder: (_, _) => const TransfersScreen(),
+            pageBuilder: (context, state) => _tabPage(state, const TransfersScreen()),
           ),
           GoRoute(
             path: '/fixtures',
             name: 'fixtures',
-            builder: (_, _) => const FixturesScreen(),
+            pageBuilder: (context, state) => _tabPage(state, const FixturesScreen()),
           ),
           GoRoute(
             path: '/standings',
             name: 'standings',
-            builder: (_, _) => const StandingsScreen(),
+            pageBuilder: (context, state) => _tabPage(state, const StandingsScreen()),
           ),
           GoRoute(
             path: '/profile',
@@ -89,6 +89,29 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Shell tab page with a soft paper-style transition: fade + a 6px rise.
+/// Keeps tab switches from feeling like a hard cut.
+Page<void> _tabPage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 190),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      transitionsBuilder: (context, animation, secondary, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.014), end: Offset.zero).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
 
 /// Bottom-nav shell with 80px thumb strip (design spec).
 class HomeShell extends StatelessWidget {
@@ -168,41 +191,49 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? P.green : P.muted;
-    return Pressable(
-      onTap: onTap,
-      slide: 2,
-      child: Container(
-        height: 62,
-        color: active ? P.paperShade : Colors.transparent,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            PIcon(icon, size: 21, color: color, stroke: active ? 2.1 : 1.8),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: PFont.display,
-                fontSize: 10,
-                height: 1,
-                fontWeight: active ? FontWeight.w900 : FontWeight.w500,
-                color: color,
-              ),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: active ? 1 : 0),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) {
+        final color = Color.lerp(P.muted, P.green, t)!;
+        return Pressable(
+          onTap: onTap,
+          slide: 2,
+          child: Container(
+            height: 62,
+            color: Color.lerp(Colors.transparent, P.paperShade, t),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                PIcon(icon, size: 21, color: color, stroke: 1.8 + 0.3 * t),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: PFont.display,
+                    fontSize: 10,
+                    height: 1,
+                    fontWeight: FontWeight.lerp(FontWeight.w500, FontWeight.w900, t),
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                SizedBox(
+                  width: 16 * t,
+                  height: 2.5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: P.rust.withValues(alpha: t),
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 3),
-            SizedBox(
-              width: 16,
-              height: 2.5,
-              child: active
-                  ? DecoratedBox(
-                      decoration: BoxDecoration(color: P.rust),
-                    )
-                  : null,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
