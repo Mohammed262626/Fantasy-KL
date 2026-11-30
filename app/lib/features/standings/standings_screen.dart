@@ -13,15 +13,15 @@ import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
 // ---------- design tokens (18-standings) ----------
-final _muted = K.textDim; // text-secondary
-final _sky = K.primary;
-final _rowA = K.canvas;
-final _rowB = K.navy;
-final _line = K.outline;
-final _tableHead = K.rowAlt;
-final _tableBg = K.canvas;
-final _tableBorder = K.outline;
-final _amberBadge = K.gold;
+Color get _muted => K.textDim; // text-secondary
+Color get _sky => K.primary;
+Color get _rowA => K.canvas;
+Color get _rowB => K.navy;
+Color get _line => K.outline;
+Color get _tableHead => K.rowAlt;
+Color get _tableBg => K.canvas;
+Color get _tableBorder => K.outline;
+Color get _amberBadge => K.gold;
 
 /// GW points per entry for the latest published gameweek.
 final _gwPointsProvider = FutureProvider<Map<String, int>>((ref) async {

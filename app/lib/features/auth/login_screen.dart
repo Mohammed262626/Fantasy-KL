@@ -136,12 +136,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // ---------- design tokens (15-auth) ----------
 
-  static const _cLowest = Color(0xFF000e26); // surface-container-lowest
-  static const _cHigh = Color(0xFF1c2a43); // surface-container-high
-  static const _fSecondary = Color(0xFFa2c9ff); // text-secondary
-  static const _fVariant = Color(0xFFbbc9cc); // on-surface-variant
-  static const _fOutline = Color(0xFF869396); // outline (icons, dim text)
-  static const _onPrimaryContainer = Color(0xFF004650);
+  // Was a hard-coded dark-blue set; now follows «ورق كسلا» in both modes.
+  static Color get _cLowest => K.canvas; // field fill (page inside the card)
+  static Color get _cHigh => K.rowAlt; // panel fill
+  static Color get _fSecondary => K.primary; // accent text
+  static Color get _fVariant => K.text; // body text
+  static Color get _fOutline => K.textDim; // icons, dim text
+  static Color get _onPrimaryContainer => K.canvas; // text on the accent button
 
   InputDecoration _fieldStyle(IconData leadingIcon, Widget? suffix) {
     return InputDecoration(
@@ -150,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       prefixIcon: Icon(leadingIcon, size: 20, color: _fOutline),
       suffixIcon: suffix,
-      hintStyle: const TextStyle(color: _fOutline, fontSize: 13),
+      hintStyle: TextStyle(color: _fOutline, fontSize: 13),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -175,7 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _fVariant, fontSize: 12.5, fontWeight: FontWeight.w500)),
+              style: TextStyle(color: _fVariant, fontSize: 12.5, fontWeight: FontWeight.w500)),
         ),
       ],
     );
@@ -232,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: headline.copyWith(
                                 color: K.text, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'دوري الفانتازي الرسمي لطلاب طب جامعة كسلا',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: _fVariant, fontSize: 12, height: 1.5),
@@ -293,9 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Container(
                             height: 2,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [_fSecondary, K.cyan, Color(0xFFa1efff)],
-                              ),
+                              color: K.cyan,
                             ),
                           ),
                         ),
@@ -324,7 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               Icon(Icons.key_outlined, size: 16, color: K.cyan),
                               const SizedBox(width: 5),
-                              const Text('كلمة المرور',
+                              Text('كلمة المرور',
                                   style: TextStyle(
                                       color: _fVariant,
                                       fontSize: 12.5,
@@ -373,11 +372,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: _remember ? K.cyan : _fOutline,
                                 ),
                                 const SizedBox(width: 6),
-                                const Text('تذكرني على هذا الجهاز',
+                                Text('تذكرني على هذا الجهاز',
                                     style: TextStyle(color: _fVariant, fontSize: 12)),
                                 const Spacer(),
-                                const Text('يبقى الدخول محفوظاً',
-                                    style: TextStyle(color: Color(0xFF58667e), fontSize: 10.5)),
+                                Text('يبقى الدخول محفوظاً',
+                                    style: TextStyle(color: K.textDim, fontSize: 10.5)),
                               ],
                             ),
                           ),
@@ -391,8 +390,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               initialValue: _batch,
                               isExpanded: true,
                               dropdownColor: _cLowest,
-                              icon: const Icon(Icons.expand_more, size: 20, color: _fOutline),
-                              hint: const Text('اختر دفعتك',
+                              icon: Icon(Icons.expand_more, size: 20, color: _fOutline),
+                              hint: Text('اختر دفعتك',
                                   style: TextStyle(color: _fOutline, fontSize: 12.5)),
                               items: [
                                 for (final b in _batches)
@@ -472,12 +471,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? null
                                 : () => _signUpMode ? _submit() : _signIn(),
                             icon: _loading
-                                ? const SizedBox(
+                                ? SizedBox(
                                     height: 20, width: 20,
                                     child: CircularProgressIndicator(strokeWidth: 2, color: _onPrimaryContainer))
-                                : const Icon(Icons.login, size: 22, color: _onPrimaryContainer),
+                                : Icon(Icons.login, size: 22, color: _onPrimaryContainer),
                             label: Text(_signUpMode ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _onPrimaryContainer)),
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _onPrimaryContainer)),
                           ),
 
                           const SizedBox(height: 20),
@@ -489,7 +488,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 10),
                                 child: Text('خيارات إضافية',
-                                    style: const TextStyle(color: _fOutline, fontSize: 10.5, letterSpacing: 1)),
+                                    style: TextStyle(color: _fOutline, fontSize: 10.5, letterSpacing: 1)),
                               ),
                               Expanded(child: Divider(color: K.outline, thickness: 1)),
                             ],
@@ -534,7 +533,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 10),
                             ),
                             onPressed: () => _toast('الدخول كزائر — قريباً في نسخة قادمة'),
-                            icon: const Icon(Icons.leaderboard_outlined, size: 18, color: _fVariant),
+                            icon: Icon(Icons.leaderboard_outlined, size: 18, color: _fVariant),
                             label: const Text('مشاهدة الترتيب قريباً',
                                 style: TextStyle(fontSize: 12.5)),
                           ),
@@ -546,13 +545,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   // footer links
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 14,
                     runSpacing: 6,
-                    children: const [
+                    children: [
                       Text('قواعد الدوري الطبي', style: TextStyle(color: _fOutline, fontSize: 11)),
                       Text('•', style: TextStyle(color: _fOutline, fontSize: 11)),
                       Text('الجوائز الأكاديمية', style: TextStyle(color: _fOutline, fontSize: 11)),
@@ -561,10 +560,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'رابطة طلاب كلية الطب - جامعة كسلا © 2025/2026',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF58667e), fontSize: 11),
+                    style: TextStyle(color: K.textDim, fontSize: 11),
                   ),
                   const SizedBox(height: 12),
                       ],

@@ -1,49 +1,8 @@
+// opencode.jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-
-  // GLM 5.3 Flash on the OpenRouter floor tier. The `:floor` variant is not in
-  // the local catalog, so it is declared under providers (same pattern as the
-  // global config uses for the other floor models).
-  "model": "openrouter/z-ai/glm-5.3-flash:floor",
-  "small_model": "openrouter/z-ai/glm-5.3-flash:floor",
-
-  "providers": {
-    "openrouter": {
-      "models": {
-        "z-ai/glm-5.3-flash:floor": {
-          "modelID": "z-ai/glm-5.3-flash:floor",
-          "name": "GLM 5.3 Flash (floor)",
-          "family": "glm-flash",
-          "capabilities": {
-            "tools": true,
-            "input": ["text"],
-            "output": ["text"],
-            "temperature": true
-          },
-          "limit": {
-            "context": 1048576,
-            "output": 131072
-          }
-        }
-      }
-    }
-  },
-
   "compaction": {
     "auto": true,
-    "keep": {
-      "tokens": 8000
-    }
-  },
-
-  "agents": {
-    "compaction": {
-      "model": "openrouter/z-ai/glm-5.3-flash:floor"
-    },
-    "hard": {
-      "description": "للتصميم المعماري والأخطاء المعقدة أو لما الموديل الافتراضي يفشل مرتين",
-      "mode": "subagent",
-      "model": "openrouter/z-ai/glm-5.3-flash:floor"
-    }
+    "keep": { "tokens": 2000 }
   }
 }

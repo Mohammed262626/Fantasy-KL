@@ -13,6 +13,7 @@ import '../../core/lineup.dart';
 import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
+import '../../core/invalidate.dart';
 import '../../core/paper_theme.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
@@ -181,7 +182,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     if (ok != true) return;
     try {
       await ref.read(dbProvider).rpc('create_my_entry', params: {'p_name': nameCtrl.text.trim()});
-      ref.invalidate(entryProvider);
+      await invalidateGameData(ref);
     } catch (e) {
       _snack(squadErrorAr(_errText(e)));
     }
@@ -392,6 +393,8 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
         'p_bench': _bench.whereType<String>().toList(),
       });
       ref.invalidate(lineupDraftProvider((entryId: entry.id, gwId: gw.id)));
+      // the captain/vice/XI just changed: home + standings must follow
+      await invalidateGameData(ref, entryId: entry.id);
       if (mounted) _snack('تم حفظ التشكيلة ✓');
     } catch (e) {
       _snack(squadErrorAr(_errText(e)));
@@ -423,10 +426,14 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
         onCaptain: () {
           setState(() => _captain = sp.playerId);
           Navigator.pop(context);
+          final e = _entry;
+          if (e != null) invalidateGameData(ref, entryId: e.id);
         },
         onVice: () {
           setState(() => _vice = sp.playerId);
           Navigator.pop(context);
+          final e = _entry;
+          if (e != null) invalidateGameData(ref, entryId: e.id);
         },
         onSwitchRole: () {
           Navigator.pop(context);
@@ -599,9 +606,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                 },
               ],
             });
-            ref.invalidate(squadProvider(entry.id));
-            ref.invalidate(entryProvider);
-            ref.invalidate(gwTransferLogProvider);
+            await invalidateGameData(ref, entryId: entry.id);
             if (!mounted) return true;
             setState(() {
               for (var i = 0; i < 11; i++) {

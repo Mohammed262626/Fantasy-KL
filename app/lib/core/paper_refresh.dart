@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/home/home_providers.dart';
 import '../features/pitch/pitch_providers.dart';
+import 'invalidate.dart';
 import 'paper_theme.dart';
 
 /// Pull-to-refresh in the paper identity: a cream ring on an ink circular
@@ -26,23 +26,11 @@ class PaperRefresh extends StatelessWidget {
   }
 }
 
-/// Invalidates the shared, read-mostly providers and waits for the gameweeks
-/// fetch (the cheapest "did anything change" signal). Screens can call this
-/// from their own refresh handler so one pull updates every tab.
+/// One pull updates every tab: delegates to the single invalidator so a
+/// refresh can never fall behind the mutation sites again.
 Future<void> refreshShared(WidgetRef ref) async {
-  ref.invalidate(gameweeksProvider);
-  ref.invalidate(currentGameweekProvider);
-  ref.invalidate(leaderboardProvider);
-  ref.invalidate(myProfileProvider);
-  ref.invalidate(entryProvider);
-  ref.invalidate(playersProvider);
-  ref.invalidate(latestGwResultProvider);
-  ref.invalidate(myLineupProvider);
-  try {
-    await ref.read(gameweeksProvider.future);
-  } catch (_) {
-    // offline: keep whatever is cached
-  }
+  final entryId = ref.read(entryProvider).value?.id;
+  await invalidateGameData(ref, entryId: entryId);
 }
 
 /// Physics that keep the pull gesture working even when the list is short.

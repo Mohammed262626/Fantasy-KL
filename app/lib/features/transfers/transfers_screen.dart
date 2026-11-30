@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
+import '../../core/invalidate.dart';
 import '../../core/notifications.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
@@ -17,13 +18,13 @@ import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
 // ---------- design tokens (10-transfers / 09-transfer-confirm) ----------
-final _muted = K.textDim;
-final _panel = K.navy;
-final _panel2 = K.panel;
-final _surface2 = K.rowAlt;
-final _border = K.outline;
-final _emerald = K.green;
-final _danger = K.red;
+Color get _muted => K.textDim;
+Color get _panel => K.navy;
+Color get _panel2 => K.panel;
+Color get _surface2 => K.rowAlt;
+Color get _border => K.outline;
+Color get _emerald => K.green;
+Color get _danger => K.red;
 
 class _Pending {
   final FSquadPlayer out;
@@ -1480,16 +1481,13 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
         _busy = false;
       });
       if (entry != null) {
-        ref.invalidate(entryProvider);
-        ref.invalidate(squadProvider(entry.id));
         final gw = ref.read(openGameweekProvider).value;
         if (gw != null) {
           ref.invalidate(lineupDraftProvider((entryId: entry.id, gwId: gw.id)));
         }
       }
-      ref.invalidate(gwTransferLogProvider);
-      ref.invalidate(chipUsageProvider);
-      ref.invalidate(playerSeasonPointsProvider);
+      // one call covers entry, squad, lineup, rank, chips and points
+      await invalidateGameData(ref, entryId: entry?.id);
       final hits = res is Map ? ((res['hits'] as num?)?.toInt() ?? 0) : 0;
       NotificationService.instance.notifyTransfer(pending.length, hits);
       _snack(hits > 0
