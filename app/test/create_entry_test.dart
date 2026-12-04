@@ -99,6 +99,42 @@ void main() {
         reason: 'dialog surface must sit above the page in night mode');
   });
 
+  testWidgets('dismissing the dialog keeps the screen alive', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await pumpPitch(tester, entry: null);
+    await tester.tap(find.text('إنشاء الفريق'));
+    await tester.pumpAndSettle();
+
+    // cancel: the controller used to be disposed while the route was still
+    // animating out, which took the whole screen down (black screen)
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('أنشئ فريقك أولاً'), findsOneWidget);
+  });
+
+  testWidgets('submitting the dialog closes it and keeps the page alive', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await pumpPitch(tester, entry: null);
+    await tester.tap(find.text('إنشاء الفريق'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'فريق التجربة');
+    await tester.tap(find.text('إنشاء'));
+    // the network call fails in tests; the page must stay mounted and readable
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(PitchScreen), findsOneWidget);
+  });
+
   testWidgets('entry with an empty squad renders without throwing', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));

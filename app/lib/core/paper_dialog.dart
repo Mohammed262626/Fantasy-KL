@@ -59,12 +59,14 @@ class PaperField extends StatelessWidget {
     required this.hintText,
     this.onChanged,
     this.autofocus = false,
+    this.onSubmitted,
   });
 
   final TextEditingController controller;
   final String hintText;
   final ValueChanged<String>? onChanged;
   final bool autofocus;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +74,7 @@ class PaperField extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
       style: pBody(13.5),
       decoration: InputDecoration(
         hintText: hintText,
@@ -126,6 +129,61 @@ class PaperDialogAction extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       child: Text(label, style: pTitle(12.5, color: P.paper)),
+    );
+  }
+}
+/// «أنشئ فريقك» dialog.
+///
+/// It owns its text controller and disposes it in [dispose] — i.e. after the
+/// route is gone. Disposing a controller as soon as `showDialog` returns (the
+/// moment pop is called, while the exit animation still runs) makes the field
+/// rebuild against a dead controller and takes the screen down.
+class CreateTeamDialog extends StatefulWidget {
+  const CreateTeamDialog({super.key});
+
+  /// Returns the trimmed team name, or null when cancelled.
+  static Future<String?> show(BuildContext context) =>
+      showDialog<String>(context: context, builder: (_) => const CreateTeamDialog());
+
+  @override
+  State<CreateTeamDialog> createState() => _CreateTeamDialogState();
+}
+
+class _CreateTeamDialogState extends State<CreateTeamDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _controller.text.trim();
+    Navigator.of(context).pop(name.isEmpty ? null : name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PaperDialog(
+      title: const Text('أنشئ فريقك'),
+      content: PaperField(
+        controller: _controller,
+        autofocus: true,
+        hintText: 'اسم الفريق مثال: أطباء الخلدون',
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        PaperDialogAction(
+          label: 'إلغاء',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        PaperDialogAction(
+          label: 'إنشاء',
+          primary: true,
+          onPressed: _submit,
+        ),
+      ],
     );
   }
 }

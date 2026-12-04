@@ -6,6 +6,16 @@
 
 ## ما تم
 
+- **إصلاح حقيقي للشاشة السوداء عند إنشاء الفريق (v1.6.5)**:
+  - السبب: `nameCtrl.dispose()` كان يُنفَّذ فور إرجاع `showDialog` بينما نافذة
+    الحوار ما زالت في حركة الإغلاق → `TextEditingController used after being
+    disposed` داخل مسار الإغلاق → الشاشة تُفرَّغ.
+  - الحل: `CreateTeamDialog` (StatefulWidget في `core/paper_dialog.dart`) يملك
+    المتحكّم ويُحرّره في `dispose` الخاص به، ويُرجع اسم الفريق عبر
+    `showDialog<String>`.
+  - **إثبات**: أعدت الكود القديم مؤقتاً → الاختبار الجديد فشل فعلاً بالرسالة
+    «used after being disposed»، ثم أعيد الإصلاح ونجح. الاختبارات: إلغاء +
+    إرسال + فريق بصفر لاعبين (84 اختباراً).
 - **إصلاح «الشاشة تصبح سوداء» عند إنشاء فريق (v1.6.4)**:
   - نافذة الإنشاء كانت تستخدم `K.surface` (الورق الليلي شبه الأسود) → صارت
     `PaperDialog`/`PaperField`/`PaperDialogAction` في `core/paper_dialog.dart`

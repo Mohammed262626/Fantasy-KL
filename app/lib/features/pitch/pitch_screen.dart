@@ -165,37 +165,11 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   Future<void> _createEntryIfNeeded() async {
-    final nameCtrl = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => PaperDialog(
-        title: const Text('أنشئ فريقك'),
-        content: PaperField(
-          controller: nameCtrl,
-          autofocus: true,
-          hintText: 'اسم الفريق مثال: أطباء الخلدون',
-        ),
-        actions: [
-          PaperDialogAction(
-            label: 'إلغاء',
-            onPressed: () => Navigator.pop(context, false),
-          ),
-          PaperDialogAction(
-            label: 'إنشاء',
-            primary: true,
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
-      ),
-    );
-    // read before disposing the controller
-    final teamName = nameCtrl.text.trim();
-    nameCtrl.dispose();
-    if (ok != true) return;
-    if (!mounted) return;
+    // The dialog owns (and disposes) its controller: removing it here while the
+    // exit animation still paints the field crashed the route.
+    final teamName = await CreateTeamDialog.show(context);
+    if (teamName == null || !mounted) return;
 
-    // Visible state while the entry is created: the old dialog left the screen
-    // looking frozen (or, in night mode, black) until the rebuild landed.
     setState(() => _creatingEntry = true);
     try {
       await ref.read(dbProvider).rpc('create_my_entry', params: {'p_name': teamName});
