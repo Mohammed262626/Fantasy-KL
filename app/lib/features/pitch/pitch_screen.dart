@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,9 +18,9 @@ import '../../core/invalidate.dart';
 import '../../core/paper_dialog.dart';
 import '../../core/paper_theme.dart';
 import '../../core/player_avatar.dart';
+import 'squad_list_tab.dart';
 import '../../core/theme.dart';
 import '../home/home_providers.dart';
-import '../transfers/transfers_screen.dart';
 import 'deadline_banner.dart';
 import 'pitch_providers.dart';
 import 'pitch_stats_row.dart';
@@ -46,6 +47,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   bool _lineupReady = false;
   bool _blocked = false;
   bool _creatingEntry = false;
+
+  /// Player id that just changed (add / swap) — drives the 900ms ink mark.
+  String? _justChanged;
+  Timer? _justChangedTimer;
   FEntry? _entry;
 
   /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
@@ -61,6 +66,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _justChangedTimer?.cancel();
     super.dispose();
   }
 
@@ -260,17 +266,32 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     );
   }
 
-  Future<bool> _addPlayer(FPlayer p, int slot) async {
+  /// Adds the player to [slot]. Returns null on success, or the Arabic reason
+  /// the server rejected it (shown inside the picker, not behind it).
+  Future<String?> _addPlayer(FPlayer p, int slot) async {
     final entry = _entry;
     try {
       await ref.read(dbProvider).rpc('squad_add_player', params: {'p_player_id': p.id});
       if (entry != null) ref.invalidate(squadProvider(entry.id));
-      if (mounted) setState(() => _setId(slot, p.id));
-      return true;
+      if (mounted) {
+        setState(() {
+          _setId(slot, p.id);
+          _markChanged(p.id);
+        });
+      }
+      return null;
     } catch (e) {
-      _snack(squadErrorAr(_errText(e)));
-      return false;
+      return squadErrorAr(_errText(e));
     }
+  }
+
+  /// Flags a chip for 900ms so the board shows "this just changed".
+  void _markChanged(String playerId) {
+    _justChangedTimer?.cancel();
+    _justChanged = playerId;
+    _justChangedTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _justChanged = null);
+    });
   }
 
   Future<void> _removePlayer(FSquadPlayer sp) async {
@@ -398,6 +419,17 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   }
 
   // ---------------------------------------------------------------- sheet
+
+  /// Where does this player sit on the board? (starter slot, else bench slot)
+  int? _slotOf(String playerId) {
+    for (var i = 0; i < 11; i++) {
+      if (_starters[i] == playerId) return i;
+    }
+    for (var i = 0; i < 4; i++) {
+      if (_bench[i] == playerId) return 99 + i;
+    }
+    return null;
+  }
 
   void _slotMenu(int slot, FSquadPlayer sp) {
     if (_blocked) return;
@@ -601,7 +633,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               ],
             });
             await invalidateGameData(ref, entryId: entry.id);
-            if (!mounted) return true;
+            if (!mounted) return null;
             setState(() {
               for (var i = 0; i < 11; i++) {
                 if (_starters[i] == sp.playerId) _starters[i] = p.id;
@@ -611,13 +643,14 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               }
               if (_captain == sp.playerId) _captain = p.id;
               if (_vice == sp.playerId) _vice = p.id;
+              _markChanged(p.id);
             });
             final hits = res is Map ? ((res['hits'] as num?)?.toInt() ?? 0) : 0;
             _snack(hits > 0 ? 'تمت التبديلة — خصم $hits نقاط' : 'تمت التبديلة');
           } catch (e) {
-            _snack(squadErrorAr(_errText(e)));
+            return squadErrorAr(_errText(e));
           }
-          return true;
+          return null;
         },
       ),
     );
@@ -642,6 +675,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                       slot: s,
                       isCaptain: _idAt(s) != null && _idAt(s) == _captain,
                       isVice: _idAt(s) != null && _idAt(s) == _vice,
+                      justChanged: sp != null && _justChanged == sp.playerId,
                       order: bench ? s - 99 : null,
                       onTap: () {
                         if (sp == null) {
@@ -660,7 +694,23 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                     child: Transform.scale(scale: 1.1, child: makeChip()),
                   ),
                   childWhenDragging: Opacity(opacity: 0.25, child: makeChip()),
-                  child: makeChip(),
+                  // add / remove / swap animate instead of hard-cutting
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.92, end: 1).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey<String>(sp?.playerId ?? 'empty-$s'),
+                      child: makeChip(),
+                    ),
+                  ),
                 );
               },
             ),
@@ -668,134 +718,6 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
       ],
     );
     return FittedBox(fit: BoxFit.scaleDown, child: row);
-  }
-
-  // ---------------------------------------------------------- tab 1 · النقاط
-
-  /// النقاط — real numbers only: the last published gameweek result (when one
-  /// exists) plus each squad player's season points. Nothing is invented.
-  Widget _pointsTab(List<FSquadPlayer> squadList) {
-    final last = ref.watch(latestGwResultProvider).value;
-    final season = ref.watch(playerSeasonPointsProvider).value;
-    final hasSeason = season != null && season.isNotEmpty;
-
-    final ranked = [...squadList]
-      ..sort((a, b) => (season?[b.playerId] ?? 0).compareTo(season?[a.playerId] ?? 0));
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: K.panel,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: K.lineDark),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(last == null ? 'آخر جولة منشورة' : 'الجولة ${last.gameweek.number}',
-                          style: GoogleFonts.spaceGrotesk(
-                              fontSize: 13, fontWeight: FontWeight.w700, color: K.text)),
-                      const SizedBox(height: 4),
-                      Text(
-                        last == null
-                            ? 'لم تُنشر أي جولة بعد — تُحسب النقاط بعد نشر الجولة.'
-                            : 'منها ${last.basePoints} نقطة أساسية',
-                        style: TextStyle(fontSize: 10.5, color: K.textDim, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  last == null ? '—' : '${last.totalPoints}',
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 24, fontWeight: FontWeight.w700, color: K.primary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            decoration: BoxDecoration(
-              color: K.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: K.outline),
-            ),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                  child: Row(
-                    children: [
-                      Text('نقاط الموسم',
-                          style: GoogleFonts.spaceGrotesk(
-                              fontSize: 13, fontWeight: FontWeight.w700, color: K.text)),
-                      const Spacer(),
-                      Text('لكل لاعب من فريقك',
-                          style: TextStyle(fontSize: 10, color: K.textDim)),
-                    ],
-                  ),
-                ),
-                if (!hasSeason)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(12, 2, 12, 14),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text('لم تُحتسب أي نقاط بعد.',
-                          style: TextStyle(fontSize: 11, color: K.textDim)),
-                    ),
-                  )
-                else
-                  for (var i = 0; i < ranked.length; i++) ...[
-                    if (i > 0)
-                      Divider(height: 1, thickness: 1, color: K.outline.withValues(alpha: 0.5)),
-                    _pointsRow(ranked[i], season[ranked[i].playerId] ?? 0),
-                  ],
-                const SizedBox(height: 6),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pointsRow(FSquadPlayer p, int points) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: K.canvas,
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: K.outline),
-            ),
-            child: Text(p.player.positionAr,
-                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: K.cyan)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(p.player.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: K.text)),
-          ),
-          Text('$points',
-              style: GoogleFonts.jetBrainsMono(
-                  fontSize: 12.5, fontWeight: FontWeight.w700, color: K.primary)),
-        ],
-      ),
-    );
   }
 
   @override
@@ -906,7 +828,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                 child: KamsaSegments(
-                  labels: const ['تشكيلتي', 'النقاط', 'الانتقالات'],
+                  labels: const ['الملعب', 'القائمة'],
                   index: _tab,
                   onChanged: _setTab,
                 ),
@@ -1130,16 +1052,24 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                 ),
             ],
 
-            // ------------------------ tab 1 · النقاط -----------------------
+            // ------------------------ tab 1 · القائمة ----------------------
             if (_tab == 1)
-              SliverToBoxAdapter(child: _pointsTab(squadList)),
-
-            // ------------------------ tab 2 · الانتقالات -------------------
-            if (_tab == 2)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: TransfersScreen(embedded: true),
+              SliverToBoxAdapter(
+                child: SquadListTab(
+                  squad: squadList,
+                  starterIds: _starters.whereType<String>().toList(),
+                  benchIds: _bench.whereType<String>().toList(),
+                  captainId: _captain,
+                  viceId: _vice,
+                  bank: 100.0 - squadList.fold<double>(0, (a, b) => a + b.purchasedPrice),
+                  freeTransfers: entry?.bank ?? 1,
+                  onOpen: (sp) {
+                    final slot = _slotOf(sp.playerId);
+                    if (slot != null) _slotMenu(slot, sp);
+                  },
+                ),
               ),
+
           ],
         ),
             ),
@@ -1147,6 +1077,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     );
   }
 }
+
 // ================= Pitch painter (stripes + FPL markings) =================
 
 class _PitchPainter extends CustomPainter {
@@ -1414,6 +1345,7 @@ class _PlayerChip extends StatelessWidget {
     required this.isCaptain,
     required this.isVice,
     required this.onTap,
+    this.justChanged = false,
     this.order,
   });
 
@@ -1422,6 +1354,9 @@ class _PlayerChip extends StatelessWidget {
   final bool isCaptain;
   final bool isVice;
   final VoidCallback onTap;
+
+  /// Draws the 900ms ink mark after an add / swap.
+  final bool justChanged;
   final int? order;
 
   /// Kit colours for the batches, all inside the «ورق كسلا» earthy family.
@@ -1581,6 +1516,12 @@ class _PlayerChip extends StatelessWidget {
                             height: 1.1,
                           ),
                         ),
+                      ),
+                      // "ink just stamped": a rust rule that fades out after a change
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        height: 2.5,
+                        color: justChanged ? K.primary : Colors.transparent,
                       ),
                     ],
                   ),

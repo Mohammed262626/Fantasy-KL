@@ -25,7 +25,8 @@ class PlayerPickerSheet extends ConsumerStatefulWidget {
   /// position slot and club slot are freed before the budget/limits are checked.
   final String? replacingPlayerId;
   final bool showCount;
-  final Future<bool> Function(FPlayer p) onPicked;
+  /// Null on success, or a short Arabic reason the action was rejected.
+  final Future<String?> Function(FPlayer p) onPicked;
 
   @override
   ConsumerState<PlayerPickerSheet> createState() => _PlayerPickerSheetState();
@@ -36,6 +37,8 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
   String? _teamFilter; // short code
   String _priceBand = 'all'; // all | premium | mid | budget
   String? _posFilter; // GK | DEF | MID | FWD
+  String? _busyId; // player being added/replaced
+  String? _actionError; // why the last attempt was rejected
 
   bool _owned(FPlayer p) => widget.squad.any((s) => s.playerId == p.id);
   int _posCount(String pos) => widget.squad.where((s) => s.player.position == pos).length;
@@ -96,21 +99,21 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                   ),
                   if (widget.showCount) ...[
                     const SizedBox(height: 6),
-                    Row(
+                    // wraps instead of overflowing on narrow phones
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         for (final pos in const ['GK', 'DEF', 'MID', 'FWD'])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 10),
-                            child: Text(
-                              '${_posCountLabel(pos)} ${_posCount(pos)}/${_posCap(pos)}',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: _posCount(pos) >= _posCap(pos) ? K.amber : K.textDim,
-                              ),
+                          Text(
+                            '${_posCountLabel(pos)} ${_posCount(pos)}/${_posCap(pos)}',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: _posCount(pos) >= _posCap(pos) ? K.amber : K.textDim,
                             ),
                           ),
-                        const Spacer(),
                         Text('ميزانية £100m',
                             style: TextStyle(fontSize: 10.5, color: K.textDim)),
                       ],
@@ -155,6 +158,20 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
               ),
             ),
             const Divider(height: 1),
+
+            // action feedback: a thin progress line while the server answers,
+            // then the exact reason if it said no (instead of a snackbar hidden
+            // behind this sheet)
+            if (_busyId != null)
+              LinearProgressIndicator(minHeight: 2, color: K.cyan, backgroundColor: K.panel),
+            if (_actionError != null)
+              Container(
+                width: double.infinity,
+                color: K.red.withValues(alpha: 0.12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Text(_actionError!,
+                    style: TextStyle(fontSize: 11.5, color: K.red, fontWeight: FontWeight.w700)),
+              ),
 
             // list
             Expanded(
@@ -210,15 +227,29 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                 _ => K.textDim,
                               };
 
+                          final busyRow = _busyId == p.id;
                           return Material(
                             color: bg,
                             child: InkWell(
-                              onTap: (blocked || owned)
+                              onTap: (blocked || owned || _busyId != null)
                                   ? null
                                   : () async {
-                                      await widget.onPicked(p);
+                                      final nav = Navigator.of(context);
+                                      setState(() {
+                                        _busyId = p.id;
+                                        _actionError = null;
+                                      });
+                                      final err = await widget.onPicked(p);
                                       if (!mounted) return;
-                                      setState(() {});
+                                      if (err == null) {
+                                        // the board owns the result now
+                                        nav.pop(true);
+                                        return;
+                                      }
+                                      setState(() {
+                                        _busyId = null;
+                                        _actionError = err;
+                                      });
                                     },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -274,7 +305,16 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                                     Text(p.price.toStringAsFixed(1),
                                         style: TextStyle(color: K.primary, fontWeight: FontWeight.w800, fontSize: 15)),
                                     const SizedBox(width: 8),
-                                    if (owned)
+                                    if (busyRow)
+                                      SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: K.cyan,
+                                        ),
+                                      )
+                                    else if (owned)
                                       Icon(Icons.check_circle, color: K.cyan, size: 20)
                                     else if (blocked)
                                       Icon(Icons.block, color: K.red, size: 18)
