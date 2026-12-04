@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart';
 
 import 'app_update.dart';
 import 'theme.dart';
@@ -17,10 +17,7 @@ class UpdateBanner extends ConsumerWidget {
 
     return UpdateBannerView(
       release: release,
-      onOpen: () {
-        if (release.url.isEmpty) return;
-        launchUrl(Uri.parse(release.url), mode: LaunchMode.externalApplication);
-      },
+      onOpen: () => context.go('/update'),
       onDismiss: () async {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(UpdateChecker.dismissedVersionKey, release.version);

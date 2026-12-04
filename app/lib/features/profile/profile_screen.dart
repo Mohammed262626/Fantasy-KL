@@ -205,6 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _notificationsCard(),
 
           // actions
+          _updateTile(context, ref, pendingAsync.value),
           _themeTile(context, ref),
           _ActionTile(
             icon: Icons.menu_book_outlined,
@@ -497,5 +498,15 @@ Widget _themeTile(BuildContext context, WidgetRef ref) {
         ],
       ),
     ),
+  );
+}
+
+/// Row that opens the in-app updater and says what is available.
+Widget _updateTile(BuildContext context, WidgetRef ref, AppRelease? release) {
+  final hasUpdate = release != null;
+  return _ActionTile(
+    icon: hasUpdate ? Icons.system_update : Icons.check_circle_outline_rounded,
+    label: hasUpdate ? 'تحديث ${release.version} متاح — نزّله من هنا' : 'التطبيق محدّث',
+    onTap: () => GoRouter.of(context).go('/update'),
   );
 }

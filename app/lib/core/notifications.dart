@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +60,9 @@ class NotificationService {
 
   bool _ready = false;
 
+  /// Routes requested by tapping a notification (payload), consumed by the shell.
+  final taps = StreamController<String>.broadcast();
+
   static const _lastResultGw = 'notif_last_result_gw';
   static const _askedPermissionKey = 'notif_permission_asked';
   static const _lastVersion = 'notif_last_version';
@@ -73,6 +78,10 @@ class NotificationService {
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
+        onDidReceiveNotificationResponse: (response) {
+          final payload = response.payload;
+          if (payload != null && payload.isNotEmpty) taps.add(payload);
+        },
       );
       _ready = true;
     } catch (e) {
@@ -165,23 +174,29 @@ class NotificationService {
         priority: priority,
       );
 
-  Future<void> _show(
+  Future<bool> _show(
     int id,
     String title,
     String body,
-    AndroidNotificationDetails details,
-  ) async {
-    if (!_ready) return;
+    AndroidNotificationDetails details, {
+    String? payload,
+  }) async {
+    if (!_ready) return false;
+    // without the OS permission every show is dropped silently
+    if (!await areEnabled()) return false;
     try {
       await _plugin.show(
         id: id,
         title: title,
         body: body,
+        payload: payload,
         notificationDetails: NotificationDetails(android: details),
       );
       debugPrint('[notif] shown #$id: $title');
+      return true;
     } catch (e) {
       debugPrint('[notif] show #$id failed: $e');
+      return false;
     }
   }
 
@@ -241,14 +256,17 @@ class NotificationService {
 
     final prefsStore = await SharedPreferences.getInstance();
     if ((prefsStore.getInt(_lastResultGw) ?? 0) >= gw.number) return;
-    await prefsStore.setInt(_lastResultGw, gw.number);
 
-    await _show(
+    final shown = await _show(
       3,
       'نتائج الجولة ${gw.number}',
       points > 0 ? 'تم نشر النتائج — نقاطك: $points' : 'تم نشر نتائج الجولة',
       _androidDetails('results', 'نتائج الجولات'),
+      payload: '/standings',
     );
+    // only remember it when it was actually delivered — otherwise a dropped
+    // notification would hide this gameweek forever
+    if (shown) await prefsStore.setInt(_lastResultGw, gw.number);
   }
 
   Future<void> notifyTransfer(int count, int hits) async {
@@ -273,14 +291,15 @@ class NotificationService {
 
     final store = await SharedPreferences.getInstance();
     if (store.getString(_lastVersion) == release.version) return;
-    await store.setString(_lastVersion, release.version);
 
-    await _show(
+    final shown = await _show(
       5,
       'إصدار جديد ${release.tag}',
-      'اضغط لفتح صفحة التحميل على GitHub',
+      'اضغط لتحديث التطبيق من داخل التطبيق',
       _androidDetails('updates', 'تحديثات التطبيق'),
+      payload: '/update',
     );
+    if (shown) await store.setString(_lastVersion, release.version);
   }
 
   Future<void> cancelAll() async {

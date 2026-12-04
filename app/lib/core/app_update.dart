@@ -20,15 +20,27 @@ const kGithubRepo = String.fromEnvironment(
   defaultValue: 'Mohammed262626/Fantasy-KL',
 );
 
-const kUpdateCacheTtl = Duration(hours: 6);
+const kUpdateCacheTtl = Duration(minutes: 20);
 
 /// A release as published on GitHub (or returned by the proxy function).
+/// One downloadable file attached to a release.
+class ReleaseAsset {
+  const ReleaseAsset({required this.name, required this.url, this.size = 0});
+
+  final String name;
+  final String url;
+  final int size; // bytes (0 = unknown)
+
+  bool get isApk => name.toLowerCase().endsWith('.apk');
+}
+
 class AppRelease {
   final String version; // 1.0.1 (no leading v)
   final String tag; // v1.0.1
   final String url; // release page
   final String notes;
   final DateTime? publishedAt;
+  final List<ReleaseAsset> assets;
 
   const AppRelease({
     required this.version,
@@ -36,7 +48,19 @@ class AppRelease {
     required this.url,
     required this.notes,
     this.publishedAt,
+    this.assets = const <ReleaseAsset>[],
   });
+
+  /// The APK this device can install: arm64 build first, then any apk.
+  ReleaseAsset? get apkAsset {
+    ReleaseAsset? fallback;
+    for (final a in assets) {
+      if (!a.isApk || a.url.isEmpty) continue;
+      if (a.name.contains('arm64')) return a;
+      fallback ??= a;
+    }
+    return fallback;
+  }
 
   /// Accepts both GitHub's shape (tag_name/html_url/body) and the proxy's
   /// normalised shape (tag/url/notes). Returns null when no usable tag exists.
@@ -47,16 +71,35 @@ class AppRelease {
     if (version.isEmpty) return null;
 
     final published = (j['published_at'] ?? j['publishedAt']) as String?;
+    final assets = <ReleaseAsset>[];
+    final rawAssets = j['assets'];
+    if (rawAssets is List) {
+      for (final raw in rawAssets) {
+        if (raw is! Map) continue;
+        final name = (raw['name'] ?? '').toString();
+        final url = (raw['browser_download_url'] ?? raw['url'] ?? '').toString();
+        final size = (raw['size'] is num) ? (raw['size'] as num).toInt() : 0;
+        if (name.isNotEmpty && url.isNotEmpty) {
+          assets.add(ReleaseAsset(name: name, url: url, size: size));
+        }
+      }
+    }
+
     return AppRelease(
       version: version,
       tag: tag.isEmpty ? 'v$version' : tag,
       url: (j['url'] ?? j['html_url'] ?? '').toString(),
       notes: (j['notes'] ?? j['body'] ?? '').toString(),
       publishedAt: published == null ? null : DateTime.tryParse(published),
+      assets: assets,
     );
   }
 
   Map<String, dynamic> toJson() => {
+        'assets': [
+          for (final a in assets)
+            {'name': a.name, 'url': a.url, 'size': a.size},
+        ],
         'version': version,
         'tag': tag,
         'url': url,

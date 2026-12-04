@@ -17,6 +17,7 @@ import 'features/pitch/pitch_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/rules/rules_screen.dart';
 import 'features/standings/standings_screen.dart';
+import 'features/update/update_screen.dart';
 import 'features/transfers/transfers_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -50,6 +51,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/rules',
         name: 'rules',
         builder: (context, state) => const RulesScreen(),
+      ),
+      GoRoute(
+        path: '/update',
+        name: 'update',
+        builder: (context, state) => const UpdateScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => HomeShell(child: child),

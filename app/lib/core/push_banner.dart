@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'notifications.dart';
 import 'paper_theme.dart';
 import 'push.dart';
 
@@ -18,6 +19,7 @@ class PushSync extends StatefulWidget {
 class _PushSyncState extends State<PushSync> {
   StreamSubscription<PushNotice>? _msgSub;
   StreamSubscription<String>? _routeSub;
+  StreamSubscription<String>? _tapSub;
   PushNotice? _current;
   Timer? _hide;
 
@@ -36,6 +38,11 @@ class _PushSyncState extends State<PushSync> {
       if (!mounted || route.isEmpty) return;
       context.go(route);
     });
+    // tapping a *local* notification (release / results) opens its screen too
+    _tapSub = NotificationService.instance.taps.stream.listen((route) {
+      if (!mounted || route.isEmpty) return;
+      context.go(route);
+    });
   }
 
   @override
@@ -43,6 +50,7 @@ class _PushSyncState extends State<PushSync> {
     _hide?.cancel();
     _msgSub?.cancel();
     _routeSub?.cancel();
+    _tapSub?.cancel();
     super.dispose();
   }
 

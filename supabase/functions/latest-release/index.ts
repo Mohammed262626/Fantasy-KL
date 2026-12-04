@@ -44,12 +44,22 @@ Deno.serve(async (req: Request) => {
     const version = tag.replace(/^v/i, "");
     if (!version) return json({ version: null, error: "no_tag" });
 
+    // the app downloads the APK itself, so it needs the asset list
+    const assets = Array.isArray(r.assets)
+      ? r.assets.map((a: any) => ({
+        name: a.name ?? "",
+        url: a.browser_download_url ?? "",
+        size: a.size ?? 0,
+      })).filter((a: any) => a.name && a.url)
+      : [];
+
     return json({
       version,
       tag,
       url: r.html_url ?? "",
       notes: r.body ?? "",
       published_at: r.published_at ?? null,
+      assets,
     });
   } catch (e) {
     return json({ version: null, error: `fetch_failed: ${String(e)}` });
