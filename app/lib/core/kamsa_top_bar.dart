@@ -57,22 +57,31 @@ class KamsaTopBar extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'KaMSA Fantasy',
-                      style: pTitle(15, color: P.ink),
+                    // the badge can be wide in Arabic — let the brand shrink
+                    Flexible(
+                      child: Text(
+                        'KaMSA Fantasy',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: pTitle(15, color: P.ink),
+                      ),
                     ),
                     if (gwNumber != null) ...[
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: P.paperShade,
-                          borderRadius: BorderRadius.circular(2),
-                          border: Border.all(color: P.ink, width: 1.4),
-                        ),
-                        child: Text(
-                          'الجولة $gwNumber',
-                          style: pLabel(9.5, color: P.inkSoft),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: P.paperShade,
+                            borderRadius: BorderRadius.circular(2),
+                            border: Border.all(color: P.ink, width: 1.4),
+                          ),
+                          child: Text(
+                            'الجولة $gwNumber',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: pLabel(9.5, color: P.inkSoft),
+                          ),
                         ),
                       ),
                     ],

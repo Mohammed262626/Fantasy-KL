@@ -14,6 +14,7 @@ import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
 import '../../core/invalidate.dart';
+import '../../core/paper_dialog.dart';
 import '../../core/paper_theme.dart';
 import '../../core/player_avatar.dart';
 import '../../core/theme.dart';
@@ -44,6 +45,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   bool _dragHintSeen = false;
   bool _lineupReady = false;
   bool _blocked = false;
+  bool _creatingEntry = false;
   FEntry? _entry;
 
   /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
@@ -166,25 +168,43 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     final nameCtrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: K.surface,
+      builder: (_) => PaperDialog(
         title: const Text('أنشئ فريقك'),
-        content: TextField(
+        content: PaperField(
           controller: nameCtrl,
-          decoration: const InputDecoration(hintText: 'اسم الفريق مثال: أطباء الخلدون'),
+          autofocus: true,
+          hintText: 'اسم الفريق مثال: أطباء الخلدون',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('إنشاء')),
+          PaperDialogAction(
+            label: 'إلغاء',
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          PaperDialogAction(
+            label: 'إنشاء',
+            primary: true,
+            onPressed: () => Navigator.pop(context, true),
+          ),
         ],
       ),
     );
+    // read before disposing the controller
+    final teamName = nameCtrl.text.trim();
+    nameCtrl.dispose();
     if (ok != true) return;
+    if (!mounted) return;
+
+    // Visible state while the entry is created: the old dialog left the screen
+    // looking frozen (or, in night mode, black) until the rebuild landed.
+    setState(() => _creatingEntry = true);
     try {
-      await ref.read(dbProvider).rpc('create_my_entry', params: {'p_name': nameCtrl.text.trim()});
+      await ref.read(dbProvider).rpc('create_my_entry', params: {'p_name': teamName});
       await invalidateGameData(ref);
+      if (mounted) _snack('تم إنشاء فريقك — اختار لاعبيك');
     } catch (e) {
-      _snack(squadErrorAr(_errText(e)));
+      if (mounted) _snack(squadErrorAr(_errText(e)));
+    } finally {
+      if (mounted) setState(() => _creatingEntry = false);
     }
   }
 
@@ -978,8 +998,19 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
                                   fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
                           const SizedBox(height: 6),
                           FilledButton(
-                              onPressed: _createEntryIfNeeded,
-                              child: const Text('إنشاء الفريق')),
+                              onPressed: _creatingEntry ? null : _createEntryIfNeeded,
+                              child: _creatingEntry
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('إنشاء الفريق')),
+                          if (_creatingEntry) ...[
+                            const SizedBox(height: 8),
+                            Text('جاري تجهيز فريقك…',
+                                style: TextStyle(fontSize: 11.5, color: K.textDim)),
+                          ],
                         ],
                       ),
                     ),
