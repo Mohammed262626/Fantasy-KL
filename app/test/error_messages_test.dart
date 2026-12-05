@@ -7,7 +7,7 @@ void main() {
       expect(squadErrorAr('squad_full'), 'تشكيلتك مكتملة (١٥ لاعباً)');
       expect(squadErrorAr('position_quota_reached'),
           'اكتمل عدد لاعبي هذا المركز (٢ حارس · ٥ دفاع · ٥ وسط · ٣ هجوم)');
-      expect(squadErrorAr('max_3_per_team'), '٣ لاعبين كحد أقصى من كل دفعة');
+      expect(squadErrorAr('max_4_per_batch'), '٤ لاعبين كحد أقصى من كل دفعة');
       expect(squadErrorAr('not_enough_budget'), 'الميزانية غير كافية');
       expect(squadErrorAr('player_already_in_squad'), 'اللاعب موجود بالفعل');
       expect(squadErrorAr('player_unavailable'), 'اللاعب غير متاح');

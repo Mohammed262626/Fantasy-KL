@@ -1,0 +1,2170 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict 3M9b6geJc5AZcvS9E1OT0XWDUjT0iXWKcD0efh43E96aUzWWX5PFuzfJjbvzUFW
+
+-- Dumped from database version 17.12
+-- Dumped by pg_dump version 17.12
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: app; Type: SCHEMA; Schema: -; Owner: -
+--
+
+CREATE SCHEMA app;
+
+
+--
+-- Name: chip_type; Type: TYPE; Schema: app; Owner: -
+--
+
+CREATE TYPE app.chip_type AS ENUM (
+    'wildcard',
+    'bench_boost',
+    'triple_captain',
+    'free_hit'
+);
+
+
+--
+-- Name: fixture_status; Type: TYPE; Schema: app; Owner: -
+--
+
+CREATE TYPE app.fixture_status AS ENUM (
+    'scheduled',
+    'live',
+    'played',
+    'postponed',
+    'cancelled'
+);
+
+
+--
+-- Name: player_status; Type: TYPE; Schema: app; Owner: -
+--
+
+CREATE TYPE app.player_status AS ENUM (
+    'available',
+    'injured',
+    'suspended',
+    'unavailable'
+);
+
+
+--
+-- Name: position; Type: TYPE; Schema: app; Owner: -
+--
+
+CREATE TYPE app."position" AS ENUM (
+    'GK',
+    'OUT',
+    'DEF',
+    'MID',
+    'FWD'
+);
+
+
+--
+-- Name: user_role; Type: TYPE; Schema: app; Owner: -
+--
+
+CREATE TYPE app.user_role AS ENUM (
+    'manager',
+    'admin'
+);
+
+
+--
+-- Name: admin_save_stats(uuid, jsonb); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.admin_save_stats(p_fixture_id uuid, p_stats jsonb) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+declare
+  v_row jsonb;
+  v_count int := 0;
+begin
+  if not app.is_admin() then
+    raise exception 'admin_only';
+  end if;
+  if not exists (select 1 from app.fixtures where id = p_fixture_id) then
+    raise exception 'fixture_not_found';
+  end if;
+  if p_stats is null or jsonb_typeof(p_stats) <> 'array' then
+    raise exception 'invalid_stats';
+  end if;
+
+  for v_row in select * from jsonb_array_elements(p_stats) loop
+    if (v_row->>'player_id') is null then
+      continue;
+    end if;
+    insert into app.player_gameweek_stats (
+      fixture_id, player_id, played, was_starter, goals, own_goals,
+      assists, saves, conceded, yellow_cards, red_cards, motm
+    ) values (
+      p_fixture_id,
+      (v_row->>'player_id')::uuid,
+      coalesce((v_row->>'played')::bool, false),
+      coalesce((v_row->>'was_starter')::bool, false),
+      coalesce((v_row->>'goals')::int, 0),
+      coalesce((v_row->>'own_goals')::int, 0),
+      coalesce((v_row->>'assists')::int, 0),
+      coalesce((v_row->>'saves')::int, 0),
+      coalesce((v_row->>'conceded')::int, 0),
+      coalesce((v_row->>'yellow_cards')::int, 0),
+      coalesce((v_row->>'red_cards')::int, 0),
+      coalesce((v_row->>'motm')::bool, false)
+    )
+    on conflict (fixture_id, player_id) do update set
+      played = excluded.played,
+      was_starter = excluded.was_starter,
+      goals = excluded.goals,
+      own_goals = excluded.own_goals,
+      assists = excluded.assists,
+      saves = excluded.saves,
+      conceded = excluded.conceded,
+      yellow_cards = excluded.yellow_cards,
+      red_cards = excluded.red_cards,
+      motm = excluded.motm;
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end;
+$$;
+
+
+--
+-- Name: apply_transfers(jsonb, app.chip_type, uuid, uuid); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.apply_transfers(p_transfers jsonb, p_chip app.chip_type DEFAULT NULL::app.chip_type, p_batch_id uuid DEFAULT NULL::uuid, p_gameweek_id uuid DEFAULT NULL::uuid) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+declare
+  v_entry app.entries;
+  v_gw app.gameweeks;
+  v_pair jsonb;
+  v_out_id uuid;
+  v_in_id uuid;
+  v_out app.players;
+  v_in app.players;
+  v_purchase numeric;
+  v_work uuid[];
+  v_orig uuid[];
+  v_seen uuid[] := '{}';
+  v_kept numeric;
+  v_out_cost numeric := 0;
+  v_buy_total numeric := 0;
+  v_sell_total numeric := 0;
+  v_sell numeric;
+  v_team_id uuid;
+  v_team_count int;
+  v_gk int;
+  v_def int;
+  v_mid int;
+  v_fwd int;
+  v_bank int;
+  v_used int;
+  v_effective int;
+  v_hit_setting int;
+  v_hit_points int;
+  v_lineup_id uuid;
+  v_counterpart_id uuid;
+  v_new_id uuid;
+  v_chip app.chip_type;
+  v_dup int;
+  v_result jsonb := '[]'::jsonb;
+begin
+  select * into v_entry from app.entries where user_id = auth.uid();
+  if v_entry is null then raise exception 'no_fantasy_entry'; end if;
+
+  if p_gameweek_id is not null then
+    select * into v_gw from app.gameweeks where id = p_gameweek_id;
+  else
+    select * into v_gw from app.gameweeks where deadline_at > now() order by number limit 1;
+  end if;
+  if v_gw is null then raise exception 'no_open_gameweek'; end if;
+  if v_gw.deadline_at <= now() or v_gw.is_published then raise exception 'deadline_passed'; end if;
+
+  if p_batch_id is not null then
+    select count(*) into v_dup from app.transfers
+     where entry_id = v_entry.id and batch_id = p_batch_id;
+    if v_dup > 0 then
+      return jsonb_build_object(
+        'ok', true,
+        'duplicate', true,
+        'gameweek', v_gw.number,
+        'hits', (select coalesce(sum(points_hit), 0) from app.transfers
+                  where entry_id = v_entry.id and gameweek_id = v_gw.id)
+      );
+    end if;
+  end if;
+
+  if p_transfers is null or jsonb_typeof(p_transfers) <> 'array' or jsonb_array_length(p_transfers) = 0 then
+    raise exception 'no_transfers';
+  end if;
+
+  select coalesce(array_agg(player_id), '{}') into v_orig
+    from app.squad_players where entry_id = v_entry.id;
+  if array_length(v_orig, 1) is null or array_length(v_orig, 1) <> 15 then
+    raise exception 'squad_incomplete';
+  end if;
+  v_work := v_orig;
+
+  select id into v_lineup_id from app.lineups
+   where entry_id = v_entry.id and gameweek_id = v_gw.id limit 1;
+  v_chip := coalesce(p_chip, (select chip from app.lineups where id = v_lineup_id));
+
+  if v_chip is not null then
+    if exists (
+      select 1 from app.lineups l
+      join app.gameweeks g on g.id = l.gameweek_id
+      where l.entry_id = v_entry.id and l.chip = v_chip and g.number < v_gw.number
+    ) then
+      raise exception 'chip already used this season';
+    end if;
+  end if;
+
+  select coalesce((value #>> '{}')::int, 4) into v_hit_setting
+    from app.settings where key = 'transfer_hit';
+  v_hit_setting := coalesce(v_hit_setting, 4);
+
+  select coalesce(sum(purchased_price), 0) into v_kept
+    from app.squad_players where entry_id = v_entry.id;
+
+  -- pass 1: validate the batch against the final state and price drift
+  for v_pair in select * from jsonb_array_elements(p_transfers) loop
+    v_out_id := nullif(v_pair->>'out', '')::uuid;
+    v_in_id := nullif(v_pair->>'in', '')::uuid;
+    if v_out_id is null or v_in_id is null or v_out_id = v_in_id then
+      raise exception 'invalid_transfer';
+    end if;
+    if v_out_id = any(v_seen) or v_in_id = any(v_seen) then
+      raise exception 'invalid_transfer';
+    end if;
+    v_seen := v_seen || v_out_id || v_in_id;
+
+    if not (v_out_id = any(v_work)) then raise exception 'player_out_not_in_squad'; end if;
+    if v_in_id = any(v_work) then raise exception 'player_already_in_squad'; end if;
+
+    select * into v_out from app.players where id = v_out_id;
+    select * into v_in from app.players where id = v_in_id;
+    if v_out is null or v_in is null then raise exception 'player_not_found'; end if;
+    if v_in.status = 'unavailable' then raise exception 'player_unavailable'; end if;
+    if v_out.position <> v_in.position then raise exception 'position_mismatch'; end if;
+
+    select purchased_price into v_purchase from app.squad_players
+     where entry_id = v_entry.id and player_id = v_out_id;
+    v_sell := app.sell_price(v_purchase, v_out.price);
+
+    if v_pair ? 'expected_buy_price'
+       and abs(v_in.price - (v_pair->>'expected_buy_price')::numeric) > 0.05 then
+      raise exception 'price_changed';
+    end if;
+    if v_pair ? 'expected_sell_price'
+       and abs(v_sell - (v_pair->>'expected_sell_price')::numeric) > 0.05 then
+      raise exception 'price_changed';
+    end if;
+
+    v_kept := v_kept - v_purchase;
+    v_out_cost := v_out_cost + v_purchase;
+    v_buy_total := v_buy_total + v_in.price;
+    v_sell_total := v_sell_total + v_sell;
+
+    v_work := array_remove(v_work, v_out_id);
+    v_work := array_append(v_work, v_in_id);
+
+    v_result := v_result || jsonb_build_object(
+      'out', v_out_id, 'in', v_in_id, 'sell', v_sell, 'buy', v_in.price
+    );
+  end loop;
+
+  -- budget: money spent on kept players + new players must fit 100m,
+  -- credited with the profit/loss of the players sold this batch
+  if v_kept + v_buy_total > 100.0 + (v_sell_total - v_out_cost) + 0.001 then
+    raise exception 'not_enough_budget';
+  end if;
+
+  -- final squad shape
+  select count(*) filter (where position = 'GK'),
+         count(*) filter (where position = 'DEF'),
+         count(*) filter (where position = 'MID'),
+         count(*) filter (where position = 'FWD')
+    into v_gk, v_def, v_mid, v_fwd
+    from app.players where id = any(v_work);
+  if v_gk <> 2 or v_def <> 5 or v_mid <> 5 or v_fwd <> 3 then
+    raise exception 'position_quota_reached';
+  end if;
+
+  for v_team_id, v_team_count in
+    select p.team_id, count(*) from app.players p
+     where p.id = any(v_work) group by p.team_id
+  loop
+    if v_team_count > 3 then raise exception 'max_3_per_team'; end if;
+  end loop;
+
+  -- pass 2: apply
+  v_bank := coalesce(v_entry.free_transfers_bank, 1);
+
+  for v_pair in select * from jsonb_array_elements(p_transfers) loop
+    v_out_id := (v_pair->>'out')::uuid;
+    v_in_id := (v_pair->>'in')::uuid;
+
+    select * into v_out from app.players where id = v_out_id;
+    select * into v_in from app.players where id = v_in_id;
+    select purchased_price into v_purchase from app.squad_players
+     where entry_id = v_entry.id and player_id = v_out_id;
+    v_sell := app.sell_price(v_purchase, v_out.price);
+
+    delete from app.squad_players where entry_id = v_entry.id and player_id = v_out_id;
+    insert into app.squad_players(entry_id, player_id, purchased_price, purchased_gw)
+    values (v_entry.id, v_in_id, v_in.price, v_gw.number);
+
+    if v_lineup_id is not null then
+      update app.lineup_players set player_id = v_in_id
+       where lineup_id = v_lineup_id and player_id = v_out_id;
+      update app.lineups set
+        captain_player_id = case when captain_player_id = v_out_id then v_in_id else captain_player_id end,
+        vice_player_id = case when vice_player_id = v_out_id then v_in_id else vice_player_id end
+       where id = v_lineup_id;
+    end if;
+
+    -- buying back a player sold earlier in this GW cancels both transfers
+    select id into v_counterpart_id from app.transfers
+     where entry_id = v_entry.id and gameweek_id = v_gw.id
+       and player_in = v_out_id and player_out = v_in_id and reversed_by is null
+     order by created_at desc limit 1;
+
+    insert into app.transfers(
+      entry_id, gameweek_id, player_in, player_out, points_hit,
+      batch_id, buy_price, sell_price, hit
+    ) values (
+      v_entry.id, v_gw.id, v_in_id, v_out_id, 0,
+      p_batch_id, v_in.price, v_sell, 0
+    ) returning id into v_new_id;
+
+    if v_counterpart_id is not null then
+      update app.transfers set reversed_by = v_new_id where id = v_counterpart_id;
+      update app.transfers set reversed_by = v_counterpart_id where id = v_new_id;
+    end if;
+  end loop;
+
+  select count(*) into v_used from app.transfers
+   where entry_id = v_entry.id and gameweek_id = v_gw.id and reversed_by is null;
+  v_effective := v_used;
+  if v_chip in ('wildcard', 'free_hit') then
+    v_hit_points := 0;
+  else
+    v_hit_points := greatest(0, v_effective - v_bank) * v_hit_setting;
+  end if;
+
+  if v_chip is not null then
+    update app.entries set
+      chip_wildcard_gw = case when v_chip = 'wildcard' and chip_wildcard_gw is null then v_gw.number else chip_wildcard_gw end,
+      chip_bench_boost_gw = case when v_chip = 'bench_boost' and chip_bench_boost_gw is null then v_gw.number else chip_bench_boost_gw end,
+      chip_triple_captain_gw = case when v_chip = 'triple_captain' and chip_triple_captain_gw is null then v_gw.number else chip_triple_captain_gw end,
+      chip_free_hit_gw = case when v_chip = 'free_hit' and chip_free_hit_gw is null then v_gw.number else chip_free_hit_gw end
+    where id = v_entry.id;
+    if v_lineup_id is not null then
+      update app.lineups set chip = v_chip where id = v_lineup_id;
+    end if;
+  end if;
+
+  -- normalize hit distribution: free bank covers the first transfers
+  with ranked as (
+    select id, row_number() over (order by seq) rn
+    from app.transfers
+    where entry_id = v_entry.id and gameweek_id = v_gw.id and reversed_by is null
+  )
+  update app.transfers t
+     set points_hit = case when v_hit_points = 0 then 0
+                           when r.rn > v_bank then v_hit_setting else 0 end
+    from ranked r
+   where t.id = r.id;
+  update app.transfers set points_hit = 0
+   where entry_id = v_entry.id and gameweek_id = v_gw.id and reversed_by is not null;
+
+  return jsonb_build_object(
+    'ok', true,
+    'duplicate', false,
+    'gameweek', v_gw.number,
+    'transfers', v_result,
+    'hits', v_hit_points,
+    'used', v_effective,
+    'bank', v_bank,
+    'free_left', greatest(0, v_bank - v_effective),
+    'chip', v_chip
+  );
+end;
+$$;
+
+
+--
+-- Name: check_lineup_lock(uuid, uuid); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.check_lineup_lock(p_gameweek_id uuid, p_entry_id uuid) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+declare
+  v_deadline timestamptz;
+  v_published boolean;
+begin
+  select deadline_at, is_published into v_deadline, v_published
+  from app.gameweeks where id = p_gameweek_id;
+
+  if v_published then
+    return false; -- results published, lock forever
+  end if;
+  return now() < v_deadline;
+end;
+$$;
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: entries; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.entries (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    name text DEFAULT 'فريقي'::text NOT NULL,
+    total_points integer DEFAULT 0 NOT NULL,
+    free_transfers_bank integer DEFAULT 1 NOT NULL,
+    chip_wildcard_gw integer,
+    chip_bench_boost_gw integer,
+    chip_triple_captain_gw integer,
+    joined_gw integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    chip_free_hit_gw integer,
+    CONSTRAINT entries_free_transfers_bank_check CHECK (((free_transfers_bank >= 1) AND (free_transfers_bank <= 5)))
+);
+
+
+--
+-- Name: create_my_entry(text); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.create_my_entry(p_name text) RETURNS app.entries
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+declare
+  v_entry app.entries;
+  v_open_gw int;
+begin
+  if exists (select 1 from app.entries where user_id = auth.uid()) then
+    raise exception 'entry already exists';
+  end if;
+
+  -- the earliest gameweek still accepting lineups; fall back to the last
+  -- number when the season has not been scheduled yet
+  select min(number) into v_open_gw
+    from app.gameweeks
+   where deadline_at > now();
+
+  if v_open_gw is null then
+    select max(number) into v_open_gw from app.gameweeks;
+  end if;
+
+  insert into app.entries (user_id, name, joined_gw, free_transfers_bank)
+  values (auth.uid(), p_name, coalesce(v_open_gw, 0), 1)
+  returning * into v_entry;
+
+  return v_entry;
+end;
+$$;
+
+
+--
+-- Name: get_gameweek_ranking(uuid); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.get_gameweek_ranking(p_gameweek_id uuid) RETURNS TABLE(entry_id uuid, username text, team_name text, gw_points integer, gw_rank bigint)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+  select
+    r.entry_id,
+    pr.username,
+    e.name,
+    r.total_points,
+    rank() over (order by r.total_points desc)
+  from app.entry_gameweek_results r
+  join app.entries e on e.id = r.entry_id
+  join app.profiles pr on pr.id = e.user_id
+  where r.gameweek_id = p_gameweek_id;
+$$;
+
+
+--
+-- Name: handle_new_user(); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.handle_new_user() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+begin
+  insert into app.profiles (id, username, display_name, batch)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'username', 'player_' || substr(gen_random_uuid()::text, 1, 8)),
+    coalesce(new.raw_user_meta_data->>'display_name', new.raw_user_meta_data->>'name', 'Player'),
+    coalesce(new.raw_user_meta_data->>'batch', 'Batch 00')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+
+--
+-- Name: is_admin(); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.is_admin() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+  select exists (select 1 from app.profiles where id = auth.uid() and role = 'admin');
+$$;
+
+
+--
+-- Name: register_device_token(text, text); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.register_device_token(p_token text, p_platform text DEFAULT 'android'::text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if p_token is null or length(trim(p_token)) < 20 then
+    raise exception 'invalid_token';
+  end if;
+
+  insert into app.device_tokens (user_id, token, platform)
+  values (v_uid, trim(p_token), coalesce(nullif(p_platform, ''), 'android'))
+  on conflict (token) do update set
+    user_id = excluded.user_id,
+    platform = excluded.platform,
+    updated_at = now();
+end;
+$$;
+
+
+--
+-- Name: sell_price(numeric, numeric); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.sell_price(p_purchase numeric, p_now numeric) RETURNS numeric
+    LANGUAGE sql IMMUTABLE
+    AS $$
+  select greatest(
+    0.0,
+    floor(
+      (
+        case when p_now > p_purchase
+             then p_purchase + (p_now - p_purchase) / 2.0
+             else p_now
+        end
+      ) * 10
+    ) / 10
+  )::numeric(4,1);
+$$;
+
+
+--
+-- Name: squad_players; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.squad_players (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    entry_id uuid NOT NULL,
+    player_id uuid NOT NULL,
+    purchased_price numeric(4,1) NOT NULL,
+    purchased_gw integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: squad_add_player(uuid); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.squad_add_player(p_player_id uuid) RETURNS app.squad_players
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+declare
+  v_entry app.entries;
+  v_player app.players;
+  v_total int;
+  v_pos_count int;
+  v_pos_cap int;
+  v_team_count int;
+  v_spent numeric;
+  v_current_gw int;
+  v_result app.squad_players;
+begin
+  select * into v_entry from app.entries where user_id = auth.uid();
+  if v_entry is null then raise exception 'no_fantasy_entry'; end if;
+
+  if not exists (select 1 from app.gameweeks where deadline_at > now()) then
+    raise exception 'deadline_passed';
+  end if;
+
+  select * into v_player from app.players where id = p_player_id;
+  if v_player is null then raise exception 'player_not_found'; end if;
+  if v_player.status = 'unavailable' then raise exception 'player_unavailable'; end if;
+
+  select count(*) into v_total from app.squad_players where entry_id = v_entry.id;
+  if v_total >= 15 then raise exception 'squad_full'; end if;
+
+  if exists (select 1 from app.squad_players where entry_id = v_entry.id and player_id = p_player_id) then
+    raise exception 'player_already_in_squad';
+  end if;
+
+  v_pos_cap := case v_player.position
+                 when 'GK' then 2
+                 when 'DEF' then 5
+                 when 'MID' then 5
+                 when 'FWD' then 3
+                 else 15
+               end;
+
+  select count(*) into v_pos_count
+    from app.squad_players sp
+    join app.players p on p.id = sp.player_id
+   where sp.entry_id = v_entry.id and p.position = v_player.position;
+  if v_pos_count >= v_pos_cap then raise exception 'position_quota_reached'; end if;
+
+  select count(*) into v_team_count
+    from app.squad_players sp
+    join app.players p on p.id = sp.player_id
+   where sp.entry_id = v_entry.id and p.team_id = v_player.team_id;
+  if v_team_count >= 3 then raise exception 'max_3_per_team'; end if;
+
+  select coalesce(sum(purchased_price), 0) into v_spent
+    from app.squad_players where entry_id = v_entry.id;
+  if v_spent + v_player.price > 100.0 then raise exception 'not_enough_budget'; end if;
+
+  select number into v_current_gw
+    from app.gameweeks
+   where deadline_at > now()
+   order by number
+   limit 1;
+
+  insert into app.squad_players(entry_id, player_id, purchased_price, purchased_gw)
+  values (v_entry.id, p_player_id, v_player.price, coalesce(v_current_gw, 0))
+  returning * into v_result;
+  return v_result;
+end;
+$$;
+
+
+--
+-- Name: squad_remove_player(uuid); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.squad_remove_player(p_player_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+begin
+  if not exists (select 1 from app.gameweeks where deadline_at > now()) then
+    raise exception 'deadline_passed';
+  end if;
+  delete from app.squad_players sp
+  where sp.player_id = p_player_id
+    and sp.entry_id in (select id from app.entries where user_id = auth.uid());
+end;
+$$;
+
+
+--
+-- Name: touch_updated_at(); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.touch_updated_at() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+
+--
+-- Name: unregister_device_token(text); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.unregister_device_token(p_token text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+begin
+  -- a token may only be removed by its owner
+  delete from app.device_tokens
+  where token = trim(p_token) and user_id = auth.uid();
+end;
+$$;
+
+
+--
+-- Name: unregister_my_devices(); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.unregister_my_devices() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app', 'public'
+    AS $$
+begin
+  delete from app.device_tokens where user_id = auth.uid();
+end;
+$$;
+
+
+--
+-- Name: lineups; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.lineups (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    entry_id uuid NOT NULL,
+    gameweek_id uuid NOT NULL,
+    captain_player_id uuid NOT NULL,
+    vice_player_id uuid,
+    chip app.chip_type,
+    on_time boolean DEFAULT true NOT NULL,
+    computed_points integer,
+    points_applied boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: validate_and_save_lineup(uuid, uuid, uuid, app.chip_type, uuid[], uuid[]); Type: FUNCTION; Schema: app; Owner: -
+--
+
+CREATE FUNCTION app.validate_and_save_lineup(p_gameweek_id uuid, p_captain uuid, p_vice uuid, p_chip app.chip_type, p_starters uuid[], p_bench uuid[]) RETURNS app.lineups
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'app'
+    AS $$
+declare
+  v_entry app.entries;
+  v_lineup app.lineups;
+  v_chip_conflict int;
+  v_squad int;
+  v_gk int;
+  v_def int;
+  v_mid int;
+  v_fwd int;
+  v_union int;
+  v_gw_number int;
+begin
+  select * into v_entry from app.entries where user_id = auth.uid();
+  if v_entry is null then raise exception 'no fantasy entry'; end if;
+
+  if not app.check_lineup_lock(p_gameweek_id, v_entry.id) then
+    raise exception 'lineup locked for this gameweek';
+  end if;
+
+  select count(*) into v_squad from app.squad_players where entry_id = v_entry.id;
+  if v_squad <> 15 then
+    raise exception 'squad_incomplete';
+  end if;
+
+  if coalesce(array_length(p_starters, 1), 0) <> 11 then
+    raise exception 'must start exactly 11 players';
+  end if;
+  if coalesce(array_length(p_bench, 1), 0) <> 4 then
+    raise exception 'bench must be 4 players';
+  end if;
+
+  select count(distinct x) into v_union
+    from unnest(p_starters || p_bench) x;
+
+  if v_union <> 15 then
+    raise exception 'lineup must use your 15 players';
+  end if;
+  if exists (
+    select 1 from unnest(p_starters || p_bench) x
+     where not exists (
+       select 1 from app.squad_players sp
+        where sp.entry_id = v_entry.id and sp.player_id = x
+     )
+  ) then
+    raise exception 'lineup must use your 15 players';
+  end if;
+
+  select count(*) filter (where p.position = 'GK'),
+         count(*) filter (where p.position = 'DEF'),
+         count(*) filter (where p.position = 'MID'),
+         count(*) filter (where p.position = 'FWD')
+    into v_gk, v_def, v_mid, v_fwd
+    from app.players p
+   where p.id = any(p_starters);
+
+  if v_gk <> 1 or v_def < 3 or v_def > 5 or v_mid < 2 or v_mid > 5 or v_fwd < 1 or v_fwd > 3 then
+    raise exception 'invalid starting formation';
+  end if;
+
+  if not (p_captain = any(p_starters)) or not (p_vice = any(p_starters)) then
+    raise exception 'captain and vice must be starters';
+  end if;
+  if p_captain = p_vice then
+    raise exception 'captain and vice must differ';
+  end if;
+
+  if p_chip is not null then
+    select count(*) into v_chip_conflict from app.lineups l
+    join app.gameweeks g on g.id = l.gameweek_id
+    where l.entry_id = v_entry.id and l.chip = p_chip and g.number <=
+      (select number from app.gameweeks where id = p_gameweek_id);
+    if v_chip_conflict > 0 then
+      raise exception 'chip already used this season';
+    end if;
+  end if;
+
+  insert into app.lineups (entry_id, gameweek_id, captain_player_id, vice_player_id, chip)
+  values (v_entry.id, p_gameweek_id, p_captain, p_vice, p_chip)
+  on conflict (entry_id, gameweek_id) do update
+    set captain_player_id = excluded.captain_player_id,
+        vice_player_id = excluded.vice_player_id,
+        chip = excluded.chip
+  returning * into v_lineup;
+
+  delete from app.lineup_players where lineup_id = v_lineup.id;
+  insert into app.lineup_players (lineup_id, player_id, is_starter, slot)
+  select v_lineup.id, pl, true, row_number() over () from unnest(p_starters) pl;
+  insert into app.lineup_players (lineup_id, player_id, is_starter, slot)
+  select v_lineup.id, pl, false, row_number() over () from unnest(p_bench) pl;
+
+  if p_chip is not null then
+    select number into v_gw_number from app.gameweeks where id = p_gameweek_id;
+    update app.entries set
+      chip_wildcard_gw = case when p_chip = 'wildcard' and chip_wildcard_gw is null then v_gw_number else chip_wildcard_gw end,
+      chip_bench_boost_gw = case when p_chip = 'bench_boost' and chip_bench_boost_gw is null then v_gw_number else chip_bench_boost_gw end,
+      chip_triple_captain_gw = case when p_chip = 'triple_captain' and chip_triple_captain_gw is null then v_gw_number else chip_triple_captain_gw end,
+      chip_free_hit_gw = case when p_chip = 'free_hit' and chip_free_hit_gw is null then v_gw_number else chip_free_hit_gw end
+    where id = v_entry.id;
+  end if;
+
+  return v_lineup;
+end;
+$$;
+
+
+--
+-- Name: device_tokens; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.device_tokens (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    token text NOT NULL,
+    platform text DEFAULT 'android'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: entry_gameweek_results; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.entry_gameweek_results (
+    entry_id uuid NOT NULL,
+    gameweek_id uuid NOT NULL,
+    base_points integer DEFAULT 0 NOT NULL,
+    captain_player_id uuid,
+    chip_multiplier integer DEFAULT 1 NOT NULL,
+    bench_boost_used boolean DEFAULT false NOT NULL,
+    transfer_hits integer DEFAULT 0 NOT NULL,
+    total_points integer DEFAULT 0 NOT NULL,
+    computed_at timestamp with time zone
+);
+
+
+--
+-- Name: fixtures; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.fixtures (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    gameweek_id uuid NOT NULL,
+    home_team_id uuid NOT NULL,
+    away_team_id uuid NOT NULL,
+    kickoff_at timestamp with time zone NOT NULL,
+    original_kickoff_at timestamp with time zone,
+    venue text,
+    home_goals integer,
+    away_goals integer,
+    status app.fixture_status DEFAULT 'scheduled'::app.fixture_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: gameweeks; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.gameweeks (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    number integer NOT NULL,
+    title text NOT NULL,
+    starts_at timestamp with time zone NOT NULL,
+    deadline_at timestamp with time zone NOT NULL,
+    lock_free_transfers integer DEFAULT 1 NOT NULL,
+    is_published boolean DEFAULT false NOT NULL,
+    published_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: lineup_players; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.lineup_players (
+    lineup_id uuid NOT NULL,
+    player_id uuid NOT NULL,
+    is_starter boolean DEFAULT true NOT NULL,
+    slot integer NOT NULL
+);
+
+
+--
+-- Name: player_gameweek_stats; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.player_gameweek_stats (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    fixture_id uuid NOT NULL,
+    player_id uuid NOT NULL,
+    played boolean DEFAULT false NOT NULL,
+    was_starter boolean DEFAULT false NOT NULL,
+    goals integer DEFAULT 0 NOT NULL,
+    own_goals integer DEFAULT 0 NOT NULL,
+    assists integer DEFAULT 0 NOT NULL,
+    saves integer DEFAULT 0 NOT NULL,
+    conceded integer DEFAULT 0 NOT NULL,
+    yellow_cards integer DEFAULT 0 NOT NULL,
+    red_cards integer DEFAULT 0 NOT NULL,
+    motm boolean DEFAULT false NOT NULL,
+    points integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT player_gameweek_stats_assists_check CHECK ((assists >= 0)),
+    CONSTRAINT player_gameweek_stats_conceded_check CHECK ((conceded >= 0)),
+    CONSTRAINT player_gameweek_stats_goals_check CHECK ((goals >= 0)),
+    CONSTRAINT player_gameweek_stats_own_goals_check CHECK ((own_goals >= 0)),
+    CONSTRAINT player_gameweek_stats_red_cards_check CHECK ((red_cards = ANY (ARRAY[0, 1]))),
+    CONSTRAINT player_gameweek_stats_saves_check CHECK ((saves >= 0)),
+    CONSTRAINT player_gameweek_stats_yellow_cards_check CHECK ((yellow_cards = ANY (ARRAY[0, 1])))
+);
+
+
+--
+-- Name: players; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.players (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    team_id uuid NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    "position" app."position" NOT NULL,
+    price numeric(4,1) DEFAULT 4.0 NOT NULL,
+    status app.player_status DEFAULT 'available'::app.player_status NOT NULL,
+    photo_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT players_price_check CHECK (((price >= 2.0) AND (price <= 15.0)))
+);
+
+
+--
+-- Name: COLUMN players.photo_url; Type: COMMENT; Schema: app; Owner: -
+--
+
+COMMENT ON COLUMN app.players.photo_url IS 'Player headshot URL. Null/empty = the client shows the batch-kit avatar.';
+
+
+--
+-- Name: profiles; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.profiles (
+    id uuid NOT NULL,
+    username text NOT NULL,
+    display_name text NOT NULL,
+    batch text NOT NULL,
+    role app.user_role DEFAULT 'manager'::app.user_role NOT NULL,
+    language text DEFAULT 'ar'::text NOT NULL,
+    avatar_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: real_teams; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.real_teams (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    short_code text,
+    logo_url text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: scoring_rules; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.scoring_rules (
+    key text NOT NULL,
+    label text NOT NULL,
+    points integer NOT NULL
+);
+
+
+--
+-- Name: settings; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.settings (
+    key text NOT NULL,
+    value jsonb NOT NULL
+);
+
+
+--
+-- Name: transfers; Type: TABLE; Schema: app; Owner: -
+--
+
+CREATE TABLE app.transfers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    entry_id uuid NOT NULL,
+    gameweek_id uuid,
+    player_in uuid NOT NULL,
+    player_out uuid,
+    points_hit integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    batch_id uuid,
+    sell_price numeric(4,1),
+    buy_price numeric(4,1),
+    hit integer DEFAULT 0 NOT NULL,
+    reversed_by uuid,
+    seq bigint NOT NULL
+);
+
+
+--
+-- Name: transfers_seq_seq; Type: SEQUENCE; Schema: app; Owner: -
+--
+
+CREATE SEQUENCE app.transfers_seq_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transfers_seq_seq; Type: SEQUENCE OWNED BY; Schema: app; Owner: -
+--
+
+ALTER SEQUENCE app.transfers_seq_seq OWNED BY app.transfers.seq;
+
+
+--
+-- Name: v_leaderboard; Type: VIEW; Schema: app; Owner: -
+--
+
+CREATE VIEW app.v_leaderboard WITH (security_invoker='false') AS
+ SELECT e.id AS entry_id,
+    e.user_id,
+    p.username,
+    p.display_name,
+    p.batch,
+    p.avatar_url,
+    e.name AS team_name,
+    e.total_points,
+    rank() OVER (ORDER BY e.total_points DESC) AS overall_rank
+   FROM (app.entries e
+     JOIN app.profiles p ON ((p.id = e.user_id)));
+
+
+--
+-- Name: transfers seq; Type: DEFAULT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers ALTER COLUMN seq SET DEFAULT nextval('app.transfers_seq_seq'::regclass);
+
+
+--
+-- Data for Name: device_tokens; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.device_tokens (id, user_id, token, platform, created_at, updated_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: entries; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.entries (id, user_id, name, total_points, free_transfers_bank, chip_wildcard_gw, chip_bench_boost_gw, chip_triple_captain_gw, joined_gw, created_at, chip_free_hit_gw) FROM stdin;
+0a3b70a5-ef30-4026-87de-60fd03ae59ab	41b41cce-40fc-4c80-8266-8e046c7d5993	فنانيين	0	1	\N	\N	\N	2	2026-12-04 22:32:06.066051+00	\N
+\.
+
+
+--
+-- Data for Name: entry_gameweek_results; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.entry_gameweek_results (entry_id, gameweek_id, base_points, captain_player_id, chip_multiplier, bench_boost_used, transfer_hits, total_points, computed_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: fixtures; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.fixtures (id, gameweek_id, home_team_id, away_team_id, kickoff_at, original_kickoff_at, venue, home_goals, away_goals, status, created_at) FROM stdin;
+ef562222-1580-4320-ab9d-936c5c7225e2	ac77bbbb-611c-45c2-ba4f-20364ab78915	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	2026-11-19 00:10:33.589037+00	\N	ملعب جامعة كسلا	0	2	played	2026-11-28 20:10:33.589037+00
+4c5678ce-1943-487e-a16e-011f851cea25	0ca678f2-2748-473c-8463-6868b2524c9f	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	72f9fe7e-282a-441a-80ae-243299a94a75	2026-12-01 23:10:33.589037+00	2026-12-01 23:10:33.589037+00	ملعب جامعة كسلا	\N	\N	postponed	2026-11-28 20:10:33.589037+00
+\.
+
+
+--
+-- Data for Name: gameweeks; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.gameweeks (id, number, title, starts_at, deadline_at, lock_free_transfers, is_published, published_at, created_at) FROM stdin;
+ac77bbbb-611c-45c2-ba4f-20364ab78915	1	الجولة الأولى	2026-12-08 22:34:00+00	2026-12-07 22:34:00+00	1	f	\N	2026-11-28 20:10:33.589037+00
+0ca678f2-2748-473c-8463-6868b2524c9f	2	الجولة الثانية	2026-12-15 22:34:00+00	2026-12-14 22:34:00+00	1	f	\N	2026-11-28 20:10:33.589037+00
+\.
+
+
+--
+-- Data for Name: lineup_players; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.lineup_players (lineup_id, player_id, is_starter, slot) FROM stdin;
+\.
+
+
+--
+-- Data for Name: lineups; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.lineups (id, entry_id, gameweek_id, captain_player_id, vice_player_id, chip, on_time, computed_points, points_applied, created_at) FROM stdin;
+\.
+
+
+--
+-- Data for Name: player_gameweek_stats; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.player_gameweek_stats (id, fixture_id, player_id, played, was_starter, goals, own_goals, assists, saves, conceded, yellow_cards, red_cards, motm, points, created_at) FROM stdin;
+5bbdbfe3-74ca-4733-875d-f97a1669ef15	ef562222-1580-4320-ab9d-936c5c7225e2	ee72635f-89e0-4b29-a041-e5add7d048cb	t	t	2	0	0	0	0	0	0	t	12	2026-11-28 20:10:33.589037+00
+609e8e55-2ed1-4da9-bc20-59f98cce3394	ef562222-1580-4320-ab9d-936c5c7225e2	ae86cc35-36cb-4182-9a66-c3f31f661316	t	t	1	0	0	0	0	0	0	f	5	2026-11-28 20:10:33.589037+00
+296ea0d4-1e5c-4108-bdc5-5179f59bebfa	ef562222-1580-4320-ab9d-936c5c7225e2	5f161480-bc78-499b-b623-08250809d681	t	t	0	0	1	0	0	0	0	f	8	2026-11-28 20:10:33.589037+00
+b6f84d3d-1a7e-484b-9e26-32f2d62f93ae	ef562222-1580-4320-ab9d-936c5c7225e2	e05c8416-6226-4a95-bddc-d02a308fff09	t	t	0	0	0	0	0	0	0	f	2	2026-11-28 20:10:33.589037+00
+04aab462-b9a8-4ffa-b111-56b86032b9c5	ef562222-1580-4320-ab9d-936c5c7225e2	822aac1b-11e5-43b0-9e77-b7dce2c6827e	t	t	0	0	1	0	0	0	0	f	8	2026-11-28 20:10:33.589037+00
+2e5a009f-a403-4305-803d-c88045021508	ef562222-1580-4320-ab9d-936c5c7225e2	78242cb1-22db-4700-abd2-a6207a734769	t	t	0	0	0	0	0	0	0	f	2	2026-11-28 20:10:33.589037+00
+a79da7aa-bf34-4070-8358-95f8d6817f05	ef562222-1580-4320-ab9d-936c5c7225e2	d8eef784-045b-4641-a777-29c14e61ad50	f	f	0	0	0	0	0	1	0	f	-2	2026-11-28 20:10:33.589037+00
+754661ff-19b8-43b4-ac4b-2e20c63e3f41	ef562222-1580-4320-ab9d-936c5c7225e2	99842b93-298d-480d-bb1b-b04499608364	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+3bab68bf-0878-4820-8697-2514cdeed839	ef562222-1580-4320-ab9d-936c5c7225e2	7f6101c4-b011-4937-a757-80421ebd4a41	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+e8f2fc45-8994-4c15-a270-df93b125376f	ef562222-1580-4320-ab9d-936c5c7225e2	e58d0bcf-8c01-409c-9782-0f3284bc83f3	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+b455618f-7463-468d-b397-fcbddedb454d	ef562222-1580-4320-ab9d-936c5c7225e2	e6efb8e5-af46-4930-9c25-0c41986a5dab	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+ea262d02-3a28-4df5-a1ba-2901c76c9c7a	ef562222-1580-4320-ab9d-936c5c7225e2	67b8f596-8dda-48dc-923e-fa950f852ded	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+c14089f8-db60-44d5-8870-558a3d9687f1	ef562222-1580-4320-ab9d-936c5c7225e2	0b65b4a6-3a25-4e37-be8e-d851d95dfc55	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+4fbae322-58ef-4e13-a71c-6a8cfafbc407	ef562222-1580-4320-ab9d-936c5c7225e2	d5f2a1db-250c-4981-8442-bf332098695b	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+0e771eeb-5967-4eea-a1e1-07c8f1611ed8	ef562222-1580-4320-ab9d-936c5c7225e2	e0e55403-b6e3-40c1-812f-4a718a1fb1e5	f	f	0	0	0	0	0	0	0	f	0	2026-11-28 20:10:33.589037+00
+48e4d356-7605-4077-8c6b-24b251fba3e1	ef562222-1580-4320-ab9d-936c5c7225e2	a9b54261-572d-4683-912b-263c37c07278	t	t	2	0	0	0	2	0	0	t	12	2026-11-28 20:10:33.589037+00
+630b2f41-8a6b-46a5-8ab0-a0b56def6bcc	ef562222-1580-4320-ab9d-936c5c7225e2	ce3fc2f9-c484-4a85-86f7-9067b80efa78	t	t	1	0	0	0	2	0	0	f	6	2026-11-28 20:10:33.589037+00
+64c1b907-0989-4aa9-824f-74acd4bfea85	ef562222-1580-4320-ab9d-936c5c7225e2	e22b3394-5db8-4ac1-b498-f2b8848bec64	t	t	0	0	0	0	2	0	0	f	1	2026-11-28 20:10:33.589037+00
+62d88ae8-efb0-4f45-9cac-0468090bc0e3	ef562222-1580-4320-ab9d-936c5c7225e2	006608d0-14b9-42e7-af20-e796dcfe12e3	t	t	0	0	0	0	2	0	0	f	1	2026-11-28 20:10:33.589037+00
+3ccf1a81-4bd2-421f-b345-08ac1727e8fe	ef562222-1580-4320-ab9d-936c5c7225e2	3208c8b4-1e78-4c37-a903-4a4371a6ed35	t	t	0	0	1	0	2	0	0	f	3	2026-11-28 20:10:33.589037+00
+6cf038fe-b80c-48fa-b9cb-c5e09e2163de	ef562222-1580-4320-ab9d-936c5c7225e2	c24fb918-45cd-4a73-b888-a8345e4721ec	t	t	0	0	0	0	2	0	0	f	1	2026-11-28 20:10:33.589037+00
+659a150b-aa0f-469e-8c76-671d24ec1b33	ef562222-1580-4320-ab9d-936c5c7225e2	0045e02f-1649-4bc3-bf0c-664ab24f40fa	f	f	0	0	0	0	2	1	0	f	-3	2026-11-28 20:10:33.589037+00
+586ceb66-7f35-4a29-a26e-940ff3f18944	ef562222-1580-4320-ab9d-936c5c7225e2	c9158a51-30a2-4f6c-951b-57453ff0b2f2	f	f	0	0	0	0	2	0	0	f	0	2026-11-28 20:10:33.589037+00
+6b43f5e9-20db-4ac4-b34a-0f8aebd0bc78	ef562222-1580-4320-ab9d-936c5c7225e2	c804fbd2-7d84-4533-bcef-a76adfd51822	f	f	0	0	0	0	2	0	0	f	-1	2026-11-28 20:10:33.589037+00
+dc468c2c-ecbd-4bfd-b767-2d5e0b21fb3f	ef562222-1580-4320-ab9d-936c5c7225e2	d8be6a03-a343-4c0b-ac40-f9a69959c161	f	f	0	0	0	0	2	0	0	f	0	2026-11-28 20:10:33.589037+00
+246344dc-b5d3-4df6-9815-da3ce13119f7	ef562222-1580-4320-ab9d-936c5c7225e2	35e491b4-8aec-47fe-a812-3a4bad60ce6f	f	f	0	0	0	0	2	0	0	f	0	2026-11-28 20:10:33.589037+00
+d0105961-b634-42e5-ba19-2b8d71c37a33	ef562222-1580-4320-ab9d-936c5c7225e2	7589f3a9-95e4-4502-8675-d68d9d3b4406	f	f	0	0	0	0	2	0	0	f	-1	2026-11-28 20:10:33.589037+00
+5530eae2-226b-4543-a46d-5bf837a218fa	ef562222-1580-4320-ab9d-936c5c7225e2	81c5d207-6e95-4518-8157-ac2f87232ea7	f	f	0	0	0	0	2	0	0	f	-1	2026-11-28 20:10:33.589037+00
+d0890da0-7d88-4e99-8be2-6ba0aac7eb9f	ef562222-1580-4320-ab9d-936c5c7225e2	2918f640-3f5b-48b0-b8ce-14a2377516fc	f	f	0	0	0	0	2	0	0	f	-1	2026-11-28 20:10:33.589037+00
+2c249f5b-3000-415c-b2db-0ade08dc0f05	ef562222-1580-4320-ab9d-936c5c7225e2	ea6635ab-ba2d-4790-a141-dbeb7d998da4	f	f	0	0	0	0	2	0	0	f	-1	2026-11-28 20:10:33.589037+00
+\.
+
+
+--
+-- Data for Name: players; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.players (id, team_id, name, name_en, "position", price, status, photo_url, created_at) FROM stdin;
+731ea81c-e6c0-48e5-b80d-dbcb1590c048	0675714b-9d0f-46ca-b84e-b61461ba7981	عادل ياسين	Adel GK31	GK	4.5	available	\N	2026-11-28 20:10:33.06222+00
+612479c2-ca4b-4e03-a5fc-6f08b2e6f835	0675714b-9d0f-46ca-b84e-b61461ba7981	بلال فهد	Bilal GK31	GK	4.9	available	\N	2026-11-28 20:10:33.06222+00
+03b73292-795a-49dc-b462-fa26e5e2741a	0675714b-9d0f-46ca-b84e-b61461ba7981	فارس عيسى	Faris DF31	DEF	4.5	available	\N	2026-11-28 20:10:33.06222+00
+50cb1266-dd4e-4fd3-a3cc-b32bf94672db	0675714b-9d0f-46ca-b84e-b61461ba7981	محمد نور	Mohammed DF31	DEF	6.4	available	\N	2026-11-28 20:10:33.06222+00
+49678b9e-3be6-4158-bdbc-7a45a2f73460	0675714b-9d0f-46ca-b84e-b61461ba7981	طارق ياسين	Tariq DF31	DEF	6.3	available	\N	2026-11-28 20:10:33.06222+00
+cb488de1-8149-46ab-9a2f-98ca275d48de	0675714b-9d0f-46ca-b84e-b61461ba7981	إيهاب عثمان	Ehab DF31	DEF	3.6	available	\N	2026-11-28 20:10:33.06222+00
+36607dc6-0ab8-46e9-9b90-be5d65b9312e	0675714b-9d0f-46ca-b84e-b61461ba7981	فارس الشمسي	Faris DF31	DEF	5.0	available	\N	2026-11-28 20:10:33.06222+00
+24367909-27b4-4bf6-be99-8ba3c8e648e7	0675714b-9d0f-46ca-b84e-b61461ba7981	خالد نور	Khaled MF31	MID	6.9	available	\N	2026-11-28 20:10:33.06222+00
+f6b5dbf6-406e-49d2-935f-adca36c7d0c0	0675714b-9d0f-46ca-b84e-b61461ba7981	جمال عثمان	Jamal MF31	MID	6.8	available	\N	2026-11-28 20:10:33.06222+00
+aedc7878-f64d-4bac-94ce-1d67d199474b	0675714b-9d0f-46ca-b84e-b61461ba7981	صديق فهد	Siddiq MF31	MID	4.8	available	\N	2026-11-28 20:10:33.06222+00
+a78eff27-e00c-47bf-b2eb-67a743c98db4	0675714b-9d0f-46ca-b84e-b61461ba7981	يوسف الزكي	Youssef MF31	MID	5.5	available	\N	2026-11-28 20:10:33.06222+00
+d556c548-e1b5-41bb-86c7-7bb6aae4dd2c	0675714b-9d0f-46ca-b84e-b61461ba7981	فارس صالح	Faris MF31	MID	6.6	available	\N	2026-11-28 20:10:33.06222+00
+3340b1bf-5220-44c2-99d4-da383689bebb	0675714b-9d0f-46ca-b84e-b61461ba7981	مرتضى عبد الله	Murtada FW31	FWD	6.6	available	\N	2026-11-28 20:10:33.06222+00
+224e42f6-20fe-4f44-85ee-9c044603d5b2	0675714b-9d0f-46ca-b84e-b61461ba7981	بلال ياسين	Bilal FW31	FWD	6.7	available	\N	2026-11-28 20:10:33.06222+00
+862328b1-32dd-479c-94eb-e4dfa196094b	0675714b-9d0f-46ca-b84e-b61461ba7981	عمر مرجان	Omar FW31	FWD	5.9	available	\N	2026-11-28 20:10:33.06222+00
+81c5d207-6e95-4518-8157-ac2f87232ea7	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	قصي فتح الرحمن	Ahmed GK33	GK	4.0	available	\N	2026-11-28 20:10:33.06222+00
+0045e02f-1649-4bc3-bf0c-664ab24f40fa	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	مجتبى علي	Youssef DF33	DEF	4.5	available	\N	2026-11-28 20:10:33.06222+00
+3208c8b4-1e78-4c37-a903-4a4371a6ed35	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد عباس	Adel DF33	DEF	5.2	available	\N	2026-11-28 20:10:33.06222+00
+c804fbd2-7d84-4533-bcef-a76adfd51822	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	صديق بابكر	Murtada DF33	DEF	6.0	available	\N	2026-11-28 20:10:33.06222+00
+ea6635ab-ba2d-4790-a141-dbeb7d998da4	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	سيف كمال	Saif GK33	GK	3.7	unavailable	\N	2026-11-28 20:10:33.06222+00
+31f2dbda-6446-476a-8b87-f04653ffcaeb	72f9fe7e-282a-441a-80ae-243299a94a75	تاج السر حاج حمد	Jamal GK30	GK	4.0	available	\N	2026-11-28 20:10:33.06222+00
+e32e5b5f-56e5-4f4a-bfcf-5758690f3ed7	72f9fe7e-282a-441a-80ae-243299a94a75	أمجد عز الدين	Khaled GK30	GK	4.3	available	\N	2026-11-28 20:10:33.06222+00
+f54fb3e7-c41f-4c09-8123-8193bbbb7de0	72f9fe7e-282a-441a-80ae-243299a94a75	العاقب يوسف	\N	GK	4.5	available	\N	2026-12-04 20:02:44.754501+00
+813a99e0-a6b8-41ba-9b4f-599009171fce	72f9fe7e-282a-441a-80ae-243299a94a75	علاء الدين الخليفة	Hassan DF30	DEF	5.8	available	\N	2026-11-28 20:10:33.06222+00
+630c3890-c124-4438-842a-d79a5b50b984	72f9fe7e-282a-441a-80ae-243299a94a75	يوسف العشاي	Ahmed DF30	DEF	5.4	available	\N	2026-11-28 20:10:33.06222+00
+2dfb9c29-309b-44ed-b210-f02a52e736d8	72f9fe7e-282a-441a-80ae-243299a94a75	محمد بشير	Bilal DF30	DEF	4.5	available	\N	2026-11-28 20:10:33.06222+00
+46870b84-1be4-46b0-956a-b530e13ef4a2	72f9fe7e-282a-441a-80ae-243299a94a75	قصي أسامة	Siddiq DF30	DEF	5.0	available	\N	2026-11-28 20:10:33.06222+00
+86eca233-c321-4353-98b3-a57d4ed51653	72f9fe7e-282a-441a-80ae-243299a94a75	مصطفى صلاح الدين	Hassan DF30	DEF	6.0	available	\N	2026-11-28 20:10:33.06222+00
+d4efb4b5-dc0f-437f-8496-0b5d046f4647	72f9fe7e-282a-441a-80ae-243299a94a75	إبراهيم الحاج	\N	DEF	4.8	available	\N	2026-12-04 20:02:44.754501+00
+3619772e-480f-4c81-94fb-6488546c21f4	72f9fe7e-282a-441a-80ae-243299a94a75	آصف عبد الله	Faris MF30	MID	5.0	available	\N	2026-11-28 20:10:33.06222+00
+649f45ed-3c74-4bc4-8e18-d8bd65903404	72f9fe7e-282a-441a-80ae-243299a94a75	مازن عمر	Omar MF30	MID	5.6	available	\N	2026-11-28 20:10:33.06222+00
+876e6797-62ab-43f7-8087-4b5a60695cf2	72f9fe7e-282a-441a-80ae-243299a94a75	محمد عبده	Hassan MF30	MID	6.2	available	\N	2026-11-28 20:10:33.06222+00
+4234498a-44dc-4543-9a2a-4107e9d27234	72f9fe7e-282a-441a-80ae-243299a94a75	باسل الجيلي	Saif FW30	FWD	6.8	available	\N	2026-11-28 20:10:33.06222+00
+aa9f3541-0387-438a-beea-f4202b31cb35	72f9fe7e-282a-441a-80ae-243299a94a75	بدر الزمان جعفر	Khaled FW30	FWD	7.5	available	\N	2026-11-28 20:10:33.06222+00
+3e53697c-3868-483e-b3f9-72929c0db758	72f9fe7e-282a-441a-80ae-243299a94a75	فارس عبد السلام	Mohammed FW30	FWD	6.0	available	\N	2026-11-28 20:10:33.06222+00
+0ebad039-5814-488d-ae8b-1023a370baf5	72f9fe7e-282a-441a-80ae-243299a94a75	علي عثمان	\N	FWD	9.0	available	\N	2026-12-04 20:02:44.754501+00
+6716860f-2676-401a-b456-fa23d664c052	72f9fe7e-282a-441a-80ae-243299a94a75	أمجد إسماعيل	\N	FWD	10.0	available	\N	2026-12-04 20:02:44.754501+00
+e840f564-a629-4eab-870e-c117eb9f54e2	72f9fe7e-282a-441a-80ae-243299a94a75	حسن عجورة	Anas MF30	MID	7.0	available	\N	2026-11-28 20:10:33.06222+00
+be63b9a2-6161-4457-b2b5-477ebeb50cf5	72f9fe7e-282a-441a-80ae-243299a94a75	أنس صالح	Youssef MF30	MID	4.7	unavailable	\N	2026-11-28 20:10:33.06222+00
+2918f640-3f5b-48b0-b8ce-14a2377516fc	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	صفوان تاج الدين	Rami DF33	DEF	4.8	available	\N	2026-11-28 20:10:33.06222+00
+7589f3a9-95e4-4502-8675-d68d9d3b4406	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	أنس عبد الله	Adel DF33	DEF	5.6	available	\N	2026-11-28 20:10:33.06222+00
+006608d0-14b9-42e7-af20-e796dcfe12e3	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	منيب محمد	Walid MF33	MID	5.0	available	\N	2026-11-28 20:10:33.06222+00
+35e491b4-8aec-47fe-a812-3a4bad60ce6f	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	عبد الناصر علي	Adel MF33	MID	5.4	available	\N	2026-11-28 20:10:33.06222+00
+c24fb918-45cd-4a73-b888-a8345e4721ec	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد موسى	Tariq MF33	MID	5.8	available	\N	2026-11-28 20:10:33.06222+00
+3cde0e48-33b2-4cb9-8f48-82131f44b864	72f9fe7e-282a-441a-80ae-243299a94a75	مزمل عمر	\N	FWD	8.2	available	\N	2026-11-29 22:39:27.462654+00
+e22b3394-5db8-4ac1-b498-f2b8848bec64	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد عبد الرحمن	Khaled FW33	FWD	7.0	available	\N	2026-11-28 20:10:33.06222+00
+83b8c43f-5e6c-43ec-bb48-e7b1496d849a	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	مصطفى بدر الدين	\N	FWD	7.6	available	\N	2026-12-04 20:15:18.368449+00
+ab725093-8a60-4dc2-9095-87f1313fd69a	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	أحمد عز الدين	\N	FWD	8.2	available	\N	2026-12-04 20:15:18.368449+00
+00bfe8f9-8a10-4441-9966-d69401451840	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد إسماعيل	\N	FWD	9.0	available	\N	2026-12-04 20:15:18.368449+00
+1f81d8cf-5f8b-40f4-a6cb-61a4a7961240	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	عبد الوهاب خالد	\N	FWD	10.0	available	\N	2026-12-04 20:15:18.368449+00
+99842b93-298d-480d-bb1b-b04499608364	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	طارق	Mohammed GK34	GK	4.0	available	\N	2026-11-28 20:10:33.06222+00
+e0e55403-b6e3-40c1-812f-4a718a1fb1e5	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	أنس	Murtada GK34	GK	4.3	available	\N	2026-11-28 20:10:33.06222+00
+5f161480-bc78-499b-b623-08250809d681	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	محمد مأمون	Bassam DF34	DEF	4.5	available	\N	2026-11-28 20:10:33.06222+00
+67b8f596-8dda-48dc-923e-fa950f852ded	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	مشعل	Khaled DF34	DEF	4.7	available	\N	2026-11-28 20:10:33.06222+00
+7f6101c4-b011-4937-a757-80421ebd4a41	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	محمد عبدالناصر	Ziyad DF34	DEF	5.0	available	\N	2026-11-28 20:10:33.06222+00
+822aac1b-11e5-43b0-9e77-b7dce2c6827e	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	عباس	Anas DF34	DEF	5.2	available	\N	2026-11-28 20:10:33.06222+00
+d5f2a1db-250c-4981-8442-bf332098695b	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	الأمين	Bassam DF34	DEF	5.4	available	\N	2026-11-28 20:10:33.06222+00
+8c35b041-9411-4f2b-9e84-c5008bfd6b9d	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	ذا النون	\N	DEF	5.6	available	\N	2026-12-04 20:15:18.368449+00
+d205eeba-11a6-4c28-b6b4-4e9f3d659695	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	معاذ حسين	\N	DEF	5.8	available	\N	2026-12-04 20:15:18.368449+00
+d421f165-628a-4c95-beb4-2c801404f59b	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	صالح	\N	DEF	6.0	available	\N	2026-12-04 20:15:18.368449+00
+0b65b4a6-3a25-4e37-be8e-d851d95dfc55	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	أحمد إبراهيم	Tariq MF34	MID	5.0	available	\N	2026-11-28 20:10:33.06222+00
+78242cb1-22db-4700-abd2-a6207a734769	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	حازم عبدالمنعم	Rami MF34	MID	5.4	available	\N	2026-11-28 20:10:33.06222+00
+d8eef784-045b-4641-a777-29c14e61ad50	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	حسن موسى	Saif MF34	MID	5.8	available	\N	2026-11-28 20:10:33.06222+00
+e05c8416-6226-4a95-bddc-d02a308fff09	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	ساجد	Bassam MF34	MID	6.2	available	\N	2026-11-28 20:10:33.06222+00
+e6efb8e5-af46-4930-9c25-0c41986a5dab	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	حاتم	Ahmed MF34	MID	6.6	available	\N	2026-11-28 20:10:33.06222+00
+b678db91-d7de-44ae-830c-fd886b3767b7	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	يهوذا	\N	MID	7.0	available	\N	2026-12-04 20:15:18.368449+00
+ae86cc35-36cb-4182-9a66-c3f31f661316	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	نافع	Ehab FW34	FWD	6.0	available	\N	2026-11-28 20:10:33.06222+00
+e58d0bcf-8c01-409c-9782-0f3284bc83f3	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	محمد الرشيد	Murtada FW34	FWD	7.0	available	\N	2026-11-28 20:10:33.06222+00
+ee72635f-89e0-4b29-a041-e5add7d048cb	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	جعفر	Bilal FW34	FWD	8.2	available	\N	2026-11-28 20:10:33.06222+00
+a6c91c7f-90a5-4b0e-9112-c17df3a0c306	8bdd1c77-562f-4cfe-b5a1-89728d2d99de	أحمد حامد	\N	FWD	9.2	available	\N	2026-12-04 20:15:18.368449+00
+7d7ee64e-f28b-497f-9508-8202719f8401	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	ابوبكر موسى	Omar GK35	GK	4.0	available	\N	2026-11-28 20:10:33.06222+00
+0ecf5599-b4db-4477-b100-ad887e81c843	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	علم الدين طه	Siddiq DF35	DEF	4.5	available	\N	2026-11-28 20:10:33.06222+00
+8054df33-2708-4915-8982-fd579011809f	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	صلاح الدين محمد	Bilal DF35	DEF	4.8	available	\N	2026-11-28 20:10:33.06222+00
+8bcd5b8e-a5d8-45a9-8b4a-685a36d1ce6a	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	بليغ حمزة	Ahmed DF35	DEF	5.2	available	\N	2026-11-28 20:10:33.06222+00
+ac0de68f-4759-41cf-b670-599ecf17a063	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	محمد حامد	Ahmed DF35	DEF	5.6	available	\N	2026-11-28 20:10:33.06222+00
+d8bb4f2f-cf97-417f-a743-255cab697dac	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	محمد عصام	Hassan DF35	DEF	5.8	available	\N	2026-11-28 20:10:33.06222+00
+9c8dad78-7f6b-42f9-961b-7ff5f6642467	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	الأمين محمد	\N	DEF	6.0	available	\N	2026-12-04 20:15:18.368449+00
+0771306b-c0d8-4da9-a7fa-0e6868485d25	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	الرشيد عمر	Mohammed MF35	MID	5.0	available	\N	2026-11-28 20:10:33.06222+00
+09b94b98-ffed-499b-992c-cb40191c6526	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	محمد مأمون	Ziyad MF35	MID	5.4	available	\N	2026-11-28 20:10:33.06222+00
+3038603d-04cb-416c-bd5d-fa198bf69ae6	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	نصر الدين	Ahmed MF35	MID	5.8	available	\N	2026-11-28 20:10:33.06222+00
+42a93698-62b9-4318-b4bd-9a13c25ad937	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	الأمين موسى	Murtada MF35	MID	6.0	available	\N	2026-11-28 20:10:33.06222+00
+e433e216-8103-4826-8121-7a67341f43de	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	عبدالقادر عمار	Saif MF35	MID	6.4	available	\N	2026-11-28 20:10:33.06222+00
+71e4672a-0e71-474a-aae5-2452b0d4cc0f	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	حسان حامد	\N	MID	6.8	available	\N	2026-12-04 20:15:18.368449+00
+dfd5a1f0-3210-40fc-9dd1-9c5fb89aa1a6	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	محمد هاشم	\N	MID	7.0	available	\N	2026-12-04 20:15:18.368449+00
+171418f3-5418-418d-b841-1479537b6c5d	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	عباس أحمد	Tariq FW35	FWD	6.0	available	\N	2026-11-28 20:10:33.06222+00
+1c60d278-a222-411d-ad84-f520aa89bb7a	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	أحمد حسان	Walid FW35	FWD	6.8	available	\N	2026-11-28 20:10:33.06222+00
+add6d720-26fa-4f0c-a629-eb8b1293ac29	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	عثمان محجوب	Anas FW35	FWD	7.6	available	\N	2026-11-28 20:10:33.06222+00
+cb7a8430-8fd5-4535-a904-625d37628d55	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	صويلح صالح	\N	FWD	8.4	available	\N	2026-12-04 20:15:18.368449+00
+df3648d6-6189-4923-993b-30ec16735c3a	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	محمد ياسر	\N	FWD	9.2	available	\N	2026-12-04 20:15:18.368449+00
+41f81350-f4d3-4555-aa72-d297a4a94e47	72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	عز الدين محمد	\N	FWD	10.0	available	\N	2026-12-04 20:15:18.368449+00
+ce3fc2f9-c484-4a85-86f7-9067b80efa78	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	صلاح جمال	Bassam MF33	MID	6.0	available	\N	2026-11-28 20:10:33.06222+00
+d8be6a03-a343-4c0b-ac40-f9a69959c161	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد عبد الله	Bilal MF33	MID	6.4	available	\N	2026-11-28 20:10:33.06222+00
+46b2f43a-dcc1-453b-b5dd-ff6ccd04e28a	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	محمد عثمان كجراي	\N	MID	6.8	available	\N	2026-12-04 20:15:18.368449+00
+2e57fb63-223d-4770-9d33-61a476aa50f9	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	عبد الرحمن أحمد	\N	MID	7.0	available	\N	2026-12-04 20:15:18.368449+00
+a9b54261-572d-4683-912b-263c37c07278	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	عبد الرحيم أبا يزيد	Saif FW33	FWD	6.0	available	\N	2026-11-28 20:10:33.06222+00
+c9158a51-30a2-4f6c-951b-57453ff0b2f2	b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	فتح الرحمن إسماعيل	Siddiq FW33	FWD	6.6	available	\N	2026-11-28 20:10:33.06222+00
+\.
+
+
+--
+-- Data for Name: profiles; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.profiles (id, username, display_name, batch, role, language, avatar_url, created_at, updated_at) FROM stdin;
+0c96ff1a-6312-47eb-a825-a796a373a93b	MOMO	MOMO	28	manager	ar	\N	2026-11-28 20:10:31.843963+00	2026-11-28 20:10:31.843963+00
+835998fa-d9d2-47ee-8e64-1d90498f325f	demo_1	د. اختبار 1	29	manager	ar	\N	2026-11-28 20:10:33.577552+00	2026-11-28 20:10:33.577552+00
+b43ea217-03ec-449b-a21a-ab60b4ccda79	demo_2	د. اختبار 2	30	manager	ar	\N	2026-11-28 20:10:33.577552+00	2026-11-28 20:10:33.577552+00
+762ef263-6401-433a-9f10-49b71184f107	demo_3	د. اختبار 3	31	manager	ar	\N	2026-11-28 20:10:33.577552+00	2026-11-28 20:10:33.577552+00
+f14eb7e3-a99b-40d0-b609-ba4411e4c07d	demo_4	د. اختبار 4	32	manager	ar	\N	2026-11-28 20:10:33.577552+00	2026-11-28 20:10:33.577552+00
+41b41cce-40fc-4c80-8266-8e046c7d5993	demo_5	د. اختبار 5	33	manager	ar	\N	2026-11-28 20:10:33.577552+00	2026-11-28 20:10:33.577552+00
+c421e98d-498b-4306-82e9-9d92fe894bf2	admin	Admin	كادر	admin	ar	\N	2026-11-29 22:29:43.628684+00	2026-11-29 22:29:43.628684+00
+\.
+
+
+--
+-- Data for Name: real_teams; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.real_teams (id, name, name_en, short_code, logo_url, created_at) FROM stdin;
+72f9fe7e-282a-441a-80ae-243299a94a75	دفعة 30	Batch 30	B30	\N	2026-11-28 20:10:33.06222+00
+0675714b-9d0f-46ca-b84e-b61461ba7981	دفعة 31	Batch 31	B31	\N	2026-11-28 20:10:33.06222+00
+b6e3b9ca-b67f-4a24-aa03-9ec10443a71b	دفعة 33	Batch 33	B33	\N	2026-11-28 20:10:33.06222+00
+8bdd1c77-562f-4cfe-b5a1-89728d2d99de	دفعة 34	Batch 34	B34	\N	2026-11-28 20:10:33.06222+00
+72afa9c6-1721-44d4-a7f8-ff6c3f8c4059	دفعة 35	Batch 35	B35	\N	2026-11-28 20:10:33.06222+00
+\.
+
+
+--
+-- Data for Name: scoring_rules; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.scoring_rules (key, label, points) FROM stdin;
+gk_goal	هدف (حارس) / Goal (GK)	6
+def_goal	هدف (دفاع) / Goal (DEF)	6
+mid_goal	هدف (وسط) / Goal (MID)	5
+fwd_goal	هدف (هجوم) / Goal (FWD)	4
+clean_sheet_gk	شباك نظيفة (حارس) / Clean sheet (GK)	4
+clean_sheet_def	شباك نظيفة (دفاع) / Clean sheet (DEF)	4
+assist	صناعة / Assist	3
+motm	رجل المباراة / MOTM	3
+appearance	مشاركة / Appearance	1
+saves_per3	كل 3 تصديات (حارس) / 3 saves (GK)	1
+clean_sheet_mid	شباك نظيفة (وسط) / Clean sheet (MID)	1
+own_goal	هدف عكسي / Own goal	0
+conceded_per2	كل هدفين في مرماه (حارس/دفاع) / 2 conceded	-1
+yellow	بطاقة صفراء / Yellow card	-2
+red	بطاقة حمراء / Red card	-5
+\.
+
+
+--
+-- Data for Name: settings; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.settings (key, value) FROM stdin;
+transfer_hit	4
+free_transfer_cap	5
+\.
+
+
+--
+-- Data for Name: squad_players; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.squad_players (id, entry_id, player_id, purchased_price, purchased_gw, created_at) FROM stdin;
+232c49de-5441-4df8-91c4-4494bf142d9c	0a3b70a5-ef30-4026-87de-60fd03ae59ab	f54fb3e7-c41f-4c09-8123-8193bbbb7de0	4.5	1	2026-12-04 22:40:32.077188+00
+9b7c7d2c-48cc-45d3-b525-781e80864aa8	0a3b70a5-ef30-4026-87de-60fd03ae59ab	86eca233-c321-4353-98b3-a57d4ed51653	6.0	1	2026-12-04 22:40:40.05818+00
+\.
+
+
+--
+-- Data for Name: transfers; Type: TABLE DATA; Schema: app; Owner: -
+--
+
+COPY app.transfers (id, entry_id, gameweek_id, player_in, player_out, points_hit, created_at, batch_id, sell_price, buy_price, hit, reversed_by, seq) FROM stdin;
+\.
+
+
+--
+-- Name: transfers_seq_seq; Type: SEQUENCE SET; Schema: app; Owner: -
+--
+
+SELECT pg_catalog.setval('app.transfers_seq_seq', 36, true);
+
+
+--
+-- Name: device_tokens device_tokens_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.device_tokens
+    ADD CONSTRAINT device_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: device_tokens device_tokens_token_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.device_tokens
+    ADD CONSTRAINT device_tokens_token_key UNIQUE (token);
+
+
+--
+-- Name: entries entries_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entries
+    ADD CONSTRAINT entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: entries entries_user_id_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entries
+    ADD CONSTRAINT entries_user_id_key UNIQUE (user_id);
+
+
+--
+-- Name: entry_gameweek_results entry_gameweek_results_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entry_gameweek_results
+    ADD CONSTRAINT entry_gameweek_results_pkey PRIMARY KEY (entry_id, gameweek_id);
+
+
+--
+-- Name: fixtures fixtures_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.fixtures
+    ADD CONSTRAINT fixtures_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gameweeks gameweeks_number_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.gameweeks
+    ADD CONSTRAINT gameweeks_number_key UNIQUE (number);
+
+
+--
+-- Name: gameweeks gameweeks_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.gameweeks
+    ADD CONSTRAINT gameweeks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lineup_players lineup_players_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineup_players
+    ADD CONSTRAINT lineup_players_pkey PRIMARY KEY (lineup_id, player_id);
+
+
+--
+-- Name: lineups lineups_entry_id_gameweek_id_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_entry_id_gameweek_id_key UNIQUE (entry_id, gameweek_id);
+
+
+--
+-- Name: lineups lineups_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: player_gameweek_stats player_gameweek_stats_fixture_id_player_id_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.player_gameweek_stats
+    ADD CONSTRAINT player_gameweek_stats_fixture_id_player_id_key UNIQUE (fixture_id, player_id);
+
+
+--
+-- Name: player_gameweek_stats player_gameweek_stats_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.player_gameweek_stats
+    ADD CONSTRAINT player_gameweek_stats_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: players players_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.players
+    ADD CONSTRAINT players_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: profiles profiles_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.profiles
+    ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: profiles profiles_username_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.profiles
+    ADD CONSTRAINT profiles_username_key UNIQUE (username);
+
+
+--
+-- Name: real_teams real_teams_name_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.real_teams
+    ADD CONSTRAINT real_teams_name_key UNIQUE (name);
+
+
+--
+-- Name: real_teams real_teams_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.real_teams
+    ADD CONSTRAINT real_teams_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: real_teams real_teams_short_code_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.real_teams
+    ADD CONSTRAINT real_teams_short_code_key UNIQUE (short_code);
+
+
+--
+-- Name: scoring_rules scoring_rules_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.scoring_rules
+    ADD CONSTRAINT scoring_rules_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: settings settings_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.settings
+    ADD CONSTRAINT settings_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: squad_players squad_players_entry_id_player_id_key; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.squad_players
+    ADD CONSTRAINT squad_players_entry_id_player_id_key UNIQUE (entry_id, player_id);
+
+
+--
+-- Name: squad_players squad_players_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.squad_players
+    ADD CONSTRAINT squad_players_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transfers transfers_pkey; Type: CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: device_tokens_user_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX device_tokens_user_idx ON app.device_tokens USING btree (user_id);
+
+
+--
+-- Name: egw_total_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX egw_total_idx ON app.entry_gameweek_results USING btree (total_points DESC);
+
+
+--
+-- Name: fixtures_gw_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX fixtures_gw_idx ON app.fixtures USING btree (gameweek_id);
+
+
+--
+-- Name: fixtures_status_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX fixtures_status_idx ON app.fixtures USING btree (status);
+
+
+--
+-- Name: players_position_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX players_position_idx ON app.players USING btree ("position");
+
+
+--
+-- Name: players_status_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX players_status_idx ON app.players USING btree (status);
+
+
+--
+-- Name: players_team_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX players_team_idx ON app.players USING btree (team_id);
+
+
+--
+-- Name: squad_players_entry_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX squad_players_entry_idx ON app.squad_players USING btree (entry_id);
+
+
+--
+-- Name: stats_fixture_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX stats_fixture_idx ON app.player_gameweek_stats USING btree (fixture_id);
+
+
+--
+-- Name: transfers_batch_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX transfers_batch_idx ON app.transfers USING btree (batch_id);
+
+
+--
+-- Name: transfers_entry_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX transfers_entry_idx ON app.transfers USING btree (entry_id);
+
+
+--
+-- Name: transfers_gw_entry_idx; Type: INDEX; Schema: app; Owner: -
+--
+
+CREATE INDEX transfers_gw_entry_idx ON app.transfers USING btree (entry_id, gameweek_id);
+
+
+--
+-- Name: profiles profiles_touch; Type: TRIGGER; Schema: app; Owner: -
+--
+
+CREATE TRIGGER profiles_touch BEFORE UPDATE ON app.profiles FOR EACH ROW EXECUTE FUNCTION app.touch_updated_at();
+
+
+--
+-- Name: device_tokens device_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.device_tokens
+    ADD CONSTRAINT device_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: entries entries_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entries
+    ADD CONSTRAINT entries_user_id_fkey FOREIGN KEY (user_id) REFERENCES app.profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: entry_gameweek_results entry_gameweek_results_captain_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entry_gameweek_results
+    ADD CONSTRAINT entry_gameweek_results_captain_player_id_fkey FOREIGN KEY (captain_player_id) REFERENCES app.players(id);
+
+
+--
+-- Name: entry_gameweek_results entry_gameweek_results_entry_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entry_gameweek_results
+    ADD CONSTRAINT entry_gameweek_results_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES app.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: entry_gameweek_results entry_gameweek_results_gameweek_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.entry_gameweek_results
+    ADD CONSTRAINT entry_gameweek_results_gameweek_id_fkey FOREIGN KEY (gameweek_id) REFERENCES app.gameweeks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: fixtures fixtures_away_team_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.fixtures
+    ADD CONSTRAINT fixtures_away_team_id_fkey FOREIGN KEY (away_team_id) REFERENCES app.real_teams(id);
+
+
+--
+-- Name: fixtures fixtures_gameweek_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.fixtures
+    ADD CONSTRAINT fixtures_gameweek_id_fkey FOREIGN KEY (gameweek_id) REFERENCES app.gameweeks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: fixtures fixtures_home_team_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.fixtures
+    ADD CONSTRAINT fixtures_home_team_id_fkey FOREIGN KEY (home_team_id) REFERENCES app.real_teams(id);
+
+
+--
+-- Name: lineup_players lineup_players_lineup_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineup_players
+    ADD CONSTRAINT lineup_players_lineup_id_fkey FOREIGN KEY (lineup_id) REFERENCES app.lineups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lineup_players lineup_players_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineup_players
+    ADD CONSTRAINT lineup_players_player_id_fkey FOREIGN KEY (player_id) REFERENCES app.players(id);
+
+
+--
+-- Name: lineups lineups_captain_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_captain_player_id_fkey FOREIGN KEY (captain_player_id) REFERENCES app.players(id);
+
+
+--
+-- Name: lineups lineups_entry_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES app.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lineups lineups_gameweek_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_gameweek_id_fkey FOREIGN KEY (gameweek_id) REFERENCES app.gameweeks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lineups lineups_vice_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.lineups
+    ADD CONSTRAINT lineups_vice_player_id_fkey FOREIGN KEY (vice_player_id) REFERENCES app.players(id);
+
+
+--
+-- Name: player_gameweek_stats player_gameweek_stats_fixture_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.player_gameweek_stats
+    ADD CONSTRAINT player_gameweek_stats_fixture_id_fkey FOREIGN KEY (fixture_id) REFERENCES app.fixtures(id) ON DELETE CASCADE;
+
+
+--
+-- Name: player_gameweek_stats player_gameweek_stats_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.player_gameweek_stats
+    ADD CONSTRAINT player_gameweek_stats_player_id_fkey FOREIGN KEY (player_id) REFERENCES app.players(id) ON DELETE CASCADE;
+
+
+--
+-- Name: players players_team_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.players
+    ADD CONSTRAINT players_team_id_fkey FOREIGN KEY (team_id) REFERENCES app.real_teams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: profiles profiles_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.profiles
+    ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: squad_players squad_players_entry_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.squad_players
+    ADD CONSTRAINT squad_players_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES app.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: squad_players squad_players_player_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.squad_players
+    ADD CONSTRAINT squad_players_player_id_fkey FOREIGN KEY (player_id) REFERENCES app.players(id);
+
+
+--
+-- Name: transfers transfers_entry_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES app.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transfers transfers_gameweek_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_gameweek_id_fkey FOREIGN KEY (gameweek_id) REFERENCES app.gameweeks(id);
+
+
+--
+-- Name: transfers transfers_player_in_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_player_in_fkey FOREIGN KEY (player_in) REFERENCES app.players(id);
+
+
+--
+-- Name: transfers transfers_player_out_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_player_out_fkey FOREIGN KEY (player_out) REFERENCES app.players(id);
+
+
+--
+-- Name: transfers transfers_reversed_by_fkey; Type: FK CONSTRAINT; Schema: app; Owner: -
+--
+
+ALTER TABLE ONLY app.transfers
+    ADD CONSTRAINT transfers_reversed_by_fkey FOREIGN KEY (reversed_by) REFERENCES app.transfers(id);
+
+
+--
+-- Name: device_tokens; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.device_tokens ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: device_tokens device_tokens_own; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY device_tokens_own ON app.device_tokens TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: entry_gameweek_results egw_results_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY egw_results_read ON app.entry_gameweek_results FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: entries; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.entries ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: entries entries_owner; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY entries_owner ON app.entries TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: entry_gameweek_results; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.entry_gameweek_results ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fixtures; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.fixtures ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fixtures fixtures_admin_write; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY fixtures_admin_write ON app.fixtures TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+
+
+--
+-- Name: fixtures fixtures_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY fixtures_read ON app.fixtures FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: gameweeks; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.gameweeks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: gameweeks gameweeks_admin_write; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY gameweeks_admin_write ON app.gameweeks TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+
+
+--
+-- Name: gameweeks gameweeks_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY gameweeks_read ON app.gameweeks FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: lineup_players; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.lineup_players ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: lineup_players lineup_players_owner; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY lineup_players_owner ON app.lineup_players TO authenticated USING ((lineup_id IN ( SELECT l.id
+   FROM (app.lineups l
+     JOIN app.entries e ON ((e.id = l.entry_id)))
+  WHERE (e.user_id = auth.uid())))) WITH CHECK ((lineup_id IN ( SELECT l.id
+   FROM (app.lineups l
+     JOIN app.entries e ON ((e.id = l.entry_id)))
+  WHERE (e.user_id = auth.uid()))));
+
+
+--
+-- Name: lineups; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.lineups ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: lineups lineups_owner; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY lineups_owner ON app.lineups TO authenticated USING ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid())))) WITH CHECK ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid()))));
+
+
+--
+-- Name: player_gameweek_stats; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.player_gameweek_stats ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: players; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.players ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: players players_admin_write; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY players_admin_write ON app.players TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+
+
+--
+-- Name: players players_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY players_read ON app.players FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: profiles; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.profiles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: profiles profiles_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY profiles_read ON app.profiles FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: profiles profiles_update_own; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY profiles_update_own ON app.profiles FOR UPDATE TO authenticated USING ((id = auth.uid())) WITH CHECK ((id = auth.uid()));
+
+
+--
+-- Name: real_teams; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.real_teams ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: real_teams real_teams_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY real_teams_read ON app.real_teams FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: scoring_rules; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.scoring_rules ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: scoring_rules scoring_rules_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY scoring_rules_read ON app.scoring_rules FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: settings; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: settings settings_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY settings_read ON app.settings FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: squad_players squad_owner; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY squad_owner ON app.squad_players TO authenticated USING ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid())))) WITH CHECK ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid()))));
+
+
+--
+-- Name: squad_players; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.squad_players ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: player_gameweek_stats stats_admin_write; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY stats_admin_write ON app.player_gameweek_stats TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+
+
+--
+-- Name: player_gameweek_stats stats_read; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY stats_read ON app.player_gameweek_stats FOR SELECT TO authenticated USING (true);
+
+
+--
+-- Name: real_teams teams_admin_write; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY teams_admin_write ON app.real_teams TO authenticated USING (app.is_admin()) WITH CHECK (app.is_admin());
+
+
+--
+-- Name: transfers; Type: ROW SECURITY; Schema: app; Owner: -
+--
+
+ALTER TABLE app.transfers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: transfers transfers_owner; Type: POLICY; Schema: app; Owner: -
+--
+
+CREATE POLICY transfers_owner ON app.transfers TO authenticated USING ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid())))) WITH CHECK ((entry_id IN ( SELECT entries.id
+   FROM app.entries
+  WHERE (entries.user_id = auth.uid()))));
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict 3M9b6geJc5AZcvS9E1OT0XWDUjT0iXWKcD0efh43E96aUzWWX5PFuzfJjbvzUFW
+

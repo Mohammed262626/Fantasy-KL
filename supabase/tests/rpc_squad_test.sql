@@ -52,6 +52,7 @@ insert into app.players (id, team_id, name, position, price, status) values
   ('c0000000-0000-0000-0000-000000000015', 'b0000000-0000-0000-0000-000000000006', 'FWD 3', 'FWD', 6.5, 'available'),
   -- extras used only by negative / transfer cases
   ('c0000000-0000-0000-0000-000000000016', 'b0000000-0000-0000-0000-000000000001', 'MID X (4th T1)', 'MID', 6.5, 'available'),
+  ('c0000000-0000-0000-0000-000000000029', 'b0000000-0000-0000-0000-000000000001', 'MID X (5th T1)', 'MID', 6.5, 'available'),
   ('c0000000-0000-0000-0000-000000000017', 'b0000000-0000-0000-0000-000000000002', 'DEF X (6th DEF)', 'DEF', 6.5, 'available'),
   ('c0000000-0000-0000-0000-000000000018', 'b0000000-0000-0000-0000-000000000004', 'FWD X (unavailable)', 'FWD', 6.5, 'unavailable'),
   ('c0000000-0000-0000-0000-000000000024', 'b0000000-0000-0000-0000-000000000006', 'FWD X (injured)', 'FWD', 6.5, 'injured'),
@@ -118,8 +119,10 @@ select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000003')$$, 'add DEF1');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000008')$$, 'add MID1');
 
-select throws_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000016')$$,
-  'P0001', 'max_3_per_team', '4th player from the same club is rejected');
+select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000016')$$,
+  'the 4th player from the same batch is allowed');
+select throws_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000029')$$,
+  'P0001', 'max_4_per_batch', 'a 5th player from the same batch is rejected');
 
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000004')$$, 'add DEF2');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000005')$$, 'add DEF3');
@@ -137,7 +140,6 @@ select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000009')$$, 'add MID2');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000010')$$, 'add MID3');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000011')$$, 'add MID4');
-select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000012')$$, 'add MID5');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000013')$$, 'add FWD1');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000014')$$, 'add FWD2');
 select lives_ok($$select app.squad_add_player('c0000000-0000-0000-0000-000000000015')$$, 'add FWD3');
@@ -169,15 +171,15 @@ select throws_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012',
+          'c0000000-0000-0000-0000-000000000016',
           'c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012',
+          'c0000000-0000-0000-0000-000000000016',
           'c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012',
+          'c0000000-0000-0000-0000-000000000016',
           'c0000000-0000-0000-0000-000000000002']::uuid[]
   )$$, 'P0001', 'bench must be 4 players', 'wrong bench size is rejected');
 
@@ -201,7 +203,7 @@ select throws_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'P0001', 'captain and vice must differ', 'captain == vice is rejected');
 
 select throws_ok($$
@@ -224,7 +226,7 @@ select throws_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'P0001', 'captain and vice must be starters', 'a bench captain is rejected');
 
 select lives_ok($$
@@ -247,7 +249,7 @@ select lives_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'a valid lineup saves');
 
 select is((select count(*) from app.lineup_players where is_starter), 11::bigint,
@@ -277,7 +279,7 @@ select lives_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'wildcard chip saves');
 
 select throws_ok($$
@@ -300,7 +302,7 @@ select throws_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'P0001', 'chip already used this season', 'a chip cannot be reused');
 
 select throws_ok($$
@@ -323,7 +325,7 @@ select throws_ok($$
     array['c0000000-0000-0000-0000-000000000002',
           'c0000000-0000-0000-0000-000000000007',
           'c0000000-0000-0000-0000-000000000011',
-          'c0000000-0000-0000-0000-000000000012']::uuid[]
+          'c0000000-0000-0000-0000-000000000016']::uuid[]
   )$$, 'P0001', 'lineup locked for this gameweek', 'locked GW rejects saves');
 
 -- ===== transfers ==========================================================
@@ -340,7 +342,7 @@ select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-0
 select is((select points_hit from app.transfers where player_in = 'c0000000-0000-0000-0000-000000000019'), 0,
   'first transfer is inside the free bank');
 
-select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000012","in":"c0000000-0000-0000-0000-000000000020"}]'::jsonb)$$,
+select lives_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000011","in":"c0000000-0000-0000-0000-000000000020"}]'::jsonb)$$,
   'second transfer applies');
 select is((select points_hit from app.transfers where player_in = 'c0000000-0000-0000-0000-000000000020'), 4,
   'second transfer costs 4 points');
@@ -374,8 +376,14 @@ select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-
 
 select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000013","in":"c0000000-0000-0000-0000-000000000023"}]'::jsonb)$$,
   'P0001', 'position_mismatch', 'cross-position transfer is rejected');
-select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000013","in":"c0000000-0000-0000-0000-000000000021"}]'::jsonb)$$,
-  'P0001', 'max_3_per_team', 'club limit is enforced on transfers');
+select is(
+  (select count(*) from app.squad_players sp
+     join app.players p on p.id = sp.player_id
+    where sp.entry_id = (select id from app.entries where user_id = auth.uid())
+      and p.team_id = 'b0000000-0000-0000-0000-000000000001'),
+  4::bigint, 'the squad holds exactly four from batch 1 before the check');
+select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000010","in":"c0000000-0000-0000-0000-000000000029"}]'::jsonb)$$,
+  'P0001', 'max_4_per_batch', 'a 5th player from one batch is rejected on transfers');
 select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000015","in":"c0000000-0000-0000-0000-000000000022"}]'::jsonb)$$,
   'P0001', 'not_enough_budget', 'budget is enforced on transfers');
 select throws_ok($$select app.apply_transfers('[{"out":"c0000000-0000-0000-0000-000000000001","in":"c0000000-0000-0000-0000-000000000001"}]'::jsonb)$$,

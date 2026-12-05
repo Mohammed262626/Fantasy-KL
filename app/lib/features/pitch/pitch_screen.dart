@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -36,7 +37,8 @@ class PitchScreen extends ConsumerStatefulWidget {
   ConsumerState<PitchScreen> createState() => _PitchScreenState();
 }
 
-class _PitchScreenState extends ConsumerState<PitchScreen> {
+class _PitchScreenState extends ConsumerState<PitchScreen>
+    with WidgetsBindingObserver {
   // lineup draft — starters 0..10, bench 0..3 (player ids, null = empty)
   final List<String?> _starters = List<String?>.filled(11, null);
   final List<String?> _bench = List<String?>.filled(4, null);
@@ -51,6 +53,8 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   /// Player id that just changed (add / swap) — drives the 900ms ink mark.
   String? _justChanged;
   Timer? _justChangedTimer;
+  SharedPreferences? _prefsCache;
+  String? _lastDraftKey;
   FEntry? _entry;
 
   /// Selected tab (0 تشكيلتي · 1 النقاط · 2 الانتقالات).
@@ -61,10 +65,23 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   void initState() {
     super.initState();
     _restorePrefs();
+    WidgetsBinding.instance.addObserver(this);
+    SharedPreferences.getInstance().then((p) {
+      _prefsCache = p;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      unawaited(_saveDraft());
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_saveDraft());
     _scroll.dispose();
     _justChangedTimer?.cancel();
     super.dispose();
@@ -96,6 +113,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     } else {
       _starters[slot] = id;
     }
+    unawaited(_saveDraft());
   }
 
   FSquadPlayer? _byId(List<FSquadPlayer> squad, String? id) =>
@@ -318,7 +336,67 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
   /// Hydrates the local draft from the server lineup (or a legal default).
   /// Called synchronously during build, so the first frame after the skeleton
   /// always has filled slots.
+  // ------------------------------------------------------- draft autosave
+  //
+  // The board used to live only in memory: going to the background and being
+  // killed by the OS lost the XI you had arranged. The transfers screen already
+  // persisted its draft; this is the same idea (JSON in SharedPreferences).
+
+  String? get _draftKey {
+    final entry = _entry;
+    if (entry == null) return null;
+    final gw = ref.read(openGameweekProvider).value;
+    if (gw == null) return null;
+    return _lastDraftKey = 'pitch_draft_${entry.id}_${gw.id}';
+  }
+
+  Future<void> _saveDraft() async {
+    // dispose() calls this after the widget is gone: never touch ref there
+    final key = _lastDraftKey;
+    if (key == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      key,
+      jsonEncode({
+        'starters': _starters,
+        'bench': _bench,
+        'captain': _captain,
+        'vice': _vice,
+      }),
+    );
+  }
+
+  /// Local draft for this entry + gameweek, if it still fits the current squad.
+  LineupDraft? _readSavedDraft(List<FSquadPlayer> squad) {
+    final key = _draftKey;
+    if (key == null) return null;
+    final prefs = _prefsCache;
+    final raw = prefs?.getString(key);
+    if (raw == null) return null;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final starters = (map['starters'] as List).cast<String>();
+      final bench = (map['bench'] as List).cast<String>();
+      final ids = <String>{...starters, ...bench};
+      final squadIds = squad.map((s) => s.playerId).toSet();
+      // a transfer may have removed someone since the draft was written
+      if (ids.any((id) => !squadIds.contains(id)) || ids.length != 15) return null;
+      final captain = map['captain'] as String?;
+      final vice = map['vice'] as String?;
+      return LineupDraft(
+        starters: starters,
+        bench: bench,
+        captain: captain != null && ids.contains(captain) ? captain : null,
+        vice: vice != null && ids.contains(vice) ? vice : null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _hydrateLineup(LineupDraft? draft, List<FSquadPlayer> squad) {
+    // a local draft wins: it is the user's latest arrangement
+    draft = _readSavedDraft(squad) ?? draft;
     if (draft == null) {
       _fillDefault(squad);
     } else {
@@ -571,6 +649,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen> {
     final aId = _idAt(a), bId = _idAt(b);
     _setId(a, bId);
     _setId(b, aId);
+    unawaited(_saveDraft());
     if (_captain == aId) {
       _captain = bId;
     } else if (_captain == bId) {

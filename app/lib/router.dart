@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/app_lifecycle.dart';
 import 'core/notification_sync.dart';
 import 'core/paper_theme.dart';
 import 'core/push_banner.dart';
@@ -128,13 +129,15 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     return Scaffold(
-      body: Column(
-        children: [
-          const NotificationSync(),
-          const UpdateBanner(),
-          const PushSync(),
-          Expanded(child: child),
-        ],
+      body: AppLifecycleSync(
+        child: Column(
+          children: [
+            const NotificationSync(),
+            const UpdateBanner(),
+            const PushSync(),
+            Expanded(child: child),
+          ],
+        ),
       ),
       bottomNavigationBar: _KamsaNav(location: location),
     );

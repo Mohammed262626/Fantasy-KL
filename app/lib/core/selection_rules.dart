@@ -4,7 +4,7 @@
 // mirror it so the pickers don't offer choices that will be rejected:
 //   - 15 players, 2 GK / 5 DEF / 5 MID / 3 FWD
 //   - £100.0m budget
-//   - max 3 players per real team
+//   - max 4 players per batch (real team)
 //   - only `available` players
 //
 // They also understand a replacement: the outgoing player frees his price,
@@ -14,7 +14,7 @@ import '../core/models.dart';
 
 const double kSquadBudget = 100.0;
 const int kSquadSize = 15;
-const int kClubLimit = 3;
+const int kClubLimit = 4;
 const int kBenchSize = 4;
 const int kStartersSize = 11;
 

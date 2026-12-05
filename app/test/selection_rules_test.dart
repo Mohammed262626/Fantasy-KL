@@ -27,7 +27,7 @@ FSquadPlayer owned(String id, String position, String team,
       player: player(id, position, team, price: price),
     );
 
-/// 2 GK / 5 DEF / 5 MID / 3 FWD = 15 players at 6.5 = 97.5m, max 3 per club.
+/// 2 GK / 5 DEF / 5 MID / 3 FWD = 15 players at 6.5 = 97.5m, max 4 per batch.
 List<FSquadPlayer> fullSquad() => [
       owned('gk1', 'GK', 'T1'),
       owned('gk2', 'GK', 'T2'),
@@ -78,7 +78,7 @@ void main() {
         isFalse);
   });
 
-  test('max 3 per club', () {
+  test('max 4 per batch', () {
     final squad = fullSquad()..removeWhere((s) => s.player.position == 'DEF' && s.player.teamName == 'T1');
     // T1 still has gk1 + mid1 = 2 → the third is allowed
     expect(canBuyPlayer(player: player('d', 'DEF', 'T1'), squad: squad), isTrue);
@@ -139,8 +139,9 @@ void main() {
     );
   });
 
-  test('replacement of a club-mate keeps the club count legal', () {
-    // T1 has gk1, def1, mid1 (3). Selling mid1 for another T1 player is legal.
+  test('replacement of a batch-mate keeps the batch count legal', () {
+    // T1 has gk1, def1, mid1 (3). Selling mid1 for another T1 player is legal,
+    // and so is selling a non-T1 player: that would make four, still allowed.
     expect(
       canBuyPlayer(
         player: player('x', 'MID', 'T1'),
@@ -149,14 +150,32 @@ void main() {
       ),
       isTrue,
     );
-    // Selling a non-T1 player for a 4th T1 player is not.
     expect(
       canBuyPlayer(
         player: player('x', 'MID', 'T1'),
         squad: fullSquad(),
         replacingPlayerId: 'mid5',
       ),
+      isTrue,
+    );
+
+    // With four already from T1, replacing a non-T1 player would be the fifth.
+    final fourFromT1 = [
+      ...fullSquad().where((s) => s.playerId != 'mid5'),
+      FSquadPlayer(
+        playerId: 'extra',
+        purchasedPrice: 6.0,
+        player: player('extra', 'MID', 'T1'),
+      ),
+    ];
+    expect(
+      canBuyPlayer(
+        player: player('y', 'MID', 'T1'),
+        squad: fourFromT1,
+        replacingPlayerId: 'mid5',
+      ),
       isFalse,
+      reason: 'a fifth player from one batch must be rejected',
     );
   });
 
