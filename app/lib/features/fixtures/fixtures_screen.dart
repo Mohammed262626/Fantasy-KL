@@ -3,9 +3,11 @@ import '../../core/paper_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/kamsa_top_bar.dart';
-import '../../core/match_ticket.dart';import '../../core/models.dart';
+import '../../core/models.dart';
 import '../../core/paper_theme.dart';
+import '../../design/ffm_theme.dart';
 import '../home/home_providers.dart';
+import 'ffm_match_card.dart';
 
 /// المباريات — every gameweek's fixtures as paper tickets.
 class FixturesScreen extends ConsumerStatefulWidget {
@@ -102,7 +104,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
                       for (var i = 0; i < fixtures.length; i++) ...[
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: MatchTicket(fixture: fixtures[i], index: i + 1),
+                          child: FfmMatchCard(fixture: fixtures[i], index: i + 1),
                         ),
                         if (i != fixtures.length - 1) const SizedBox(height: 14),
                       ],
@@ -136,14 +138,19 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: paperCard(radius: 4, shadow: false),
+              decoration: Ffm.plateCard(
+                color: Ffm.panel,
+                radius: BorderRadius.circular(6),
+                border: const Color(0x33F6F1E7),
+              ),
               child: Column(
                 children: [
-                  Text('الجولة ${selected.number}', style: pTitle(14)),
+                  Text('الجولة ${selected.number}', style: Ffm.title(14)),
                   const SizedBox(height: 1),
                   Text(
                     selected.isPublished ? 'النتائج معتمدة' : 'مباريات لم تُلعب بعد',
-                    style: pLabel(9.5, color: P.muted),
+                    style: Ffm.label(9.5,
+                        color: selected.isPublished ? Ffm.green : Ffm.dim),
                   ),
                 ],
               ),
@@ -163,13 +170,17 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
   Widget _arrow({required PIconType icon, required bool enabled, required VoidCallback onTap}) {
     return Pressable(
       onTap: enabled ? onTap : null,
-      radius: 4,
+      radius: 6,
       child: Container(
         width: 42,
         height: 42,
         alignment: Alignment.center,
-        decoration: paperCard(radius: 4, shadow: false),
-        child: PIcon(icon, size: 18, color: enabled ? P.ink : P.hair),
+        decoration: Ffm.plateCard(
+          color: Ffm.panel,
+          radius: BorderRadius.circular(6),
+          border: const Color(0x33F6F1E7),
+        ),
+        child: PIcon(icon, size: 18, color: enabled ? Ffm.gold : Ffm.faint),
       ),
     );
   }
@@ -179,9 +190,9 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          PIcon(PIconType.calendar, size: 15, color: P.inkSoft),
+          const Icon(Icons.calendar_today_outlined, size: 14, color: Ffm.gold),
           const SizedBox(width: 6),
-          Text('تذاكر الجولة ${gw.number}', style: pTitle(15)),
+          Text('تذاكر الجولة ${gw.number}', style: Ffm.title(14, color: P.ink)),
         ],
       ),
     );

@@ -9,18 +9,13 @@ import '../../core/kamsa_top_bar.dart';
 import '../../core/models.dart';
 import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
+import '../../design/ffm_theme.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
 // ---------- design tokens (18-standings) ----------
 Color get _muted => K.textDim; // text-secondary
 Color get _sky => K.primary;
-Color get _rowA => K.canvas;
-Color get _rowB => K.navy;
-Color get _line => K.outline;
-Color get _tableHead => K.rowAlt;
-Color get _tableBg => K.canvas;
-Color get _tableBorder => K.outline;
 Color get _amberBadge => K.gold;
 
 /// GW points per entry for the latest published gameweek.
@@ -283,10 +278,10 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
   Widget _leagueNotice(String myBatch) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [K.navy, K.navy]),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: K.cyan.withValues(alpha: 0.3)),
+      decoration: Ffm.plateCard(
+        color: Ffm.panel,
+        radius: BorderRadius.circular(10),
+        border: Ffm.green.withValues(alpha: 0.4),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,11 +290,11 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: K.cyan.withValues(alpha: 0.1),
+              color: Ffm.plate,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: K.cyan.withValues(alpha: 0.4)),
+              border: Border.all(color: Ffm.green.withValues(alpha: 0.45)),
             ),
-            child: Icon(Icons.verified_outlined, size: 20, color: K.cyan),
+            child: const Icon(Icons.verified_outlined, size: 20, color: Ffm.green),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -308,15 +303,15 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
               children: [
                 Row(
                   children: [
-                    Text('نظام دوريات KaMSA التلقائي',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.text)),
+                    Text('نظام دوريات KaMSA التلقائي', style: Ffm.title(12)),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                      decoration: BoxDecoration(color: K.cyan, borderRadius: BorderRadius.circular(3)),
+                      decoration: BoxDecoration(
+                          color: Ffm.green, borderRadius: BorderRadius.circular(3)),
                       child: Text('مفعّل',
-                          style: TextStyle(
-                              fontSize: 9, fontWeight: FontWeight.w800, color: K.canvas)),
+                          style: Ffm.num(8.5,
+                              color: Ffm.plate, weight: FontWeight.w800)),
                     ),
                   ],
                 ),
@@ -325,7 +320,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                   myBatch.isEmpty
                       ? 'تسجيلك يشمل الدوري العام تلقائياً — دوري الدفعة يُضاف عند تحديد دفعتك.'
                       : 'أنت مسجل تلقائياً في الدوري العام ودوري دفعة $myBatch.',
-                  style: TextStyle(fontSize: 11, color: _muted.withValues(alpha: 0.8), height: 1.5),
+                  style: Ffm.label(11, color: Ffm.dim),
                 ),
               ],
             ),
@@ -352,90 +347,102 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     if (gw == null || leader == null) {
       return Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: K.navy,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: K.outline),
+        decoration: Ffm.plateCard(
+          color: Ffm.panel,
+          radius: BorderRadius.circular(10),
+          border: const Color(0x33F6F1E7),
         ),
         child: Text(
           gw == null
               ? 'لم تُنشر أي جولة بعد — سيظهر الأعلى نقاطاً هنا بعد اعتماد أول جولة.'
               : 'لم تُحتسب نتائج الجولة بعد.',
-          style: TextStyle(fontSize: 11.5, color: _muted.withValues(alpha: 0.8)),
+          style: Ffm.label(11.5, color: Ffm.dim),
         ),
       );
     }
     final pts = gwPoints[leader.entryId] ?? 0;
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [K.rowAlt, K.canvas]),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: K.outline),
+      clipBehavior: Clip.antiAlias,
+      decoration: Ffm.plateCard(
+        color: Ffm.plate,
+        radius: BorderRadius.circular(10),
+        border: Ffm.gold.withValues(alpha: 0.45),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: K.canvas,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: K.cyan.withValues(alpha: 0.5)),
-            ),
-            alignment: Alignment.center,
-            child: Text(_initials(leader.displayName),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: K.cyan)),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(color: K.cyan, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 5),
-                    Text('الأعلى في الجولة (GW${gw.number})',
-                        style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                            color: K.cyan)),
-                  ],
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Ffm.panelSoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Ffm.gold.withValues(alpha: 0.5)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(_initials(leader.displayName),
+                      style: Ffm.num(12, color: Ffm.gold, weight: FontWeight.w800)),
                 ),
-                const SizedBox(height: 2),
-                Text(leader.teamName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: K.text)),
-                Text(
-                  '${leader.displayName}${leader.batch.isEmpty ? '' : ' • دفعة ${leader.batch}'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: _muted.withValues(alpha: 0.8)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration:
+                                const BoxDecoration(color: Ffm.gold, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 5),
+                          Text('الأعلى في الجولة (GW${gw.number})',
+                              style: Ffm.label(9.5, color: Ffm.gold, spacing: 0.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(leader.teamName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Ffm.title(14, color: Ffm.white)),
+                      Text(
+                        '${leader.displayName}${leader.batch.isEmpty ? '' : ' • دفعة ${leader.batch}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Ffm.label(10.5, color: Ffm.dim),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Ffm.panelSoft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0x33F6F1E7)),
+                  ),
+                  child: Column(
+                    children: [
+                      Text('نقاط الجولة', style: Ffm.label(9, color: Ffm.dim)),
+                      Text('$pts',
+                          style: Ffm.num(19, color: Ffm.gold, weight: FontWeight.w800)),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: K.navy,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: K.outline),
-            ),
-            child: Column(
+          SizedBox(
+            height: kFfmBarHeight,
+            child: Row(
               children: [
-                Text('نقاط الجولة', style: TextStyle(fontSize: 10, color: _muted)),
-                Text('$pts',
-                    style: GoogleFonts.jetBrainsMono(
-                        fontSize: 18, fontWeight: FontWeight.w800, color: K.cyan, height: 1.15)),
+                Expanded(child: Container(color: Ffm.gold)),
+                Container(width: 34, color: Ffm.green),
               ],
             ),
           ),
@@ -449,32 +456,43 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
   Widget _table(List<LBRow> rows, Map<String, int> gwPoints, LBRow? me, int total, RankMove? rankMove) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: _tableBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _tableBorder),
+      decoration: Ffm.plateCard(
+        color: Ffm.panel,
+        radius: BorderRadius.circular(10),
+        border: const Color(0x33F6F1E7),
       ),
       child: Column(
         children: [
           // header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: _tableHead,
-              border: Border(bottom: BorderSide(color: K.outline)),
+            decoration: const BoxDecoration(
+              color: Ffm.band,
+              border: Border(bottom: BorderSide(color: Color(0x33F6F1E7))),
             ),
             child: Row(
               children: [
-                SizedBox(width: 34, child: Text('المركز', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted, letterSpacing: 0.3))),
-                Expanded(child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text('الفريق والمدرب', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted)),
+                SizedBox(
+                    width: 34,
+                    child: Text('المركز',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(10, color: Ffm.dim))),
+                Expanded(
+                    child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text('الفريق والمدرب',
+                      style: Ffm.label(10, color: Ffm.dim)),
                 )),
-                SizedBox(width: 40, child: Text('GW', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _muted))),
-                SizedBox(width: 52, child: Text('المجموع', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: K.cyan))),
+                SizedBox(
+                    width: 40,
+                    child: Text('GW',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(10, color: Ffm.dim))),
+                SizedBox(
+                    width: 52,
+                    child: Text('المجموع',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(10, color: Ffm.gold))),
               ],
             ),
           ),
@@ -482,7 +500,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text('لا يوجد مدربون بعد.',
-                  style: TextStyle(fontSize: 11.5, color: _muted.withValues(alpha: 0.7))),
+                  style: Ffm.label(11.5, color: Ffm.dim)),
             )
           else
             for (var i = 0; i < rows.length; i++)
@@ -501,12 +519,12 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
                 width: double.infinity,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  color: _tableHead,
-                  border: Border(top: BorderSide(color: K.outline)),
+                decoration: const BoxDecoration(
+                  color: Ffm.band,
+                  border: Border(top: BorderSide(color: Color(0x33F6F1E7))),
                 ),
                 child: Text('عرض الكل (${_n(total)})',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _sky)),
+                    style: Ffm.label(11.5, color: Ffm.gold)),
               ),
             ),
         ],
@@ -522,141 +540,172 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     required bool even,
     RankMove? move,
   }) {
-    final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    final bar = isMe
+        ? Ffm.green
+        : isLeader
+            ? Ffm.gold
+            : move == null || move.delta == 0
+                ? Ffm.faint
+                : move.climbed
+                    ? Ffm.green
+                    : Ffm.red;
+
+    return Container(
       decoration: BoxDecoration(
-        color: isMe ? K.rowAlt : (even ? _rowA : _rowB),
-        border: isMe
-            ? Border(top: BorderSide(color: K.cyan, width: 2), bottom: BorderSide(color: K.cyan, width: 2))
-            : Border(bottom: BorderSide(color: _line)),
+        color: isMe
+            ? const Color(0xFF242019)
+            : (even ? Ffm.plate : Ffm.panelSoft),
+        border: Border(
+          bottom: const BorderSide(color: Color(0x22F6F1E7)),
+          left: isMe
+              ? const BorderSide(color: Ffm.green, width: 3)
+              : isLeader
+                  ? const BorderSide(color: Ffm.gold, width: 3)
+                  : BorderSide.none,
+        ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 38,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${r.overallRank}',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.jetBrainsMono(
-                        fontSize: 13,
-                        fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
-                        color: isMe ? K.cyan : K.text)),
-                // real FPL movement: ▲ climbed / ▼ dropped since the last GW
-                if (isMe && move != null && move.delta != 0)
-                  Text(
-                    move.climbed ? '▲${move.delta}' : '▼${move.delta.abs()}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                      color: move.climbed ? K.green : K.red,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: K.canvas,
-                    border: Border.all(
-                      color: isMe
-                          ? K.cyan
-                          : (isLeader ? _amberBadge.withValues(alpha: 0.7) : K.green),
-                      width: isMe ? 2 : 1,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(_initials(r.displayName),
-                      style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: isMe ? K.cyan : _muted)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
+                SizedBox(
+                  width: 36,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(r.teamName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700, color: K.text)),
+                      Text('${r.overallRank}',
+                          textAlign: TextAlign.center,
+                          style: Ffm.num(13,
+                              color: isLeader
+                                  ? Ffm.gold
+                                  : isMe
+                                      ? Ffm.green
+                                      : Ffm.white,
+                              weight: FontWeight.w800)),
+                      // real FPL movement: ▲ climbed / ▼ dropped since last GW
+                      if (isMe && move != null && move.delta != 0)
+                        Text(
+                          move.climbed ? '▲${move.delta}' : '▼${move.delta.abs()}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'monospace',
+                            color: move.climbed ? Ffm.green : Ffm.red,
                           ),
-                          if (isLeader) ...[
-                            const SizedBox(width: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                              decoration: BoxDecoration(
-                                  color: _amberBadge, borderRadius: BorderRadius.circular(3)),
-                              child: Text('1#',
-                                  style: TextStyle(
-                                      fontSize: 9, fontWeight: FontWeight.w800, color: K.canvas)),
-                            ),
-                          ],
-                          if (isMe) ...[
-                            const SizedBox(width: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                              decoration: BoxDecoration(
-                                  color: K.cyan, borderRadius: BorderRadius.circular(3)),
-                              child: Text('فريقك',
-                                  style: TextStyle(
-                                      fontSize: 9, fontWeight: FontWeight.w900, color: K.canvas)),
-                            ),
-                          ],
-                        ],
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Ffm.plate,
+                          border: Border.all(
+                            color: isMe
+                                ? Ffm.green
+                                : (isLeader ? Ffm.gold : Ffm.kit(r.batch)),
+                            width: isMe ? 2 : 1.2,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(_initials(r.displayName),
+                            style: Ffm.num(9,
+                                color: isMe
+                                    ? Ffm.green
+                                    : isLeader
+                                        ? Ffm.gold
+                                        : Ffm.dim,
+                                weight: FontWeight.w700)),
                       ),
-                      Text(
-                        '${r.displayName}${r.batch.isEmpty ? '' : ' • دفعة ${r.batch}'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5, color: _muted.withValues(alpha: 0.8)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(r.teamName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Ffm.title(12, color: Ffm.white)),
+                                ),
+                                if (isLeader) ...[
+                                  const SizedBox(width: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 1),
+                                    decoration: BoxDecoration(
+                                        color: Ffm.gold,
+                                        borderRadius: BorderRadius.circular(3)),
+                                    child: Text('1#',
+                                        style: Ffm.num(8.5,
+                                            color: Ffm.plate,
+                                            weight: FontWeight.w800)),
+                                  ),
+                                ],
+                                if (isMe) ...[
+                                  const SizedBox(width: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                        color: Ffm.green,
+                                        borderRadius: BorderRadius.circular(3)),
+                                    child: Text('فريقك',
+                                        style: Ffm.label(8.5,
+                                            color: Ffm.plate, spacing: 0)),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Text(
+                              '${r.displayName}${r.batch.isEmpty ? '' : ' • دفعة ${r.batch}'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Ffm.label(10, color: Ffm.dim),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
+                SizedBox(
+                  width: 40,
+                  child: Text(gwPts?.toString() ?? '—',
+                      textAlign: TextAlign.center,
+                      style: Ffm.num(11, color: Ffm.dim)),
+                ),
+                SizedBox(
+                  width: 52,
+                  child: Text('${r.totalPoints}',
+                      textAlign: TextAlign.center,
+                      style: Ffm.num(13.5,
+                          color: isLeader
+                              ? Ffm.gold
+                              : isMe
+                                  ? Ffm.green
+                                  : Ffm.white,
+                          weight: FontWeight.w800)),
+                ),
               ],
             ),
           ),
-          SizedBox(
-            width: 40,
-            child: Text(gwPts?.toString() ?? '—',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.jetBrainsMono(fontSize: 11.5, color: _muted)),
-          ),
-          SizedBox(
-            width: 52,
-            child: Text('${r.totalPoints}',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.jetBrainsMono(
-                    fontSize: 13.5,
-                    fontWeight: isMe ? FontWeight.w800 : FontWeight.w700,
-                    color: isMe || isLeader ? K.cyan : K.text)),
-          ),
+          SizedBox(height: kFfmBarHeight, child: Container(color: bar)),
         ],
       ),
-    );
-
-    if (!isMe) return content;
-    return Container(
-      decoration: BoxDecoration(
-        boxShadow: [BoxShadow(color: K.cyan.withValues(alpha: 0.22), blurRadius: 15)],
-      ),
-      child: content,
     );
   }
 

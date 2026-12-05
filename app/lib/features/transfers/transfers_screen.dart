@@ -14,13 +14,14 @@ import '../../core/notifications.dart';
 import '../../core/selection_rules.dart';
 import '../../core/skeleton_pages.dart';
 import '../../core/theme.dart';
+import '../../design/ffm_player_plate.dart';
+import '../../design/ffm_theme.dart';
 import '../home/home_providers.dart';
 import '../pitch/pitch_providers.dart';
 
 // ---------- design tokens (10-transfers / 09-transfer-confirm) ----------
 Color get _muted => K.textDim;
 Color get _panel => K.navy;
-Color get _panel2 => K.panel;
 Color get _surface2 => K.rowAlt;
 Color get _border => K.outline;
 Color get _emerald => K.green;
@@ -321,18 +322,18 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       return Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: _border), right: BorderSide(color: _border)),
+          decoration: const BoxDecoration(
+            border: Border.symmetric(
+              vertical: BorderSide(color: Color(0x22F6F1E7)),
+            ),
           ),
           child: Column(
             children: [
-              Text(label, style: TextStyle(fontSize: 10.5, color: _muted, height: 1)),
+              Text(label, style: Ffm.label(10.5, color: Ffm.dim, spacing: 0)),
               const SizedBox(height: 4),
               value,
               const SizedBox(height: 3),
-              Text(caption,
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 8.5, color: _muted.withValues(alpha: 0.8), letterSpacing: 0.3)),
+              Text(caption, style: Ffm.num(8, color: Ffm.faint)),
             ],
           ),
         ),
@@ -340,9 +341,9 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     }
 
     return Container(
-      decoration: BoxDecoration(
-        color: _panel2,
-        border: Border(bottom: BorderSide(color: _border)),
+      decoration: const BoxDecoration(
+        color: Ffm.band,
+        border: Border(bottom: BorderSide(color: Color(0x33F6F1E7))),
       ),
       child: Row(
         children: [
@@ -351,11 +352,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.autorenew, size: 15, color: K.cyan),
+                const Icon(Icons.autorenew, size: 15, color: Ffm.green),
                 const SizedBox(width: 2),
                 Text('$freeLeft',
-                    style: GoogleFonts.jetBrainsMono(
-                        fontSize: 15, fontWeight: FontWeight.w800, color: K.cyan, height: 1)),
+                    style: Ffm.num(15, color: Ffm.green, weight: FontWeight.w800)),
               ],
             ),
             'FREE TRANSFER',
@@ -363,8 +363,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           cell(
             'الميزانية في البنك',
             Text(_money(remaining),
-                style: GoogleFonts.jetBrainsMono(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: K.amber, height: 1)),
+                style: Ffm.num(14, color: Ffm.gold, weight: FontWeight.w800)),
             'IN BANK',
           ),
           cell(
@@ -373,15 +372,15 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('-$hits',
-                    style: GoogleFonts.jetBrainsMono(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: hits > 0 ? _danger : _muted,
-                        height: 1)),
+                    style: Ffm.num(15,
+                        color: hits > 0 ? Ffm.red : Ffm.faint,
+                        weight: FontWeight.w800)),
                 const SizedBox(width: 2),
                 Text('pts',
                     style: TextStyle(
-                        fontSize: 10, fontWeight: FontWeight.w700, color: hits > 0 ? _danger : _muted)),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: hits > 0 ? Ffm.red : Ffm.faint)),
               ],
             ),
             'COST',
@@ -417,56 +416,55 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   Widget _pendingCard(List<_Pending> pending, double delta, double remaining) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: _panel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _border),
+      decoration: Ffm.plateCard(
+        color: Ffm.panel,
+        radius: BorderRadius.circular(10),
+        border: const Color(0x33F6F1E7),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: _panel2,
-              border: Border(bottom: BorderSide(color: _border)),
+            decoration: const BoxDecoration(
+              color: Ffm.band,
+              border: Border(bottom: BorderSide(color: Color(0x33F6F1E7))),
             ),
             child: Row(
               children: [
-                Icon(Icons.swap_horiz, size: 18, color: K.cyan),
+                const Icon(Icons.swap_horiz, size: 18, color: Ffm.green),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('التبديلات المجهزة للجولة',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: K.text)),
+                      style: Ffm.title(13, color: Ffm.white)),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: K.canvas,
+                    color: Ffm.panelSoft,
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: K.cyan.withValues(alpha: 0.3)),
+                    border: Border.all(color: const Color(0x33F6F1E7), width: 0.8),
                   ),
-                  child: Text('${pending.length} مجهزة (Pending)',
-                      style: GoogleFonts.jetBrainsMono(
-                          fontSize: 9.5, fontWeight: FontWeight.w700, color: K.cyan)),
+                  child: Text('${pending.length} مجهزة',
+                      style: Ffm.num(9.5, color: Ffm.gold, weight: FontWeight.w700)),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(9),
             child: pending.isEmpty
                 ? Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: K.canvas,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _border),
+                    decoration: Ffm.plateCard(
+                      color: Ffm.plate,
+                      radius: BorderRadius.circular(8),
+                      border: const Color(0x22F6F1E7),
                     ),
                     child: Text(
                       'لا توجد انتقالات مجهزة — اضغط + بجانب لاعب في السوق لبدء انتقال.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11.5, color: _muted.withValues(alpha: 0.85)),
+                      style: Ffm.label(11.5, color: Ffm.dim),
                     ),
                   )
                 : Column(
@@ -480,23 +478,22 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: _panel2,
-              border: Border(top: BorderSide(color: _border)),
+            decoration: const BoxDecoration(
+              color: Ffm.band,
+              border: Border(top: BorderSide(color: Color(0x33F6F1E7))),
             ),
             child: Row(
               children: [
                 Text('فارق الرصيد المحسوب:',
-                    style: TextStyle(fontSize: 10.5, color: _muted)),
+                    style: Ffm.label(10.5, color: Ffm.dim)),
                 const Spacer(),
                 Text(_money(-delta),
-                    style: GoogleFonts.jetBrainsMono(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: delta > 0 ? _danger : _emerald)),
+                    style: Ffm.num(11.5,
+                        color: delta > 0 ? Ffm.red : Ffm.green,
+                        weight: FontWeight.w800)),
                 const SizedBox(width: 4),
-                Text('(الميزانية المتبقية ${_money(remaining)})',
-                    style: TextStyle(fontSize: 9.5, color: K.cyan, fontWeight: FontWeight.w600)),
+                Text('(المتبقي ${_money(remaining)})',
+                    style: Ffm.label(9.5, color: Ffm.gold)),
               ],
             ),
           ),
@@ -523,11 +520,11 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
             width: 20,
             height: 20,
             decoration: BoxDecoration(
-              color: _panel2,
+              color: Ffm.plate,
               shape: BoxShape.circle,
-              border: Border.all(color: _border),
+              border: Border.all(color: const Color(0x33F6F1E7)),
             ),
-            child: Icon(Icons.swap_vert, size: 13, color: K.cyan),
+            child: const Icon(Icons.swap_vert, size: 13, color: Ffm.gold),
           ),
         ),
         Transform.translate(
@@ -552,70 +549,37 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     required bool incoming,
     required VoidCallback onRemove,
   }) {
-    final accent = incoming ? _emerald : _danger;
-    return Container(
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: K.canvas,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: accent.withValues(alpha: incoming ? 0.5 : 0.4)),
+    final accent = incoming ? Ffm.green : Ffm.red;
+    return FfmPlayerPlate(
+      player: player,
+      accent: accent,
+      subtitle: incoming ? 'سعر الشراء' : 'سعر البيع',
+      leading: Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+        child: Icon(incoming ? Icons.arrow_upward : Icons.arrow_downward,
+            size: 14, color: Ffm.plate),
       ),
-      child: Row(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            child: Icon(incoming ? Icons.arrow_upward : Icons.arrow_downward,
-                size: 14, color: incoming ? K.canvas : K.text),
-          ),
-          const SizedBox(width: 8),
-          _kit(accent),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(player.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: incoming ? _emerald : K.text)),
-                    ),
-                    const SizedBox(width: 4),
-                    _posChip(player),
-                  ],
-                ),
-                Text(player.teamName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: _muted)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(_money(price),
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 12.5, fontWeight: FontWeight.w700, color: accent)),
-              Text(incoming ? 'سعر الشراء' : 'سعر البيع',
-                  style: TextStyle(fontSize: 8.5, color: _muted)),
+                  style: Ffm.num(12, color: accent, weight: FontWeight.w800)),
+              Text(incoming ? 'شراء' : 'بيع',
+                  style: Ffm.label(8.5, color: Ffm.faint)),
             ],
           ),
           const SizedBox(width: 2),
           InkWell(
             onTap: onRemove,
             borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(Icons.close, size: 15, color: _muted.withValues(alpha: 0.7)),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.close, size: 15, color: Ffm.dim),
             ),
           ),
         ],
@@ -634,15 +598,15 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(
-              color: active ? K.cyan : Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
+              color: active ? Ffm.green : Colors.transparent,
+              borderRadius: BorderRadius.circular(5),
             ),
             alignment: Alignment.center,
             child: Text(label,
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: active ? K.canvas : _muted)),
+                    color: active ? Ffm.plate : Ffm.dim)),
           ),
         ),
       );
@@ -660,10 +624,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
           itemBuilder: (_) => items,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-            decoration: BoxDecoration(
-              color: _panel,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _border),
+            decoration: Ffm.plateCard(
+              color: Ffm.plate,
+              radius: BorderRadius.circular(6),
+              border: const Color(0x33F6F1E7),
             ),
             child: Row(
               children: [
@@ -671,10 +635,9 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
                   child: Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11.5, fontWeight: FontWeight.w600, color: K.text)),
+                      style: Ffm.label(11.5, color: Ffm.white)),
                 ),
-                Icon(Icons.expand_more, size: 16, color: _muted),
+                const Icon(Icons.expand_more, size: 16, color: Ffm.dim),
               ],
             ),
           ),
@@ -686,26 +649,26 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-          decoration: BoxDecoration(
-            color: _panel,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _border),
+          decoration: Ffm.plateCard(
+            color: Ffm.plate,
+            radius: BorderRadius.circular(6),
+            border: const Color(0x33F6F1E7),
           ),
           child: Row(
             children: [
-              Icon(Icons.search, size: 18, color: _muted),
+              const Icon(Icons.search, size: 18, color: Ffm.dim),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
-                  style: TextStyle(fontSize: 12.5, color: K.text),
-                  cursorColor: K.cyan,
+                  style: const TextStyle(fontSize: 12.5, color: Ffm.white),
+                  cursorColor: Ffm.green,
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     hintText: 'بحث بالاسم أو الدفعة...',
-                    hintStyle: TextStyle(fontSize: 12.5, color: _muted.withValues(alpha: 0.9)),
+                    hintStyle: Ffm.label(12.5, color: Ffm.faint),
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                 ),
@@ -720,7 +683,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
                     _sort = 'points';
                   });
                 },
-                child: Icon(Icons.tune, size: 18, color: _muted),
+                child: const Icon(Icons.tune, size: 18, color: Ffm.dim),
               ),
             ],
           ),
@@ -728,10 +691,10 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: _panel,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _border),
+          decoration: Ffm.plateCard(
+            color: Ffm.plate,
+            radius: BorderRadius.circular(6),
+            border: const Color(0x33F6F1E7),
           ),
           child: Row(
             children: [
@@ -784,58 +747,66 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     List<_Pending> pending,
     bool canTrade,
   ) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: _panel2,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-            border: Border(
-              top: BorderSide(color: _border),
-              left: BorderSide(color: _border),
-              right: BorderSide(color: _border),
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: Ffm.plateCard(
+        color: Ffm.panel,
+        radius: BorderRadius.circular(10),
+        border: const Color(0x33F6F1E7),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: const BoxDecoration(
+              color: Ffm.band,
+              border: Border(bottom: BorderSide(color: Color(0x33F6F1E7))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('قائمة سوق اللاعبين (${market.length} لاعب)',
+                      style: Ffm.title(11, color: Ffm.white)),
+                ),
+                SizedBox(
+                    width: 42,
+                    child: Text('السعر',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(9.5, color: Ffm.dim))),
+                SizedBox(
+                    width: 32,
+                    child: Text('نقاط',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(9.5, color: Ffm.dim))),
+                SizedBox(
+                    width: 52,
+                    child: Text('القادمة',
+                        textAlign: TextAlign.center,
+                        style: Ffm.label(9.5, color: Ffm.dim))),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text('قائمة سوق اللاعبين (${market.length} لاعب)',
-                    style: TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700, color: K.text)),
-              ),
-              SizedBox(width: 46, child: Text('السعر', textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700))),
-              SizedBox(width: 34, child: Text('النقاط', textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700))),
-              SizedBox(width: 56, child: Text('القادمة', textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: _muted, fontWeight: FontWeight.w700))),
-            ],
-          ),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: _panel,
-            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
-            border: Border.all(color: _border),
-          ),
-          child: market.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Text('لا يوجد لاعبون مطابقون لهذا البحث.',
-                      style: TextStyle(fontSize: 11.5, color: _muted.withValues(alpha: 0.8))),
-                )
-              : Column(
-                  children: [
-                    for (var i = 0; i < market.length; i++) ...[
-                      if (i > 0) Divider(height: 1, thickness: 1, color: _border),
-                      _marketRow(market[i], points[market[i].id], fixtures[market[i].teamName],
-                          squad, pending, canTrade),
-                    ],
+          if (market.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text('لا يوجد لاعبون مطابقون لهذا البحث.',
+                  style: Ffm.label(11.5, color: Ffm.dim)),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(
+                children: [
+                  for (var i = 0; i < market.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 5),
+                    _marketRow(market[i], points[market[i].id],
+                        fixtures[market[i].teamName], squad, pending, canTrade),
                   ],
-                ),
-        ),
-      ],
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -847,108 +818,76 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     List<_Pending> pending,
     bool canTrade,
   ) {
-    return InkWell(
-      onTap: canTrade ? () => _pickOut(p, squad, pending) : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        child: Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: FfmPlayerPlate(
+        player: p,
+        accent: canTrade ? Ffm.green : Ffm.dim,
+        onTap: canTrade ? () => _pickOut(p, squad, pending) : null,
+        leading: Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: canTrade ? Ffm.green : Ffm.panelSoft,
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0x33F6F1E7), width: 0.8),
+          ),
+          child: Icon(Icons.add,
+              size: 15, color: canTrade ? Ffm.plate : Ffm.dim),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: canTrade ? K.cyan : _surface2,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.add,
-                  size: 16, color: canTrade ? K.canvas : _muted, weight: 700),
-            ),
-            const SizedBox(width: 7),
-            _kit(K.cyan),
-            const SizedBox(width: 7),
-            Expanded(
+            SizedBox(
+              width: 42,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 12.3, fontWeight: FontWeight.w700, color: K.text)),
-                      ),
-                      const SizedBox(width: 4),
-                      _posChip(p),
-                    ],
-                  ),
-                  Text(p.teamName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 9.8, color: _muted)),
+                  Text(_money(p.price), style: Ffm.num(11, weight: FontWeight.w800)),
+                  Text('السعر', style: Ffm.label(8, color: Ffm.faint)),
                 ],
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             SizedBox(
-              width: 46,
-              child: Text(_money(p.price),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 11.5, fontWeight: FontWeight.w700, color: K.text)),
+              width: 32,
+              child: Column(
+                children: [
+                  Text('${pts ?? 0}',
+                      style: Ffm.num(11, color: Ffm.gold, weight: FontWeight.w800)),
+                  Text('نقطة', style: Ffm.label(8, color: Ffm.faint)),
+                ],
+              ),
             ),
-            SizedBox(
-              width: 34,
-              child: Text('${pts ?? 0}',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.jetBrainsMono(
-                      fontSize: 11.5, fontWeight: FontWeight.w800, color: K.cyan)),
-            ),
-            SizedBox(
-              width: 56,
-              child: fixture == null
-                  ? Center(
-                      child: Text('—', style: TextStyle(fontSize: 11, color: _muted)))
-                  : Container(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      decoration: BoxDecoration(
-                        color: fixture.home ? _emerald : _muted,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '${fixture.opp} (${fixture.home ? 'H' : 'A'})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 8.8, fontWeight: FontWeight.w800, color: K.canvas),
-                      ),
-                    ),
-            ),
+            const SizedBox(width: 3),
+            SizedBox(width: 52, child: _fixtureBadge(fixture)),
           ],
         ),
       ),
     );
   }
 
-  Widget _posChip(FPlayer p) {
+  Widget _fixtureBadge(({String opp, bool home})? fixture) {
+    if (fixture == null) {
+      return Center(
+          child: Text('—', style: Ffm.label(11, color: Ffm.faint)));
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       decoration: BoxDecoration(
-        color: K.canvas,
-        borderRadius: BorderRadius.circular(3),
+        color: fixture.home ? Ffm.green : Ffm.panelSoft,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: const Color(0x33F6F1E7), width: 0.8),
       ),
-      child: Text(p.positionAr,
-          style: GoogleFonts.jetBrainsMono(fontSize: 8.5, color: _muted, fontWeight: FontWeight.w700)),
-    );
-  }
-
-  Widget _kit(Color accent) {
-    return SizedBox(
-      width: 24,
-      height: 26,
-      child: Icon(Icons.shield, size: 22, color: accent),
+      alignment: Alignment.center,
+      child: Text(
+        '${fixture.opp} (${fixture.home ? 'H' : 'A'})',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Ffm.label(8.5,
+            color: fixture.home ? Ffm.plate : Ffm.dim,
+            spacing: 0),
+      ),
     );
   }
 
