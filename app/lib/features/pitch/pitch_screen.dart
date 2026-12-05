@@ -49,6 +49,7 @@ class _PitchScreenState extends ConsumerState<PitchScreen>
   bool _lineupReady = false;
   bool _blocked = false;
   bool _creatingEntry = false;
+  bool _hasSavedLineup = false;
 
   /// Player id that just changed (add / swap) — drives the 900ms ink mark.
   String? _justChanged;
@@ -198,7 +199,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen>
     try {
       await ref.read(dbProvider).rpc('create_my_entry', params: {'p_name': teamName});
       await invalidateGameData(ref);
-      if (mounted) _snack('تم إنشاء فريقك — اختار لاعبيك');
+      if (mounted) {
+        _snack('تم إنشاء فريقك — اختار لاعبيك');
+        context.go('/build-squad');
+      }
     } catch (e) {
       if (mounted) _snack(squadErrorAr(_errText(e)));
     } finally {
@@ -512,10 +516,10 @@ class _PitchScreenState extends ConsumerState<PitchScreen>
   void _slotMenu(int slot, FSquadPlayer sp) {
     if (_blocked) return;
     final isBench = _isBench(slot);
-    // A legal squad is exactly 15, so a plain "remove" would drop it below the
-    // minimum. Removal is only offered when the squad is above the floor — which
-    // it never is — so players leave via "تبديل اللاعب" (sell + buy) instead.
-    final canRemove = _currentSquad().length > 15;
+    // Removing a player would invalidate an already-saved XI, so it stays
+    // behind "تبديل اللاعب" once a lineup exists. Before that (first-time or
+    // partial squad) removal is just an undo and must be available.
+    final canRemove = !_hasSavedLineup;
     showModalBottomSheet(
       context: context,
       backgroundColor: K.surface,
@@ -835,7 +839,8 @@ class _PitchScreenState extends ConsumerState<PitchScreen>
     // Hydrate synchronously on the first data frame.
     final squadIds = squadList.map((s) => s.playerId).toSet();
     _blocked = false;
-    if (entry != null && squadList.isNotEmpty) {
+    _hasSavedLineup = draft != null;
+    if (entry != null) {
       if (!_lineupReady) {
         _hydrateLineup(draft, squadList);
       } else {
@@ -997,7 +1002,38 @@ class _PitchScreenState extends ConsumerState<PitchScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (squadList.length < 15)
+                      if (squadList.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                            decoration: BoxDecoration(
+                              color: K.cyan.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: K.cyan.withValues(alpha: 0.45)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(Icons.sports_soccer, color: K.cyan, size: 20),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'فريقك فارغ — ابنِ تشكيلتك الأولى على الملعب',
+                                    style: TextStyle(fontSize: 11.5, color: K.text, height: 1.3),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                FilledButton(
+                                  onPressed: () => context.go('/build-squad'),
+                                  style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                                  child: const Text('ابدأ البناء'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (squadList.length < 15)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
                           child: Container(

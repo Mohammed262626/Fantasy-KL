@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/kamsa_top_bar.dart' show money;
 import '../../core/models.dart';
 import '../../core/selection_rules.dart';
 import '../../core/theme.dart';
@@ -114,8 +115,10 @@ class _PlayerPickerSheetState extends ConsumerState<PlayerPickerSheet> {
                               color: _posCount(pos) >= _posCap(pos) ? K.amber : K.textDim,
                             ),
                           ),
-                        Text('ميزانية £100m',
-                            style: TextStyle(fontSize: 10.5, color: K.textDim)),
+                        Text(
+                          'المتبقي ${money(kSquadBudget - squadSpend(widget.squad))}',
+                          style: TextStyle(fontSize: 10.5, color: K.textDim),
+                        ),
                       ],
                     ),
                   ],

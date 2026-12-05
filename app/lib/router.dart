@@ -15,6 +15,7 @@ import 'features/auth/login_screen.dart';
 import 'features/fixtures/fixtures_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/pitch/pitch_screen.dart';
+import 'features/pitch/squad_builder_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/rules/rules_screen.dart';
 import 'features/standings/standings_screen.dart';
@@ -57,6 +58,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/update',
         name: 'update',
         builder: (context, state) => const UpdateScreen(),
+      ),
+      // first-time squad selection — full-screen flow, no bottom nav
+      GoRoute(
+        path: '/build-squad',
+        name: 'build-squad',
+        builder: (context, state) => const SquadBuilderScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => HomeShell(child: child),
