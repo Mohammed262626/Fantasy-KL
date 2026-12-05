@@ -45,6 +45,28 @@ class PushNotice {
 ///
 /// Keys:
 ///   FCM_PROJECT_ID, FCM_APP_ID, FCM_API_KEY, FCM_SENDER_ID
+/// Pure mapping of the four `.env` values to Firebase options, so the wiring
+/// can be tested without a device.
+FirebaseOptions? firebaseOptionsFrom({
+  required String projectId,
+  required String appId,
+  required String apiKey,
+  required String senderId,
+}) {
+  if (projectId.trim().isEmpty ||
+      appId.trim().isEmpty ||
+      apiKey.trim().isEmpty ||
+      senderId.trim().isEmpty) {
+    return null;
+  }
+  return FirebaseOptions(
+    projectId: projectId.trim(),
+    appId: appId.trim(),
+    apiKey: apiKey.trim(),
+    messagingSenderId: senderId.trim(),
+  );
+}
+
 class PushService {
   PushService._();
   static final instance = PushService._();
@@ -76,19 +98,11 @@ class PushService {
       return fallback.trim();
     }
 
-    final projectId = read('FCM_PROJECT_ID', const String.fromEnvironment('FCM_PROJECT_ID'));
-    final appId = read('FCM_APP_ID', const String.fromEnvironment('FCM_APP_ID'));
-    final apiKey = read('FCM_API_KEY', const String.fromEnvironment('FCM_API_KEY'));
-    final senderId = read('FCM_SENDER_ID', const String.fromEnvironment('FCM_SENDER_ID'));
-
-    if (projectId.isEmpty || appId.isEmpty || apiKey.isEmpty || senderId.isEmpty) {
-      return null;
-    }
-    return FirebaseOptions(
-      projectId: projectId,
-      appId: appId,
-      apiKey: apiKey,
-      messagingSenderId: senderId,
+    return firebaseOptionsFrom(
+      projectId: read('FCM_PROJECT_ID', const String.fromEnvironment('FCM_PROJECT_ID')),
+      appId: read('FCM_APP_ID', const String.fromEnvironment('FCM_APP_ID')),
+      apiKey: read('FCM_API_KEY', const String.fromEnvironment('FCM_API_KEY')),
+      senderId: read('FCM_SENDER_ID', const String.fromEnvironment('FCM_SENDER_ID')),
     );
   }
 

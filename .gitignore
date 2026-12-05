@@ -29,3 +29,7 @@ desktop.ini
 
 # third-party APK dumps — keep them out of the repo
 *.apk
+
+# Firebase keys — never commit
+google-services*.json
+*adminsdk*.json
