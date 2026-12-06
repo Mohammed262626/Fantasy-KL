@@ -1,0 +1,362 @@
+// Models for the University Fantasy League app (public.uni_* tables).
+
+import 'package:flutter/material.dart';
+
+double _d(dynamic v, [double fallback = 0]) =>
+    v == null ? fallback : (v as num).toDouble();
+
+int _i(dynamic v, [int fallback = 0]) =>
+    v == null ? fallback : (v as num).toInt();
+
+Color? _hexColor(String? hex) {
+  if (hex == null || hex.isEmpty) return null;
+  var h = hex.replaceAll('#', '').trim();
+  if (h.length == 6) h = 'FF$h';
+  final value = int.tryParse(h, radix: 16);
+  return value == null ? null : Color(value);
+}
+
+class UniClub {
+  final String id;
+  final String name;
+  final String shortName;
+  final Color color;
+  final String? logoUrl;
+
+  UniClub({
+    required this.id,
+    required this.name,
+    required this.shortName,
+    this.color = const Color(0xFF1D4630),
+    this.logoUrl,
+  });
+
+  factory UniClub.fromJson(Map<String, dynamic> j) => UniClub(
+        id: j['id'] as String,
+        name: (j['name'] ?? '') as String,
+        shortName: (j['short_name'] ?? '') as String,
+        color: _hexColor(j['color'] as String?) ?? const Color(0xFF1D4630),
+        logoUrl: j['logo_url'] as String?,
+      );
+}
+
+class UniPlayer {
+  final String id;
+  final String clubId;
+  final String name;
+  final String position; // GK | DEF | MID | FWD
+  final double price;
+  final String? photoUrl;
+  final bool isActive;
+  final UniClub? club;
+
+  UniPlayer({
+    required this.id,
+    required this.clubId,
+    required this.name,
+    required this.position,
+    required this.price,
+    this.photoUrl,
+    this.isActive = true,
+    this.club,
+  });
+
+  bool get isGk => position == 'GK';
+
+  String get positionShort => position;
+
+  factory UniPlayer.fromJson(Map<String, dynamic> j) {
+    final clubJson = j['uni_clubs'];
+    return UniPlayer(
+      id: j['id'] as String,
+      clubId: j['club_id'] as String,
+      name: (j['name'] ?? '') as String,
+      position: (j['position'] ?? 'MID') as String,
+      price: _d(j['price'], 4),
+      photoUrl: j['photo_url'] as String?,
+      isActive: (j['is_active'] ?? true) as bool,
+      club: clubJson is Map<String, dynamic> ? UniClub.fromJson(clubJson) : null,
+    );
+  }
+}
+
+class UniSquadPlayer {
+  final String id;
+  final UniPlayer player;
+  final bool isStarter;
+  final bool isCaptain;
+  final bool isVice;
+  final int? subOrder;
+  final double purchasePrice;
+
+  UniSquadPlayer({
+    required this.id,
+    required this.player,
+    required this.isStarter,
+    required this.isCaptain,
+    required this.isVice,
+    this.subOrder,
+    required this.purchasePrice,
+  });
+
+  factory UniSquadPlayer.fromJson(Map<String, dynamic> j) => UniSquadPlayer(
+        id: j['id'] as String,
+        player: UniPlayer.fromJson(
+            (j['uni_players'] as Map).cast<String, dynamic>()),
+        isStarter: (j['is_starter'] ?? false) as bool,
+        isCaptain: (j['is_captain'] ?? false) as bool,
+        isVice: (j['is_vice'] ?? false) as bool,
+        subOrder: j['sub_order'] == null ? null : _i(j['sub_order']),
+        purchasePrice: _d(j['purchase_price']),
+      );
+}
+
+class UniSquad {
+  final String id;
+  final String userId;
+  final String name;
+  final double bank;
+  final int freeTransfers;
+  final List<UniSquadPlayer> players;
+
+  UniSquad({
+    required this.id,
+    required this.userId,
+    required this.name,
+    required this.bank,
+    required this.freeTransfers,
+    this.players = const [],
+  });
+
+  List<UniSquadPlayer> get starters =>
+      players.where((p) => p.isStarter).toList()
+        ..sort((a, b) => a.player.position == b.player.position
+            ? a.player.name.compareTo(b.player.name)
+            : _posOrder(a.player.position)
+                .compareTo(_posOrder(b.player.position)));
+
+  List<UniSquadPlayer> get bench {
+    final list = players.where((p) => !p.isStarter).toList()
+      ..sort((a, b) => (a.subOrder ?? 9).compareTo(b.subOrder ?? 9));
+    return list;
+  }
+
+  UniSquadPlayer? get captain =>
+      players.where((p) => p.isCaptain).firstOrNull;
+
+  UniSquadPlayer? get vice => players.where((p) => p.isVice).firstOrNull;
+
+  factory UniSquad.fromJson(Map<String, dynamic> j) {
+    final raw = (j['uni_squad_players'] as List?) ?? const [];
+    return UniSquad(
+      id: j['id'] as String,
+      userId: j['user_id'] as String,
+      name: (j['name'] ?? 'My Club') as String,
+      bank: _d(j['bank'], 100),
+      freeTransfers: _i(j['free_transfers'], 1),
+      players: raw
+          .map((e) => UniSquadPlayer.fromJson((e as Map).cast<String, dynamic>()))
+          .toList(),
+    );
+  }
+
+  static int _posOrder(String pos) => switch (pos) {
+        'GK' => 0,
+        'DEF' => 1,
+        'MID' => 2,
+        'FWD' => 3,
+        _ => 4,
+      };
+}
+
+class UniGameweek {
+  final String id;
+  final int number;
+  final DateTime deadline;
+  final bool isFinished;
+  final bool isCurrent;
+
+  UniGameweek({
+    required this.id,
+    required this.number,
+    required this.deadline,
+    required this.isFinished,
+    required this.isCurrent,
+  });
+
+  bool get isOpen => !isFinished && deadline.isAfter(DateTime.now());
+  bool get isLocked => isFinished || !deadline.isAfter(DateTime.now());
+
+  factory UniGameweek.fromJson(Map<String, dynamic> j) => UniGameweek(
+        id: j['id'] as String,
+        number: _i(j['number']),
+        deadline: DateTime.parse(j['deadline'] as String).toLocal(),
+        isFinished: (j['is_finished'] ?? false) as bool,
+        isCurrent: (j['is_current'] ?? false) as bool,
+      );
+}
+
+class UniFixture {
+  final String id;
+  final String gameweekId;
+  final String homeClubId;
+  final String awayClubId;
+  final DateTime kickoffAt;
+  final String venue;
+  final String status;
+  final int? homeGoals;
+  final int? awayGoals;
+  final UniClub? homeClub;
+  final UniClub? awayClub;
+
+  UniFixture({
+    required this.id,
+    required this.gameweekId,
+    required this.homeClubId,
+    required this.awayClubId,
+    required this.kickoffAt,
+    required this.venue,
+    required this.status,
+    this.homeGoals,
+    this.awayGoals,
+    this.homeClub,
+    this.awayClub,
+  });
+
+  bool get played => homeGoals != null && awayGoals != null;
+
+  factory UniFixture.fromJson(Map<String, dynamic> j) {
+    final home = j['home_club'];
+    final away = j['away_club'];
+    return UniFixture(
+      id: j['id'] as String,
+      gameweekId: j['gameweek_id'] as String,
+      homeClubId: j['home_club_id'] as String,
+      awayClubId: j['away_club_id'] as String,
+      kickoffAt: DateTime.parse(j['kickoff_at'] as String).toLocal(),
+      venue: (j['venue'] ?? '') as String,
+      status: (j['status'] ?? 'scheduled') as String,
+      homeGoals: j['home_goals'] == null ? null : _i(j['home_goals']),
+      awayGoals: j['away_goals'] == null ? null : _i(j['away_goals']),
+      homeClub: home is Map<String, dynamic> ? UniClub.fromJson(home) : null,
+      awayClub: away is Map<String, dynamic> ? UniClub.fromJson(away) : null,
+    );
+  }
+}
+
+class UniPlayerStats {
+  final String gameweekId;
+  final String playerId;
+  final int minutes;
+  final int goals;
+  final int assists;
+  final bool cleanSheet;
+  final int yellowCards;
+  final int redCards;
+  final int points;
+
+  UniPlayerStats({
+    required this.gameweekId,
+    required this.playerId,
+    required this.minutes,
+    required this.goals,
+    required this.assists,
+    required this.cleanSheet,
+    required this.yellowCards,
+    required this.redCards,
+    required this.points,
+  });
+
+  factory UniPlayerStats.fromJson(Map<String, dynamic> j) => UniPlayerStats(
+        gameweekId: j['gameweek_id'] as String,
+        playerId: j['player_id'] as String,
+        minutes: _i(j['minutes']),
+        goals: _i(j['goals']),
+        assists: _i(j['assists']),
+        cleanSheet: (j['clean_sheet'] ?? false) as bool,
+        yellowCards: _i(j['yellow_cards']),
+        redCards: _i(j['red_cards']),
+        points: _i(j['points']),
+      );
+}
+
+class UniTransfer {
+  final String id;
+  final String squadId;
+  final String? gameweekId;
+  final String? playerOutId;
+  final String playerInId;
+  final double? priceOut;
+  final double priceIn;
+  final int pointsHit;
+  final DateTime createdAt;
+
+  UniTransfer({
+    required this.id,
+    required this.squadId,
+    this.gameweekId,
+    this.playerOutId,
+    required this.playerInId,
+    this.priceOut,
+    required this.priceIn,
+    required this.pointsHit,
+    required this.createdAt,
+  });
+
+  factory UniTransfer.fromJson(Map<String, dynamic> j) => UniTransfer(
+        id: j['id'] as String,
+        squadId: j['squad_id'] as String,
+        gameweekId: j['gameweek_id'] as String?,
+        playerOutId: j['player_out_id'] as String?,
+        playerInId: j['player_in_id'] as String,
+        priceOut: j['price_out'] == null ? null : _d(j['price_out']),
+        priceIn: _d(j['price_in']),
+        pointsHit: _i(j['points_hit']),
+        createdAt: DateTime.parse(j['created_at'] as String),
+      );
+}
+
+class UniLeague {
+  final String id;
+  final String name;
+  final String code;
+  final bool isPrivate;
+  final String? ownerId;
+
+  UniLeague({
+    required this.id,
+    required this.name,
+    required this.code,
+    required this.isPrivate,
+    this.ownerId,
+  });
+
+  factory UniLeague.fromJson(Map<String, dynamic> j) => UniLeague(
+        id: j['id'] as String,
+        name: (j['name'] ?? '') as String,
+        code: (j['code'] ?? '') as String,
+        isPrivate: (j['is_private'] ?? true) as bool,
+        ownerId: j['owner_id'] as String?,
+      );
+}
+
+class UniLeagueMember {
+  final String id;
+  final String leagueId;
+  final String squadId;
+  final DateTime joinedAt;
+
+  UniLeagueMember({
+    required this.id,
+    required this.leagueId,
+    required this.squadId,
+    required this.joinedAt,
+  });
+
+  factory UniLeagueMember.fromJson(Map<String, dynamic> j) => UniLeagueMember(
+        id: j['id'] as String,
+        leagueId: j['league_id'] as String,
+        squadId: j['squad_id'] as String,
+        joinedAt: DateTime.parse(j['joined_at'] as String),
+      );
+}

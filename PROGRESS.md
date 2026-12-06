@@ -29,10 +29,25 @@
   - اختبارات `test/uni_step1_test.dart` (3): تبديل دخول/تسجيل، إطار 320px، الشعار.
     **112 Flutter** إجمالاً و`flutter analyze` نظيف.
 
-- **الخطوة التالية (2/6)**: إنشاء جداول قاعدة البيانات (users, teams, players,
-  squads, squad_players, gameweeks, fixtures, player_stats, transfers, leagues,
-  league_members) + النماذج والموفّرات في `uni/models.dart` و`uni/providers.dart`،
-  ثم ربط فحص «لا يوجد فريق» في التوجيه. **بانتظار «next».**
+- **خطوة 2/6 — قاعدة البيانات + النماذج + بوابة الفريق (University app)**:
+  - `supabase/migrations/0020_uni_core.sql`: عشر جداول `public.uni_*`
+    (clubs, players, squads, squad_players, gameweeks, fixtures, player_stats,
+    transfers, leagues, league_members) + فهارس (كابتن/نائب/ترتيب بدلاء فريد),
+    RLS (ملكية الفريق، قراءة عامة، كتابة المدير عبر `app.is_admin()`)، وgrants.
+  - **بذرة من البيانات الحية**: 4 أندية، 81 لاعباً (GK/DEF/MID/FWD)، جولتان،
+    4 مباريات، ودوري عام افتراضي `UNI-2026`؛ الجولة الحالية = 1.
+  - `lib/uni/models.dart`: UniClub/Player/Squad/SquadPlayer/Gameweek/Fixture/
+    PlayerStats/Transfer/League/Member مع `fromJson` و`starters/bench/captain`.
+  - `lib/uni/providers.dart`: مزوّدات Clubs/Players/Gameweeks/CurrentGW/Squad
+    (join nested)/Fixtures/Stats/Transfers/Leagues/Memberships.
+  - `lib/uni/squad/squad_screen.dart` + توجيه غير متزامن: أي مشترك بلا فريق
+    يُحوَّل إلى `/squad`؛ وجود فريق يعيده إلى `/`. بوابة الفريق مؤقتة حتى خطوة 3.
+  - اختبارات: `supabase/tests/uni_core_test.sql` (25 pgTAP) + `test/uni_models_test.dart`
+    (5). الإجمالي: **117 Flutter، 193 pgTAP**، analyze نظيف. لا APK جديد في هذه الخطوة.
+
+- **الخطوة التالية (3/6)**: شاشة اختيار التشكيلة الفعلية (ميزانية 100.0m،
+  عدّاد 15، فلاتر مركز/نادي، ملعب، قواعد 2/5/5/3 وحد 3 لكل نادي، تأكيد يكتب
+  `uni_squads` + `uni_squad_players` بمعاملة واحدة). **بانتظار «next».**
 
 - **تعميم تصميم FFM على الشاشات (بعد v1.8.1)**:
   - `design/ffm_theme.dart`: مصدر واحد لألوان الألواح (`plate/band/panel`)، ألوان
@@ -299,8 +314,8 @@
 
 ## المهمة التالية
 
-- **المسار الجديد**: تنفيذ خطوة 2/6 (قاعدة البيانات + النماذج) عند قول «next»، ثم
-  الخطوات 3–6 بالترتيب. لا تُبنَ شاشات إضافية خارج القائمة التسعة.
+- **المسار الجديد**: تنفيذ خطوة 3/6 (Squad Selection) عند قول «next»، ثم
+  الخطوات 4–6 بالترتيب. لا تُبنَ شاشات إضافية خارج القائمة التسعة.
 - **النسخة القديمة (اختياري)**: تثبيت **v1.9.0** على جهاز ومراجعة شاشات
   التبادل/الترتيب/المباريات بصرياً، وضبط أي تباين أو تجاوز عند 320px إن ظهر.
 - إضافة `FCM_SERVICE_ACCOUNT` و`PUSH_SHARED_SECRET` في `supabase/.env` وملء
@@ -317,7 +332,9 @@
 - edge functions تُدار عبر systemd: `kamsa-functions.service`.
 - السيرفر محدود الموارد (1 vCPU / 3.3GB) — ابنِ نسخة واحدة في كل مرة، وأوقف
   الحاويات غير الضرورية قبل البناء الثقيل.
-- اختبارات المشروع الحالية: **109 Flutter، 168 pgTAP**، 13 Deno.
+- اختبارات المشروع الحالية: **117 Flutter، 193 pgTAP**، 13 Deno.
+- **فجوة مواصفات**: قائمة الجداول لا تتضمن جدول منشورات، وشاشة Feed (خطوة 5)
+  تحتاج `uni_posts`؛ يُضاف عند بناء Feed إن لم تُحدَّث القائمة قبلها.
 - لقطات FFM المرجعية محفوظة في جذر المشروع
   (`Screenshot_2026-12-05-19-1*.jpg`) — لم تُنقل إلى `design/` بعد، وما زالت
   غير متتبعة في git مع نسخة `backups/app_before_clean_*.sql`.

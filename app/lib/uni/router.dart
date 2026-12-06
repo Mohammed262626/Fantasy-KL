@@ -9,13 +9,18 @@ import 'fixtures/fixtures_screen.dart';
 import 'home/home_screen.dart';
 import 'leagues/leagues_screen.dart';
 import 'more/more_screen.dart';
+import 'providers.dart';
 import 'shell.dart';
 import 'splash_screen.dart';
+import 'squad/squad_screen.dart';
 
 /// Router for the university app. Session gate + the five-tab shell.
 final uniRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   final sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+    // A different user (or a sign-out) must not inherit the previous squad.
+    ref.invalidate(uniSquadProvider);
+    ref.invalidate(uniMembershipsProvider);
     refresh.value++;
   });
 
@@ -27,7 +32,7 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
     refreshListenable: refresh,
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final session = Supabase.instance.client.auth.currentSession;
       final loc = state.matchedLocation;
 
@@ -37,8 +42,18 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
       if (session == null) return loc == '/login' ? null : '/login';
       if (loc == '/login') return '/';
 
-      // Logged-in users with no squad will be sent to /squad in step 3,
-      // once the squad tables/read model exist.
+      // Lifecycle gate: signed in without a squad -> squad selection.
+      bool hasSquad;
+      try {
+        final squad = await ref.read(uniSquadProvider.future);
+        hasSquad = squad != null;
+      } catch (_) {
+        // A backend hiccup should not trap the user in a redirect loop.
+        hasSquad = true;
+      }
+
+      if (loc == '/squad') return hasSquad ? '/' : null;
+      if (!hasSquad) return '/squad';
       return null;
     },
     routes: [
@@ -51,6 +66,11 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         name: 'login',
         builder: (context, state) => const AuthScreen(),
+      ),
+      GoRoute(
+        path: '/squad',
+        name: 'squad',
+        builder: (context, state) => const SquadScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => UniShell(child: child),

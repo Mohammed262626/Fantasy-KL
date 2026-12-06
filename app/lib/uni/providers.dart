@@ -1,0 +1,159 @@
+// Riverpod providers for the University Fantasy League app.
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'models.dart';
+
+final uniDbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
+
+// ---------------------------------------------------------------- game data
+
+final uniClubsProvider = FutureProvider<List<UniClub>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_clubs')
+      .select()
+      .order('short_name');
+  return rows
+      .map((j) => UniClub.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniPlayersProvider = FutureProvider<List<UniPlayer>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_players')
+      .select('*, uni_clubs(*)')
+      .eq('is_active', true)
+      .order('price', ascending: false);
+  return rows
+      .map((j) => UniPlayer.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniGameweeksProvider = FutureProvider<List<UniGameweek>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_gameweeks')
+      .select()
+      .order('number');
+  return rows
+      .map((j) => UniGameweek.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniCurrentGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
+  final gws = await ref.watch(uniGameweeksProvider.future);
+  if (gws.isEmpty) return null;
+  for (final g in gws) {
+    if (g.isCurrent) return g;
+  }
+  return gws.last;
+});
+
+// ------------------------------------------------------------------ squads
+
+/// The signed-in manager's squad, or null when none exists yet.
+/// This is the read model the router uses to force squad selection.
+final uniSquadProvider = FutureProvider<UniSquad?>((ref) async {
+  final db = ref.watch(uniDbProvider);
+  final uid = db.auth.currentUser?.id;
+  if (uid == null) return null;
+
+  final rows = await db
+      .from('uni_squads')
+      .select('*, uni_squad_players(*, uni_players(*, uni_clubs(*)))')
+      .eq('user_id', uid)
+      .limit(1);
+
+  if (rows.isEmpty) return null;
+  return UniSquad.fromJson((rows.first as Map).cast<String, dynamic>());
+});
+
+final uniHasSquadProvider = Provider<bool>((ref) {
+  final async = ref.watch(uniSquadProvider);
+  return async.hasValue && async.value != null;
+});
+
+// ---------------------------------------------------------------- fixtures
+
+final uniFixturesProvider =
+    FutureProvider.family<List<UniFixture>, String>((ref, gameweekId) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_fixtures')
+      .select('*, home_club:uni_clubs!uni_fixtures_home_club_id_fkey(*), '
+          'away_club:uni_clubs!uni_fixtures_away_club_id_fkey(*)')
+      .eq('gameweek_id', gameweekId)
+      .order('kickoff_at');
+  return rows
+      .map((j) => UniFixture.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+// ------------------------------------------------------------------- stats
+
+/// GW points keyed by player id.
+final uniPlayerStatsProvider =
+    FutureProvider.family<Map<String, UniPlayerStats>, String>((ref, gameweekId) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_player_stats')
+      .select()
+      .eq('gameweek_id', gameweekId);
+  return {
+    for (final r in rows)
+      (r['player_id'] as String):
+          UniPlayerStats.fromJson((r as Map).cast<String, dynamic>()),
+  };
+});
+
+// ---------------------------------------------------------------- transfers
+
+final uniTransfersProvider =
+    FutureProvider.family<List<UniTransfer>, String>((ref, squadId) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_transfers')
+      .select()
+      .eq('squad_id', squadId)
+      .order('created_at', ascending: false);
+  return rows
+      .map((j) => UniTransfer.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+// ------------------------------------------------------------------ leagues
+
+final uniLeaguesProvider = FutureProvider<List<UniLeague>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_leagues')
+      .select()
+      .order('created_at', ascending: false);
+  return rows
+      .map((j) => UniLeague.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniMembershipsProvider =
+    FutureProvider<List<UniLeagueMember>>((ref) async {
+  final squad = await ref.watch(uniSquadProvider.future);
+  if (squad == null) return const [];
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_league_members')
+      .select()
+      .eq('squad_id', squad.id);
+  return rows
+      .map((j) => UniLeagueMember.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+/// Invalidate all user-scoped caches (called on auth changes / after writes).
+void invalidateUniUserData(WidgetRef ref) {
+  ref.invalidate(uniSquadProvider);
+  ref.invalidate(uniMembershipsProvider);
+  ref.invalidate(uniTransfersProvider);
+}
