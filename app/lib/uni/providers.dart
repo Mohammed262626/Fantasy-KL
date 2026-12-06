@@ -290,6 +290,41 @@ final uniLeagueStandingsProvider =
       .toList();
 });
 
+/// The signed-in manager's row in app.profiles (batch powers the batch league).
+final uniProfileProvider = FutureProvider<UniProfile?>((ref) async {
+  final db = ref.watch(uniDbProvider);
+  final uid = db.auth.currentUser?.id;
+  if (uid == null) return null;
+  final rows = await db
+      .from('profiles')
+      .select('id, username, display_name, batch, role')
+      .eq('id', uid)
+      .limit(1);
+  if (rows.isEmpty) return null;
+  return UniProfile.fromJson((rows.first as Map).cast<String, dynamic>());
+});
+
+/// Every squad plays the General league automatically.
+final uniGeneralStandingsProvider =
+    FutureProvider<List<UniStanding>>((ref) async {
+  final rows =
+      await ref.watch(uniDbProvider).rpc('uni_general_standings');
+  return (rows as List)
+      .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+/// Same, restricted to managers whose profile batch matches.
+final uniBatchStandingsProvider =
+    FutureProvider.family<List<UniStanding>, String>((ref, batch) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_batch_standings', params: {'p_batch': batch});
+  return (rows as List)
+      .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
 final uniPostsProvider = FutureProvider<List<UniPost>>((ref) async {
   final rows = await ref
       .watch(uniDbProvider)

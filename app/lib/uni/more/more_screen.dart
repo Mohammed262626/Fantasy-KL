@@ -7,7 +7,7 @@ import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// Screen 8 — profile, rules, settings, logout, admin link.
+/// Screen 8 — profile, rules, logout, admin link.
 class MoreScreen extends ConsumerStatefulWidget {
   const MoreScreen({super.key});
 
@@ -28,7 +28,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final team = ref.watch(uniTeamNameProvider);
     final email = ref.watch(uniEmailProvider);
+    final profile = ref.watch(uniProfileProvider).value;
     final isAdmin = ref.watch(uniIsAdminProvider).value ?? false;
+    final batch = (profile?.batch ?? '').trim();
 
     return UniPage(
       title: 'More',
@@ -64,6 +66,21 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Uni.body(10.5, color: Uni.dim)),
+                      if (batch.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Uni.blue.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                                color: Uni.blue.withValues(alpha: 0.35)),
+                          ),
+                          child: Text('Batch $batch',
+                              style: Uni.num(8, color: Uni.blue)),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -89,8 +106,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               children: [
                 _row(Icons.menu_book_outlined, 'Rules & scoring',
                     onTap: _showRules),
-                const Divider(),
-                _row(Icons.settings_outlined, 'Settings', onTap: _showSettings),
                 if (isAdmin) ...[
                   const Divider(),
                   _row(
@@ -223,50 +238,6 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ),
     );
   }
-
-  Future<void> _showSettings() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Uni.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Settings', style: Uni.title(18)),
-              const SizedBox(height: 10),
-              _settingRow('Theme', 'Dark (fixed for this build)'),
-              const Divider(),
-              _settingRow('League', 'University League 2026/27'),
-              const Divider(),
-              _settingRow('Notifications', 'Coming with the admin panel'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _settingRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(
-          children: [
-            Text(label, style: Uni.body(12.5, color: Uni.dim)),
-            const Spacer(),
-            Flexible(
-              child: Text(value,
-                  textAlign: TextAlign.right,
-                  style: Uni.body(12, color: Uni.text)),
-            ),
-          ],
-        ),
-      );
 
   static String _initials(String name) {
     final words = name

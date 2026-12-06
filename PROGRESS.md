@@ -430,6 +430,21 @@
   - **اختبارات**: 142 Flutter (Points selector+breakdown، فتح شاشة الاستبدال،
     عرض 320px للاستبدال) و274 pgTAP، analyze نظيف. لم يُبنَ APK.
 
+
+- **Group C — Leagues + More (university app)**:
+  - **Backend**: `0028_uni_auto_leagues.sql` — `uni_general_standings()` (كل الفرق)
+    و`uni_batch_standings(p_batch)` (حسب `app.profiles.batch`)، مع rank_change
+    (مقارنة ترتيب ما قبل آخر جولة) من `uni_squad_results`. لا حاجة لصفوف عضوية:
+    الاشتراك تلقائي للجميع أو للدفعة.
+  - **Leagues**: شاشتان (General / My Batch · رقم الدفعة) بجدول واحد فقط
+    (الرتبة، سهم التغيّر، الفريق، نقاط الجولة، الإجمالي)، إبراز صفي، وسحب للتحديث.
+    حُذف الإنشاء/الانضمام بالكود والنصوص الطويلة. `/leagues/:id` القديم بقي غير
+    مربوط من الواجهة.
+  - **More**: حُذف Settings نهائياً؛ بقي Profile (اسم الفريق، البريد، شارة الدفعة)،
+    Rules، Logout، وAdmin Panel للأدمن. مزوّد `uniProfileProvider` يقرأ
+    `public.profiles` (عرض فوق `app.profiles`).
+  - **اختبارات**: 142 Flutter و274 pgTAP، analyze نظيف. لم يُبنَ APK.
+
 ## القرارات
 
 - **FCM بدون google-services.json**: التهيئة بقيم من `.env` (FCM_PROJECT_ID/APP_ID/
@@ -457,10 +472,11 @@
 
 ## المهمة التالية
 
-- **Group C — Leagues + More**: دوريان تلقائيان (General + Batch XX) بترتيب فقط
-  مع سهم تغيّر الرتبة وإبراز صفي وسحب للتحديث؛ إزالة الإنشاء/الانضمام/النصوص
-  الطويلة. More: بلا Settings؛ Profile/Rules/Logout/Admin فقط. ثم D (Admin).
-  لا تُبنَ شاشات خارج القائمة.
+- **Group D — Admin Panel**: Players (فلاتر دفعة/مركز/بحث + CRUD + منع التكرار)،
+  GWs (CRUD + Set current + Mark finished + Lock/Unlock + حذف مع بيانات)، Fixtures
+  (CRUD + نتيجة + فلاتر/تجميع بالتاريخ)، Stats (فلاتر مباراة/دفعة/مركز/بحث/وجود
+  إحصاء + نموذج لكل لاعب + Calculate idempotent)، Feed (تعديل + تثبيت). ثم بناء
+  APK واحد نهائي بعد اكتمال كل المراحل. لا تُبنَ شاشات خارج القائمة.
 - **المسار الجديد**: تثبيت **v2.0.1** على الجهاز ومراجعة: الصفوف في الملعب
 (2/5/5/3 بلا بدلاء) وحد 4 لاعبين من النادي، ثم Admin Panel (لاعب/جولة/مباراة/إحصاءات)
 ثم Calculate GW points، وتأكيد ظهور النتائج في Points وLeagues. لتفعيل الأدمن لحساب معيّن:

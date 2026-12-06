@@ -59,44 +59,59 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('Leagues shows my private league rank and public discovery',
-      (tester) async {
-    final leagues = [
-      UniLeague(
-          id: 'l1', name: 'Medics', code: 'MED1', isPrivate: true, ownerId: 'u1'),
-      UniLeague(
-          id: 'l2', name: 'Campus', code: 'CAMP', isPrivate: false, ownerId: null),
-    ];
-    final memberships = [
-      UniLeagueMember(
-        id: 'm1',
-        leagueId: 'l1',
-        squadId: 's1',
-        joinedAt: DateTime.now(),
-      ),
-    ];
-    final standings = [
+  testWidgets('Leagues shows General and Batch standings only', (tester) async {
+    final general = [
       UniStanding(
-          rank: 1, squadId: 's1', teamName: 'Test FC', gwPoints: 12, totalPoints: 24),
+          rank: 1,
+          rankChange: 1,
+          squadId: 's1',
+          teamName: 'Test FC',
+          gwPoints: 12,
+          totalPoints: 24),
       UniStanding(
-          rank: 2, squadId: 's2', teamName: 'Rivals', gwPoints: 8, totalPoints: 20),
+          rank: 2,
+          rankChange: -1,
+          squadId: 's2',
+          teamName: 'Rivals',
+          gwPoints: 8,
+          totalPoints: 20),
+    ];
+    final batch = [
+      UniStanding(
+          rank: 1,
+          rankChange: 0,
+          squadId: 's1',
+          teamName: 'Test FC',
+          gwPoints: 12,
+          totalPoints: 24),
     ];
 
     await _pump(tester, const LeaguesScreen(), extra: [
-      uniLeaguesProvider.overrideWith((ref) async => leagues),
-      uniMembershipsProvider.overrideWith((ref) async => memberships),
-      uniLeagueStandingsProvider
-          .overrideWith((ref, id) async => id == 'l1' ? standings : <UniStanding>[]),
+      uniProfileProvider.overrideWith((ref) async => UniProfile(
+            id: 'u1',
+            username: 'manager',
+            displayName: 'Test FC',
+            batch: '30',
+            role: 'manager',
+          )),
+      uniGeneralStandingsProvider.overrideWith((ref) async => general),
+      uniBatchStandingsProvider
+          .overrideWith((ref, b) async => b == '30' ? batch : <UniStanding>[]),
     ]);
     await tester.pumpAndSettle();
 
-    expect(find.text('Medics'), findsOneWidget);
-    expect(find.text('Rank #1 · 24 pts'), findsOneWidget);
+    expect(find.text('General'), findsOneWidget);
+    expect(find.text('My Batch · 30'), findsOneWidget);
+    expect(find.text('Test FC'), findsOneWidget);
+    expect(find.text('Rivals'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
+    expect(find.text('24'), findsOneWidget);
 
-    await tester.tap(find.text('Public'));
+    await tester.tap(find.text('My Batch · 30'));
     await tester.pumpAndSettle();
-    expect(find.text('Campus'), findsOneWidget);
-    expect(find.text('Public league · tap to join'), findsOneWidget);
+    expect(find.text('Test FC'), findsOneWidget);
+    expect(find.text('Rivals'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -215,12 +230,21 @@ void main() {
   testWidgets('More shows the admin link and rules sheet', (tester) async {
     await _pump(tester, const MoreScreen(), extra: [
       uniIsAdminProvider.overrideWith((ref) async => true),
+      uniProfileProvider.overrideWith((ref) async => UniProfile(
+            id: 'u1',
+            username: 'manager',
+            displayName: 'Test FC',
+            batch: '30',
+            role: 'admin',
+          )),
     ]);
     await tester.pumpAndSettle();
 
     expect(find.text('ADMIN'), findsOneWidget);
     expect(find.text('Admin Panel'), findsOneWidget);
+    expect(find.text('Batch 30'), findsOneWidget);
     expect(find.text('manager@uni.edu'), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
 
     await tester.tap(find.text('Rules & scoring'));
     await tester.pumpAndSettle();

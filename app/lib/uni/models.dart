@@ -433,6 +433,7 @@ class UniLeagueMember {
 
 class UniStanding {
   final int rank;
+  final int rankChange;
   final String squadId;
   final String teamName;
   final int gwPoints;
@@ -440,6 +441,7 @@ class UniStanding {
 
   UniStanding({
     required this.rank,
+    this.rankChange = 0,
     required this.squadId,
     required this.teamName,
     required this.gwPoints,
@@ -448,10 +450,35 @@ class UniStanding {
 
   factory UniStanding.fromJson(Map<String, dynamic> j) => UniStanding(
         rank: _i(j['rank']),
+        rankChange: _i(j['rank_change']),
         squadId: j['squad_id'] as String,
         teamName: (j['team_name'] ?? '') as String,
         gwPoints: _i(j['gw_points']),
         totalPoints: _i(j['total_points']),
+      );
+}
+
+class UniProfile {
+  final String id;
+  final String username;
+  final String displayName;
+  final String batch;
+  final String role;
+
+  UniProfile({
+    required this.id,
+    required this.username,
+    required this.displayName,
+    required this.batch,
+    required this.role,
+  });
+
+  factory UniProfile.fromJson(Map<String, dynamic> j) => UniProfile(
+        id: j['id'] as String,
+        username: (j['username'] ?? '') as String,
+        displayName: (j['display_name'] ?? '') as String,
+        batch: (j['batch'] ?? '') as String,
+        role: (j['role'] ?? 'manager') as String,
       );
 }
 
