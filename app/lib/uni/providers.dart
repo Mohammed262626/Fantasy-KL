@@ -173,6 +173,71 @@ final uniPlayerStatsProvider =
   };
 });
 
+/// Season aggregates (points/goals/assists/clean sheets) + form (last GW).
+final uniPlayerTotalsProvider =
+    FutureProvider<Map<String, UniPlayerTotals>>((ref) async {
+  final gws = await ref.watch(uniGameweeksProvider.future);
+  UniGameweek? last;
+  for (final g in gws) {
+    if (g.isFinished) last = g;
+  }
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_player_stats')
+      .select('player_id, gameweek_id, points, goals, assists, clean_sheet');
+  final totals = <String, _TotalsBuilder>{};
+  for (final raw in rows) {
+    final r = (raw as Map).cast<String, dynamic>();
+    final id = r['player_id'] as String;
+    final b = totals.putIfAbsent(id, _TotalsBuilder.new);
+    final pts = (r['points'] as num?)?.toInt() ?? 0;
+    b.points += pts;
+    b.goals += (r['goals'] as num?)?.toInt() ?? 0;
+    b.assists += (r['assists'] as num?)?.toInt() ?? 0;
+    if (r['clean_sheet'] == true) b.cleanSheets++;
+    if (last != null && r['gameweek_id'] == last.id) b.form += pts;
+  }
+  return {
+    for (final e in totals.entries)
+      e.key: UniPlayerTotals(
+        points: e.value.points,
+        goals: e.value.goals,
+        assists: e.value.assists,
+        cleanSheets: e.value.cleanSheets,
+        form: e.value.form,
+      ),
+  };
+});
+
+/// League-wide average / highest score for a finished gameweek.
+final uniGwSummaryProvider =
+    FutureProvider.family<UniGwSummary?, String>((ref, gameweekId) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_gw_summary', params: {'p_gw': gameweekId});
+  final list = (rows as List?) ?? const [];
+  if (list.isEmpty) return const UniGwSummary(managers: 0);
+  final r = (list.first as Map).cast<String, dynamic>();
+  final managers = (r['managers'] as num?)?.toInt() ?? 0;
+  return UniGwSummary(
+    managers: managers,
+    avgPoints: (r['avg_points'] as num?)?.toDouble(),
+    topPoints: (r['top_points'] as num?)?.toInt(),
+  );
+});
+
+/// How many squads own each player (percentage).
+final uniOwnershipProvider = FutureProvider<Map<String, double>>((ref) async {
+  final rows = await ref.watch(uniDbProvider).rpc('uni_player_ownership');
+  final list = (rows as List?) ?? const [];
+  return {
+    for (final raw in list)
+      if ((raw as Map)['player_id'] != null)
+        raw['player_id'] as String:
+            (raw['selected_pct'] as num?)?.toDouble() ?? 0,
+  };
+});
+
 // ---------------------------------------------------------------- transfers
 
 final uniTransfersProvider =
@@ -247,4 +312,11 @@ void invalidateUniUserData(WidgetRef ref) {
   ref.invalidate(uniSquadProvider);
   ref.invalidate(uniMembershipsProvider);
   ref.invalidate(uniTransfersProvider);
+}
+class _TotalsBuilder {
+  int points = 0;
+  int goals = 0;
+  int assists = 0;
+  int cleanSheets = 0;
+  int form = 0;
 }

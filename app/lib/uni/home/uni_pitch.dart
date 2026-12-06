@@ -36,6 +36,7 @@ class UniPitch extends StatelessWidget {
     this.onDragEnded,
     this.onSwap,
     this.showBench = true,
+    this.allPlayers = false,
   });
 
   final UniSquad squad;
@@ -56,10 +57,21 @@ class UniPitch extends StatelessWidget {
   final void Function(String fromId, String toId)? onSwap;
   final bool showBench;
 
-  static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
+  /// Transfers mode: render the whole 15-man squad (2/5/5/3) instead of the XI.
+  final bool allPlayers;
 
-  List<UniSquadPlayer> _row(String pos) =>
-      squad.starters.where((p) => p.player.position == pos).toList();
+  static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
+  static const _quota = {'GK': 2, 'DEF': 5, 'MID': 5, 'FWD': 3};
+
+  List<UniSquadPlayer> _row(String pos) {
+    if (allPlayers) {
+      final list =
+          squad.players.where((p) => p.player.position == pos).toList()
+            ..sort((a, b) => (a.slot ?? 999).compareTo(b.slot ?? 999));
+      return list;
+    }
+    return squad.starters.where((p) => p.player.position == pos).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +151,9 @@ class UniPitch extends StatelessWidget {
 
   Widget _rowView(String pos, double tileW) {
     final players = _row(pos);
-    final count = players.isEmpty ? 1 : players.length;
+    final count = allPlayers
+        ? _quota[pos]!
+        : (players.isEmpty ? 1 : players.length);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
@@ -425,6 +439,7 @@ class UniPitch extends StatelessWidget {
       case PitchMode.points:
         final s = stats[p.id];
         final pts = (s?.points ?? 0) * (sp.isCaptain ? 2 : 1);
+        final onBench = !sp.isStarter;
         return FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
@@ -433,7 +448,11 @@ class UniPitch extends StatelessWidget {
             children: [
               Text('$pts',
                   style: Uni.num((infoSize * 1.35).clamp(8.5, 15).toDouble(),
-                      color: pts > 0 ? Uni.lime : Colors.white54,
+                      color: onBench
+                          ? Colors.white38
+                          : pts > 0
+                              ? Uni.lime
+                              : Colors.white54,
                       weight: FontWeight.w800)),
               if (sp.isCaptain) ...[
                 const SizedBox(width: 2),

@@ -67,6 +67,12 @@ class UniPlayer {
 
   String get positionShort => position;
 
+  /// The player's batch, derived from the club name ("Batch 30" → "30").
+  String get batch {
+    final match = RegExp(r'\d+').firstMatch(club?.shortName ?? club?.name ?? '');
+    return match?.group(0) ?? '—';
+  }
+
   factory UniPlayer.fromJson(Map<String, dynamic> j) {
     final clubJson = j['uni_clubs'];
     return UniPlayer(
@@ -310,6 +316,38 @@ class UniPlayerStats {
         redCards: _i(j['red_cards']),
         points: _i(j['points']),
       );
+}
+
+/// Season aggregates for the transfer market.
+class UniPlayerTotals {
+  final int points;
+  final int goals;
+  final int assists;
+  final int cleanSheets;
+  final int form;
+
+  const UniPlayerTotals({
+    this.points = 0,
+    this.goals = 0,
+    this.assists = 0,
+    this.cleanSheets = 0,
+    this.form = 0,
+  });
+
+  static const empty = UniPlayerTotals();
+}
+
+/// League-wide summary for one gameweek.
+class UniGwSummary {
+  final int managers;
+  final double? avgPoints;
+  final int? topPoints;
+
+  const UniGwSummary({
+    required this.managers,
+    this.avgPoints,
+    this.topPoints,
+  });
 }
 
 class UniTransfer {

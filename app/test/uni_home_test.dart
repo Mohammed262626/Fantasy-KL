@@ -89,6 +89,14 @@ UniGameweek _gw() => UniGameweek(
       isCurrent: true,
     );
 
+UniGameweek _finishedGw() => UniGameweek(
+      id: 'g0',
+      number: 3,
+      deadline: DateTime.now().subtract(const Duration(days: 2)),
+      isFinished: true,
+      isCurrent: false,
+    );
+
 Map<String, UniOpponent> _opponents() => {
       'c1': (shortName: 'B33', home: true),
       'c2': (shortName: 'B34', home: false),
@@ -102,16 +110,25 @@ Map<String, int> _difficulty() => {'c1': 1, 'c2': 2, 'c3': 3, 'c4': 1, 'c5': 2};
 Widget _scope(Widget child, {UniSquad? squad, UniGameweek? gw, UniGameweek? finished}) {
   final s = squad ?? _squad();
   final current = gw ?? _gw();
-  final last = finished ?? _gw();
+  final last = finished ?? _finishedGw();
   return ProviderScope(
     overrides: [
       uniSquadProvider.overrideWith((ref) async => s),
+      uniGameweeksProvider.overrideWith((ref) async => [last, current]),
       uniCurrentGameweekProvider.overrideWith((ref) async => current),
       uniLastFinishedGameweekProvider.overrideWith((ref) async => last),
+      uniGwSummaryProvider.overrideWith(
+          (ref, id) async => const UniGwSummary(
+                managers: 2,
+                avgPoints: 18.5,
+                topPoints: 24,
+              )),
       uniNextOpponentsProvider.overrideWith((ref) async => _opponents()),
       uniClubDifficultyProvider.overrideWith((ref) async => _difficulty()),
       uniPlayersProvider.overrideWith(
           (ref) async => s.players.map((p) => p.player).toList()),
+      uniPlayerTotalsProvider.overrideWith((ref) async => const {}),
+      uniOwnershipProvider.overrideWith((ref) async => const {}),
       uniPlayerStatsProvider.overrideWith((ref, id) async {
         return {
           for (final p in s.players)
@@ -264,6 +281,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('replacement screen fits a 320px phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const TransfersTab()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('(GK) Alpha Keeper'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Replace Alpha Keeper'), findsOneWidget);
+    expect(find.text('In squad'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Points doubles the captain and totals the XI', (tester) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
@@ -273,10 +307,50 @@ void main() {
     await tester.pumpWidget(_scope(const PointsTab()));
     await tester.pumpAndSettle();
 
-    // 11 starters x 2 points = 22, captain +2 = 24.
-    expect(find.text('24'), findsOneWidget);
+    // Last finished GW is 3; 11 starters x 2 points = 22, captain +2 = 24.
+    expect(find.text('Gameweek 3'), findsOneWidget);
+    expect(find.text('GW3 POINTS'), findsOneWidget);
+    expect(find.text('24'), findsWidgets);
+    expect(find.text('18.5'), findsOneWidget);
     expect(find.text('x2'), findsOneWidget);
-    expect(find.textContaining('Read-only'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a Points player shows the stat breakdown',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const PointsTab()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('(GK) Alpha Keeper'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minutes'), findsOneWidget);
+    expect(find.text('Clean sheet'), findsOneWidget);
+    expect(find.text('Total'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a transfer player opens the replacement screen',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const TransfersTab()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('(GK) Alpha Keeper'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Replace Alpha Keeper'), findsOneWidget);
+    expect(find.text('Search by name'), findsOneWidget);
+    expect(find.text('Reset filters'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
