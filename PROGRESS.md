@@ -39,8 +39,8 @@
     (تشكيلة/انتقالات/جلسة/اتصال)، وRetry في الدوري.
   - **الاختبارات**: +3 لملف الإعدادات، +2 لقياس 320×568، +4 pgTAP لإصلاح الكابتن، +6 pgTAP
     للقوائم الرسمية. الإجمالي: **148 Flutter** و**287 pgTAP**، `flutter analyze` نظيف.
-  - **بناء ونشر**: `2.2.0` (versionCode 2035)، arm64 **22,287,811 بايت**،
-    `app/build/uni-v2.2.0-arm64.apk` + `.sha256` (`ce9cf97b…`). **نُشر GitHub release
+  - **بناء ونشر**: `2.2.0` (versionCode 2035)، arm64 **22,287,891 بايت**،
+    `app/build/uni-v2.2.0-arm64.apk` + `.sha256` (`71ac0d49…`). **نُشر GitHub release
     v2.2.0** (latest) مع الأصول، والبصمة المنشورة طابقت المحلية:
     `https://github.com/Mohammed262626/Fantasy-KL/releases/tag/v2.2.0`.
     `latest-release` يرجع 2.2.0 بالفعل (سيظهر البنر لمستخدمي 2.1.0).

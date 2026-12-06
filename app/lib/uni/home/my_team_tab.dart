@@ -89,14 +89,50 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
           bench.length != 4 ||
           all.toSet().length != 15 ||
           !all.every(ids.contains)) {
+        await prefs.remove(_draftKey(uid, s.id));
         return;
       }
+
+      // Reject a draft that no longer forms a legal XI (e.g. written by an
+      // older build or after a transfer changed positions).
+      final positions = {
+        for (final p in s.players) p.player.id: p.player.position,
+      };
+      var gk = 0, def = 0, mid = 0, fwd = 0;
+      for (final id in starters) {
+        switch (positions[id]) {
+          case 'GK':
+            gk++;
+          case 'DEF':
+            def++;
+          case 'MID':
+            mid++;
+          case 'FWD':
+            fwd++;
+        }
+      }
+      if (gk != 1 ||
+          def < 3 ||
+          def > 5 ||
+          mid < 2 ||
+          mid > 5 ||
+          fwd < 1 ||
+          fwd > 3) {
+        await prefs.remove(_draftKey(uid, s.id));
+        return;
+      }
+
+      var captain = _nonEmptyId(j['captain']);
+      var vice = _nonEmptyId(j['vice']);
+      if (!starters.contains(captain)) captain = null;
+      if (!starters.contains(vice) || vice == captain) vice = null;
+
       if (!mounted || _isDirty(s)) return; // user already started editing
       setState(() {
         _starters = List<String>.from(starters);
         _bench = List<String>.from(bench);
-        _captain = _nonEmptyId(j['captain']);
-        _vice = _nonEmptyId(j['vice']);
+        _captain = captain;
+        _vice = vice;
         _synced = _signature(s);
       });
     } catch (_) {
@@ -637,6 +673,22 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     );
   }
 
+  Future<void> _discard(UniSquad squad) async {
+    await _clearDraft();
+    if (!mounted) return;
+    setState(() {
+      _starters = null;
+      _bench = null;
+      _captain = null;
+      _vice = null;
+      _synced = null;
+      _draftTried = false;
+      _draggingId = null;
+      _targets = const {};
+    });
+    _snack(context, 'Unsaved changes discarded.');
+  }
+
   Widget _saveBar(UniSquad squad, bool locked) {
     return Container(
       decoration: const BoxDecoration(
@@ -656,6 +708,12 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                   locked ? 'Locked — deadline passed' : 'Unsaved changes',
                   style: Uni.body(12,
                       color: locked ? Uni.red : Uni.amber)),
+            ),
+            IconButton(
+              tooltip: 'Discard unsaved changes',
+              onPressed: _saving ? null : () => _discard(squad),
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.undo_rounded, size: 18, color: Uni.dim),
             ),
             FilledButton(
               onPressed: _saving || locked ? null : () => _save(squad),
