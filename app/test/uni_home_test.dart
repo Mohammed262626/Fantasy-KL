@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:fantasy_kl/uni/home/my_team_tab.dart';
+import 'package:fantasy_kl/uni/home/points_tab.dart';
+import 'package:fantasy_kl/uni/home/transfers_tab.dart';
+import 'package:fantasy_kl/uni/models.dart';
+import 'package:fantasy_kl/uni/providers.dart';
+import 'package:fantasy_kl/uni/theme.dart';
+
+UniClub _club(int i) => UniClub(
+      id: 'c$i',
+      name: 'Club $i',
+      shortName: 'B3$i',
+      color: const Color(0xFFBF5520),
+    );
+
+UniSquadPlayer _sp(
+  String id,
+  String name,
+  String pos,
+  double price,
+  UniClub club, {
+  bool starter = true,
+  bool captain = false,
+  bool vice = false,
+  int? sub,
+  double change = 0,
+}) =>
+    UniSquadPlayer(
+      id: 'sp-$id',
+      player: UniPlayer(
+        id: id,
+        clubId: club.id,
+        name: name,
+        position: pos,
+        price: price,
+        priceChange: change,
+        club: club,
+      ),
+      isStarter: starter,
+      isCaptain: captain,
+      isVice: vice,
+      subOrder: sub,
+      purchasePrice: price,
+    );
+
+UniSquad _squad() {
+  final c1 = _club(1);
+  final c2 = _club(2);
+  final c3 = _club(3);
+  final c4 = _club(4);
+  final c5 = _club(5);
+
+  final players = [
+    _sp('g1', 'Alpha Keeper', 'GK', 5.0, c1, captain: false),
+    _sp('d1', 'Bravo Back', 'DEF', 5.5, c1, change: 0.1),
+    _sp('d2', 'Charlie Back', 'DEF', 4.5, c2),
+    _sp('d3', 'Delta Back', 'DEF', 4.5, c3, change: -0.1),
+    _sp('d4', 'Echo Back', 'DEF', 5.0, c4),
+    _sp('m1', 'Foxtrot Mid', 'MID', 9.5, c4, captain: true),
+    _sp('m2', 'Golf Mid', 'MID', 8.0, c5, vice: true),
+    _sp('m3', 'Hotel Mid', 'MID', 7.0, c2),
+    _sp('m4', 'India Mid', 'MID', 6.5, c3),
+    _sp('f1', 'Juliet Front', 'FWD', 10.0, c5),
+    _sp('f2', 'Kilo Front', 'FWD', 8.5, c4),
+    _sp('g2', 'Lima Keeper', 'GK', 4.0, c2, starter: false, sub: 1),
+    _sp('d5', 'Mike Back', 'DEF', 4.0, c5, starter: false, sub: 2),
+    _sp('m5', 'November Mid', 'MID', 5.5, c1, starter: false, sub: 3),
+    _sp('f3', 'Oscar Front', 'FWD', 6.0, c3, starter: false, sub: 4),
+  ];
+
+  return UniSquad(
+    id: 's1',
+    userId: 'u1',
+    name: 'Test FC',
+    bank: 7.5,
+    freeTransfers: 1,
+    players: players,
+  );
+}
+
+UniGameweek _gw() => UniGameweek(
+      id: 'g1',
+      number: 4,
+      deadline: DateTime.now().add(const Duration(days: 1)),
+      isFinished: false,
+      isCurrent: true,
+    );
+
+Map<String, UniOpponent> _opponents() => {
+      'c1': (shortName: 'B33', home: true),
+      'c2': (shortName: 'B34', home: false),
+      'c3': (shortName: 'B35', home: true),
+      'c4': (shortName: 'B30', home: false),
+      'c5': (shortName: 'B31', home: true),
+    };
+
+Map<String, int> _difficulty() => {'c1': 1, 'c2': 2, 'c3': 3, 'c4': 1, 'c5': 2};
+
+Widget _scope(Widget child, {UniSquad? squad, UniGameweek? gw, UniGameweek? finished}) {
+  final s = squad ?? _squad();
+  final current = gw ?? _gw();
+  final last = finished ?? _gw();
+  return ProviderScope(
+    overrides: [
+      uniSquadProvider.overrideWith((ref) async => s),
+      uniCurrentGameweekProvider.overrideWith((ref) async => current),
+      uniLastFinishedGameweekProvider.overrideWith((ref) async => last),
+      uniNextOpponentsProvider.overrideWith((ref) async => _opponents()),
+      uniClubDifficultyProvider.overrideWith((ref) async => _difficulty()),
+      uniPlayersProvider.overrideWith(
+          (ref) async => s.players.map((p) => p.player).toList()),
+      uniPlayerStatsProvider.overrideWith((ref, id) async {
+        return {
+          for (final p in s.players)
+            if (p.isStarter) p.player.id: UniPlayerStats(
+              gameweekId: last.id,
+              playerId: p.player.id,
+              minutes: 90,
+              goals: 0,
+              assists: 0,
+              cleanSheet: false,
+              yellowCards: 0,
+              redCards: 0,
+              points: 2,
+            ),
+        };
+      }),
+      uniTransfersProvider.overrideWith((ref, id) async => const <UniTransfer>[]),
+    ],
+    child: MaterialApp(
+      theme: buildUniTheme(),
+      darkTheme: buildUniTheme(),
+      themeMode: ThemeMode.dark,
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('My Team shows next opponent and hides points/prices',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const MyTeamTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('B33 (H)'), findsWidgets);
+    expect(find.text('C'), findsOneWidget);
+    expect(find.text('V'), findsOneWidget);
+    expect(find.textContaining('£'), findsNothing);
+    expect(find.text('PTS'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a player opens the action sheet', (tester) async {
+    await tester.pumpWidget(_scope(const MyTeamTab()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Keeper').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha Keeper'), findsOneWidget);
+    expect(find.text('Make captain'), findsOneWidget);
+    expect(find.text('Make vice-captain'), findsOneWidget);
+    expect(find.text('Player info'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Points doubles the captain and totals the XI', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const PointsTab()));
+    await tester.pumpAndSettle();
+
+    // 11 starters x 2 points = 22, captain +2 = 24.
+    expect(find.text('24'), findsOneWidget);
+    expect(find.text('x2'), findsOneWidget);
+    expect(find.textContaining('Read-only'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Transfers shows price movement, bank and deadline panel',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const TransfersTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('£7.5'), findsWidgets); // bank cell + value
+    expect(find.text('+0.1'), findsWidgets);
+    expect(find.text('-0.1'), findsWidgets);
+    expect(find.text('FREE'), findsOneWidget);
+    expect(find.text('COST'), findsOneWidget);
+    expect(find.text('BANK'), findsOneWidget);
+    expect(find.text('DEADLINE'), findsOneWidget);
+    expect(find.text('Stage a transfer first'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

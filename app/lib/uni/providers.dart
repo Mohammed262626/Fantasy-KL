@@ -60,6 +60,58 @@ final uniCurrentGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
   return gws.last;
 });
 
+/// Last gameweek whose results are in (Points tab).
+final uniLastFinishedGameweekProvider =
+    FutureProvider<UniGameweek?>((ref) async {
+  final gws = await ref.watch(uniGameweeksProvider.future);
+  UniGameweek? last;
+  for (final g in gws) {
+    if (g.isFinished) last = g;
+  }
+  return last;
+});
+
+/// Opponent short code + home/away for every club in the current gameweek.
+typedef UniOpponent = ({String shortName, bool home});
+
+final uniNextOpponentsProvider =
+    FutureProvider<Map<String, UniOpponent>>((ref) async {
+  final gw = await ref.watch(uniCurrentGameweekProvider.future);
+  if (gw == null) return const {};
+  final fixtures = await ref.watch(uniFixturesProvider(gw.id).future);
+  return {
+    for (final f in fixtures)
+      f.homeClubId:
+          (shortName: f.awayClub?.shortName ?? '—', home: true),
+    for (final f in fixtures)
+      f.awayClubId:
+          (shortName: f.homeClub?.shortName ?? '—', home: false),
+  };
+});
+
+/// 1 = easy (green), 2 = medium (amber), 3 = hard (red).
+/// Derived from each club's average player price — no extra table needed.
+final uniClubDifficultyProvider =
+    FutureProvider<Map<String, int>>((ref) async {
+  final players = await ref.watch(uniPlayersProvider.future);
+  final sums = <String, (double sum, int count)>{};
+  for (final p in players) {
+    final prev = sums[p.clubId] ?? (0.0, 0);
+    sums[p.clubId] = (prev.$1 + p.price, prev.$2 + 1);
+  }
+  final avgs = {
+    for (final e in sums.entries) e.key: e.value.$1 / e.value.$2,
+  };
+  final sorted = avgs.entries.toList()
+    ..sort((a, b) => a.value.compareTo(b.value));
+  final n = sorted.length;
+  if (n == 0) return const {};
+  return {
+    for (var i = 0; i < n; i++)
+      sorted[i].key: ((i * 3) ~/ n + 1).clamp(1, 3),
+  };
+});
+
 // ------------------------------------------------------------------ squads
 
 /// The signed-in manager's squad, or null when none exists yet.

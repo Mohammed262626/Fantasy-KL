@@ -46,6 +46,7 @@ class UniPlayer {
   final String name;
   final String position; // GK | DEF | MID | FWD
   final double price;
+  final double priceChange;
   final String? photoUrl;
   final bool isActive;
   final UniClub? club;
@@ -56,6 +57,7 @@ class UniPlayer {
     required this.name,
     required this.position,
     required this.price,
+    this.priceChange = 0,
     this.photoUrl,
     this.isActive = true,
     this.club,
@@ -73,6 +75,7 @@ class UniPlayer {
       name: (j['name'] ?? '') as String,
       position: (j['position'] ?? 'MID') as String,
       price: _d(j['price'], 4),
+      priceChange: _d(j['price_change']),
       photoUrl: j['photo_url'] as String?,
       isActive: (j['is_active'] ?? true) as bool,
       club: clubJson is Map<String, dynamic> ? UniClub.fromJson(clubJson) : null,

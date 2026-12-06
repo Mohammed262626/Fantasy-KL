@@ -1,87 +1,117 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers.dart';
 import '../theme.dart';
-import '../widgets.dart';
+import 'my_team_tab.dart';
+import 'points_tab.dart';
+import 'transfers_tab.dart';
 
 /// Home with the three top tabs: My Team, Points, Transfers.
-/// Tab bodies land in step 4; the shared header and tab control are final.
-class HomeScreen extends StatefulWidget {
+/// All three render the same [UniPitch] widget.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _tab = 0;
+  bool _refreshing = false;
 
   static const _tabs = ['My Team', 'Points', 'Transfers'];
 
-  String get _teamName {
-    final user = Supabase.instance.client.auth.currentUser;
-    final meta = user?.userMetadata ?? const {};
-    final name = (meta['team_name'] ?? meta['display_name'] ?? '') as String;
-    if (name.trim().isNotEmpty) return name.trim();
-    final email = user?.email ?? '';
-    return email.isEmpty ? 'My Club' : email.split('@').first;
-  }
-
   Future<void> _refresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 450));
+    setState(() => _refreshing = true);
+    ref.invalidate(uniSquadProvider);
+    ref.invalidate(uniGameweeksProvider);
+    ref.invalidate(uniPlayersProvider);
+    ref.invalidate(uniNextOpponentsProvider);
+    ref.invalidate(uniClubDifficultyProvider);
+    ref.invalidate(uniTransfersProvider);
+    try {
+      await ref.read(uniSquadProvider.future);
+    } catch (_) {
+      // The tab bodies surface their own error state.
+    }
     if (!mounted) return;
+    setState(() => _refreshing = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Squad is up to date.')),
+      const SnackBar(content: Text('Squad refreshed.')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return UniPage(
-      title: _teamName,
-      subtitle: 'Gameweek 1 · 2026/27',
-      actions: [
-        IconButton(
-          tooltip: 'Refresh',
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
-        ),
-      ],
+    final team = ref.watch(uniTeamNameProvider);
+    final gw = ref.watch(uniCurrentGameweekProvider).value;
+
+    return SafeArea(
+      bottom: false,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
+            padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(team, style: Uni.title(20)),
+                      const SizedBox(height: 1),
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: gw?.isLocked ?? false ? Uni.red : Uni.lime,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            gw == null
+                                ? 'No gameweek yet'
+                                : 'Gameweek ${gw.number}${gw.isLocked ? ' · locked' : ''}',
+                            style: Uni.body(10.5, color: Uni.dim),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _refreshing ? null : _refresh,
+                  icon: _refreshing
+                      ? const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Uni.lime,
+                          ),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
             child: _tabBar(),
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: KeyedSubtree(
-                key: ValueKey(_tab),
-                child: switch (_tab) {
-                  0 => const UniStub(
-                      icon: Icons.grid_view_rounded,
-                      title: 'My Team',
-                      message:
-                          'The pitch, 11 starters, 4 subs, captain badges and next opponents arrive in step 4.',
-                      step: 4,
-                    ),
-                  1 => const UniStub(
-                      icon: Icons.insights_rounded,
-                      title: 'Points',
-                      message:
-                          'Read-only pitch with each player’s gameweek points and doubled captain points — step 4.',
-                      step: 4,
-                    ),
-                  _ => const UniStub(
-                      icon: Icons.swap_horiz_rounded,
-                      title: 'Transfers',
-                      message:
-                          'Prices, price changes, free transfers, hits, bank and the deadline panel — step 4.',
-                      step: 4,
-                    ),
-                },
-              ),
+            child: IndexedStack(
+              index: _tab,
+              children: const [
+                MyTeamTab(),
+                PointsTab(),
+                TransfersTab(),
+              ],
             ),
           ),
         ],
