@@ -129,8 +129,20 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   }
 
   String _friendly(String raw) => switch (raw) {
-        'squad_exists' => 'You already have a squad.',
+        'squad_exists' => 'You already have a squad. Reload the app.',
+        'not_authenticated' => 'Your session expired. Sign in again.',
         'over_budget' => 'Squad exceeds the 100.0m budget.',
+        'squad_size' => 'Pick exactly 15 players.',
+        'duplicate_player' => 'The same player was picked twice.',
+        'player_not_in_squad' => 'A player is missing from the squad list.',
+        'player_in_both' => 'A player cannot be a starter and a substitute.',
+        'starters_size' => 'The starting XI must contain 11 players.',
+        'bench_size' => 'The bench must contain 4 players.',
+        'invalid_player' => 'A player is no longer available.',
+        'quota_gk' => 'Pick exactly 2 goalkeepers.',
+        'quota_def' => 'Pick exactly 5 defenders.',
+        'quota_mid' => 'Pick exactly 5 midfielders.',
+        'quota_fwd' => 'Pick exactly 3 forwards.',
         'max_4_per_club' => 'Max 4 players from one club.',
         'max_3_per_club' => 'Max 4 players from one club.',
         'invalid_formation' => 'Starters must line up 1-4-4-2.',

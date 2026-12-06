@@ -15,6 +15,7 @@ import 'providers.dart';
 import 'shell.dart';
 import 'splash_screen.dart';
 import 'squad/squad_screen.dart';
+import 'update/update_screen.dart';
 
 /// Router for the university app. Session gate + the five-tab shell.
 final uniRouterProvider = Provider<GoRouter>((ref) {
@@ -79,40 +80,66 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         name: 'admin',
         builder: (context, state) => const AdminScreen(),
       ),
-      ShellRoute(
-        builder: (context, state, child) => UniShell(child: child),
-        routes: [
-          GoRoute(
-            path: '/',
-            name: 'home',
-            builder: (context, state) => const HomeScreen(),
+      GoRoute(
+        path: '/update',
+        name: 'update',
+        builder: (context, state) => const UniUpdateScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            UniShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                name: 'home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/leagues',
-            name: 'leagues',
-            builder: (context, state) => const LeaguesScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/leagues',
+                name: 'leagues',
+                builder: (context, state) => const LeaguesScreen(),
+              ),
+              GoRoute(
+                path: '/leagues/:id',
+                name: 'league-detail',
+                builder: (context, state) => LeagueDetailScreen(
+                  leagueId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/leagues/:id',
-            name: 'league-detail',
-            builder: (context, state) => LeagueDetailScreen(
-              leagueId: state.pathParameters['id']!,
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/fixtures',
+                name: 'fixtures',
+                builder: (context, state) => const FixturesScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/fixtures',
-            name: 'fixtures',
-            builder: (context, state) => const FixturesScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/feed',
+                name: 'feed',
+                builder: (context, state) => const FeedScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/feed',
-            name: 'feed',
-            builder: (context, state) => const FeedScreen(),
-          ),
-          GoRoute(
-            path: '/more',
-            name: 'more',
-            builder: (context, state) => const MoreScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/more',
+                name: 'more',
+                builder: (context, state) => const MoreScreen(),
+              ),
+            ],
           ),
         ],
       ),

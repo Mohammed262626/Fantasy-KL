@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/player_avatar.dart';
@@ -37,6 +39,7 @@ class UniPitch extends StatelessWidget {
     this.onSwap,
     this.showBench = true,
     this.allPlayers = false,
+    this.availableHeight,
   });
 
   final UniSquad squad;
@@ -60,6 +63,11 @@ class UniPitch extends StatelessWidget {
   /// Transfers mode: render the whole 15-man squad (2/5/5/3) instead of the XI.
   final bool allPlayers;
 
+  /// Space (logical px) the pitch may occupy. When set, shirts also shrink
+  /// with the screen height so a phone never needs to scroll just to see the
+  /// bench. Leave null inside unbounded scroll views.
+  final double? availableHeight;
+
   static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
   static const _quota = {'GK': 2, 'DEF': 5, 'MID': 5, 'FWD': 3};
 
@@ -82,7 +90,11 @@ class UniPitch extends StatelessWidget {
           // Inner pitch width after the container/inner padding below.
           final inner = constraints.maxWidth - 20;
           // The widest possible row is five (DEF/MID) — size every tile from it.
-          final tileW = (inner / 5 - 4).clamp(42.0, 118.0).toDouble();
+          final widthBased = (inner / 5 - 4).clamp(42.0, 150.0).toDouble();
+          // On short screens the limiting factor is height, not width.
+          final byHeight = _tileFromHeight(availableHeight);
+          final tileW = math.min(widthBased, byHeight).clamp(42.0, 150.0).toDouble();
+          final compact = tileW < 62;
 
           return Container(
             padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
@@ -100,12 +112,12 @@ class UniPitch extends StatelessWidget {
                     children: [
                       for (final pos in _positions)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
+                          padding: EdgeInsets.only(bottom: compact ? 3 : 6),
                           child: _rowView(pos, tileW),
                         ),
                       if (showBench)
                         Container(
-                          padding: const EdgeInsets.only(top: 6),
+                          padding: EdgeInsets.only(top: compact ? 4 : 6),
                           decoration: BoxDecoration(
                             border: Border(
                               top: BorderSide(
@@ -120,14 +132,16 @@ class UniPitch extends StatelessWidget {
                                       style: Uni.num(7.5,
                                           color:
                                               Colors.white.withValues(alpha: 0.6))),
-                                  const Spacer(),
-                                  Text('GK → DEF → MID → FWD',
-                                      style: Uni.body(7,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.45))),
+                                  if (!compact) ...[
+                                    const Spacer(),
+                                    Text('GK → DEF → MID → FWD',
+                                        style: Uni.body(7,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.45))),
+                                  ],
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              SizedBox(height: compact ? 2 : 4),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                 children: [
@@ -147,6 +161,15 @@ class UniPitch extends StatelessWidget {
         },
       ),
     );
+  }
+
+  double _tileFromHeight(double? height) {
+    if (height == null || !height.isFinite || height <= 0) {
+      return double.infinity;
+    }
+    final fixed = showBench ? 116.0 : 92.0;
+    final slope = showBench ? 5.66 : 4.62;
+    return (height - fixed) / slope;
   }
 
   Widget _rowView(String pos, double tileW) {
@@ -308,7 +331,26 @@ class UniPitch extends StatelessWidget {
       ],
     );
 
-    Widget tile = SizedBox(width: tileW, child: content);
+    Widget tile = SizedBox(
+      width: tileW,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.9, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey(
+              '${p.id}:${sp.isStarter}:${sp.slot}:$isCaptain:$isVice:$bench'),
+          child: content,
+        ),
+      ),
+    );
 
     final canDrag = draggable && !locked;
     if (canDrag) {
@@ -323,17 +365,41 @@ class UniPitch extends StatelessWidget {
         onAcceptWithDetails: (details) =>
             onSwap?.call(details.data, p.id),
         builder: (context, candidate, rejected) {
-          return Opacity(
-            opacity: dim ? 0.38 : 1,
-            child: Container(
-              decoration: isTarget
-                  ? BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Uni.lime, width: 1.6),
-                      color: Uni.lime.withValues(alpha: 0.08),
-                    )
-                  : null,
-              child: base,
+          final hover = candidate.isNotEmpty;
+          return AnimatedOpacity(
+            duration: const Duration(milliseconds: 130),
+            opacity: dim ? 0.34 : 1,
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeOutCubic,
+              scale: isTarget && hover ? 1.05 : 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isTarget
+                        ? Uni.lime
+                            .withValues(alpha: hover ? 0.95 : 0.55)
+                        : Colors.transparent,
+                    width: hover ? 2.2 : 1.4,
+                  ),
+                  color: isTarget
+                      ? Uni.lime.withValues(alpha: hover ? 0.16 : 0.06)
+                      : Colors.transparent,
+                  boxShadow: hover && isTarget
+                      ? [
+                          BoxShadow(
+                            color: Uni.lime.withValues(alpha: 0.25),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: base,
+              ),
             ),
           );
         },
@@ -346,10 +412,10 @@ class UniPitch extends StatelessWidget {
         onDragStarted: () => onDragStarted?.call(sp),
         onDragEnd: (_) => onDragEnded?.call(),
         feedback: Material(
-          color: Colors.transparent,
+          type: MaterialType.transparency,
           child: _feedback(sp, color, tileW),
         ),
-        childWhenDragging: Opacity(opacity: 0.25, child: base),
+        childWhenDragging: Opacity(opacity: 0.22, child: base),
         child: target,
       );
     }
@@ -364,39 +430,54 @@ class UniPitch extends StatelessWidget {
 
   Widget _feedback(UniSquadPlayer sp, Color color, double tileW) {
     final w = (tileW * 1.15).clamp(64.0, 120.0).toDouble();
-    return Container(
-      width: w,
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: Uni.surface3,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Uni.lime.withValues(alpha: 0.7)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: w * 0.42,
-            height: w * 0.45,
-            child: CustomPaint(
-              painter: JerseyPainter(
-                color: color,
-                number: _kitNumber(sp.player.club?.shortName),
-                numberColor: Colors.white,
+    // Translate the artwork (not the drag hit-point) so the shirt sits above
+    // the finger while DragTarget still resolves under the pointer.
+    return Transform.translate(
+      offset: Offset(-w * 0.5, -w * 1.15),
+      child: Transform.rotate(
+      angle: 0.035,
+      child: Container(
+        width: w,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          color: Uni.surface3,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Uni.lime.withValues(alpha: 0.8), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: w * 0.42,
+              height: w * 0.45,
+              child: CustomPaint(
+                painter: JerseyPainter(
+                  color: color,
+                  number: _kitNumber(sp.player.club?.shortName),
+                  numberColor: Colors.white,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              '(${sp.player.position}) ${sp.player.name}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Uni.body(9, color: Colors.white, weight: FontWeight.w700),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '(${sp.player.position}) ${sp.player.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Uni.body(9, color: Colors.white, weight: FontWeight.w700),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
       ),
     );
   }

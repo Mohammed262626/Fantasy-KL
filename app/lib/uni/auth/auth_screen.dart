@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../settings.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -23,7 +25,16 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _register = false;
   bool _obscure = true;
   bool _loading = false;
+  bool _remember = true;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    readRememberSession().then((value) {
+      if (mounted) setState(() => _remember = value);
+    });
+  }
 
   @override
   void dispose() {
@@ -53,6 +64,43 @@ class _AuthScreenState extends State<AuthScreen> {
     return raw;
   }
 
+  Future<void> _saveRemember() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(kUniRememberSessionKey, _remember);
+    } catch (_) {}
+  }
+
+  Future<void> _forgot() async {
+    final email = _email.text.trim();
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(() => _error = 'Enter your email first, then tap "Forgot password".');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('A password reset link was sent to $email.'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = _friendly(e.message));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not send the reset email. Check your connection.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -68,6 +116,7 @@ class _AuthScreenState extends State<AuthScreen> {
           email: _email.text.trim(),
           password: _password.text,
         );
+        await _saveRemember();
         if (mounted) context.go('/');
       } else {
         final team = _teamName.text.trim();
@@ -76,6 +125,7 @@ class _AuthScreenState extends State<AuthScreen> {
           password: _password.text,
           data: {'team_name': team, 'display_name': team},
         );
+        await _saveRemember();
         if (!mounted) return;
         if (res.session == null) {
           setState(() {
@@ -129,7 +179,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                     decoration: Uni.card(),
-                    child: Form(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
@@ -199,6 +251,41 @@ class _AuthScreenState extends State<AuthScreen> {
                               return null;
                             },
                           ),
+                          if (_isLogin)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _loading ? null : _forgot,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 4, vertical: 0),
+                                  minimumSize: const Size(0, 30),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text('Forgot password?',
+                                    style: Uni.body(11, color: Uni.dim)),
+                              ),
+                            ),
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            value: _remember,
+                            onChanged: _loading
+                                ? null
+                                : (v) => setState(() => _remember = v),
+                            activeTrackColor:
+                                Uni.lime.withValues(alpha: 0.35),
+                            activeThumbColor: Uni.lime,
+                            title: Text('Keep me signed in',
+                                style: Uni.body(12.5)),
+                            subtitle: Text(
+                              _remember
+                                  ? 'You will not need to sign in again on this device.'
+                                  : 'You will sign in again next time the app opens.',
+                              style: Uni.body(9.5, color: Uni.faint),
+                            ),
+                          ),
                           if (_error != null) ...[
                             const SizedBox(height: 14),
                             _errorBox(_error!),
@@ -222,6 +309,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ),
                   const SizedBox(height: 18),

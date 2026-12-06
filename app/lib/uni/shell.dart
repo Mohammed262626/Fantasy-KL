@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'theme.dart';
+import 'update/update_banner.dart';
 
 /// Bottom-nav shell: Home, Leagues, Fixtures, Feed, More.
-class UniShell extends StatelessWidget {
-  const UniShell({super.key, required this.child});
+/// Branches are kept alive (IndexedStack) so staged changes and scroll
+/// positions survive tab switches. A pinned update banner sits above them.
+class UniShell extends ConsumerWidget {
+  const UniShell({super.key, required this.navigationShell});
 
-  final Widget child;
+  final StatefulNavigationShell navigationShell;
 
   static const _items = [
     ('/', 'Home', Icons.home_rounded),
@@ -18,11 +22,30 @@ class UniShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final location = GoRouterState.of(context).matchedLocation;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hasUpdate =
+        ref.watch(uniPendingUpdateProvider).asData?.value != null;
+
     return Scaffold(
       backgroundColor: Uni.bg,
-      body: child,
+      body: Column(
+        children: [
+          if (hasUpdate)
+            const SafeArea(
+              bottom: false,
+              child: UniUpdateBanner(),
+            ),
+          Expanded(
+            child: hasUpdate
+                ? MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: navigationShell,
+                  )
+                : navigationShell,
+          ),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Uni.surface,
@@ -34,14 +57,16 @@ class UniShell extends StatelessWidget {
             height: Uni.navBarHeight,
             child: Row(
               children: [
-                for (final it in _items)
+                for (var i = 0; i < _items.length; i++)
                   Expanded(
                     child: _NavItem(
-                      label: it.$2,
-                      icon: it.$3,
-                      active: location == it.$1 ||
-                          (it.$1 == '/leagues' && location.startsWith('/leagues/')),
-                      onTap: () => context.go(it.$1),
+                      label: _items[i].$2,
+                      icon: _items[i].$3,
+                      active: navigationShell.currentIndex == i,
+                      onTap: () => navigationShell.goBranch(
+                        i,
+                        initialLocation: i == navigationShell.currentIndex,
+                      ),
                     ),
                   ),
               ],

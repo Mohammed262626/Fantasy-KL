@@ -73,7 +73,13 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         return Column(
           children: [
             Expanded(
-              child: ListView(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final pitchHeight = box.maxHeight -
+                      16 -
+                      (locked ? 58 : 0) -
+                      (_pending.isNotEmpty ? 150 : 0);
+                  return ListView(
                 padding: const EdgeInsets.only(top: 2, bottom: 12),
                 children: [
                   if (locked)
@@ -106,6 +112,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                     pendingOut: pendingOut,
                     allPlayers: true,
                     showBench: false,
+                    availableHeight: pitchHeight,
                     onTap: locked
                         ? null
                         : (sp) => _pickReplacement(context, squad, sp),
@@ -115,6 +122,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                     _pendingList(),
                   ],
                 ],
+              );
+                },
               ),
             ),
             _panel(bank: bank, free: free, cost: cost, gw: gw, locked: locked),
@@ -364,7 +373,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
   }
 
   Future<void> _confirm(double bank) async {
-    if (_saving) return;
+    if (_saving || _pending.isEmpty) return;
     if (bank < -0.001) {
       setState(() => _error = 'Pending deals exceed your bank.');
       return;
@@ -374,6 +383,20 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       _error = null;
     });
     try {
+      // Re-check the clock: the deadline may have passed while the manager
+      // was browsing replacements.
+      ref.invalidate(uniCurrentGameweekProvider);
+      final fresh = await ref.read(uniCurrentGameweekProvider.future);
+      if (fresh != null && fresh.isLocked) {
+        if (mounted) {
+          setState(() {
+            _error = 'The deadline has passed — these transfers were not saved.';
+            _saving = false;
+          });
+        }
+        return;
+      }
+
       final squad = await ref.read(uniSquadProvider.future);
       await Supabase.instance.client.rpc('uni_apply_transfers', params: {
         'p_out': _pending.map((p) => p.out.player.id).toList(),
@@ -388,7 +411,9 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     } on PostgrestException catch (e) {
       if (mounted) setState(() => _error = _friendly(e.message));
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not confirm the transfers.');
+      if (mounted) {
+        setState(() => _error = 'Could not confirm the transfers. Check your connection.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -396,11 +421,16 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
 
   static String _friendly(String raw) => switch (raw) {
         'deadline_passed' => 'The deadline has passed.',
+        'no_squad' => 'No squad found. Reload and try again.',
         'over_budget' => 'Deals exceed your bank.',
         'max_4_per_club' => 'Max 4 players from one club.',
         'max_3_per_club' => 'Max 4 players from one club.',
         'position_mismatch' => 'Replacement must play the same position.',
         'player_already_owned' => 'That player is already in your squad.',
+        'invalid_player_out' => 'A player you are selling is no longer in your squad.',
+        'invalid_player_in' => 'A replacement is no longer available.',
+        'duplicate_player' => 'The same player appears twice in the deal.',
+        'transfer_shape' => 'Sell one player for each replacement.',
         _ => 'Could not confirm the transfers ($raw).',
       };
 

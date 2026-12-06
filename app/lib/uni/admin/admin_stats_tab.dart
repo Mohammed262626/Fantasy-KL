@@ -385,11 +385,9 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
             recalc ? 'Recalculate GW${gw.number}?' : 'Calculate GW${gw.number}?',
             style: Uni.title(17)),
         content: Text(
-          recalc
-              ? 'Results already exist. Recalculation overwrites them with the '
-                  'latest stats; the calendar and free transfers are untouched.'
-              : 'This scores every stat line, applies captain x2 and auto-subs, '
-                  'stores squad results, then opens the next gameweek.',
+          'Make sure every fixture is marked Played and every player has a stat '
+          'line — missing rows are scored as 0 minutes.\n\n'
+          '${recalc ? 'Results already exist. Recalculation overwrites them with the latest stats; the calendar and free transfers are untouched.' : 'This scores every stat line, applies captain x2 and auto-subs, stores squad results, then opens the next gameweek.'}',
           style: Uni.body(11.5, color: Uni.dim),
         ),
         actions: [
@@ -470,6 +468,7 @@ class _StatsDialogState extends State<_StatsDialog> {
   late final TextEditingController _yellow;
   late final TextEditingController _red;
   late bool _cleanSheet;
+  String? _error;
 
   @override
   void initState() {
@@ -503,6 +502,52 @@ class _StatsDialogState extends State<_StatsDialog> {
         decoration: InputDecoration(labelText: label, isDense: true),
       ),
     );
+  }
+
+  int? _read(TextEditingController c) {
+    final text = c.text.trim();
+    if (text.isEmpty) return 0;
+    final value = int.tryParse(text);
+    if (value == null || value < 0) return null;
+    return value;
+  }
+
+  void _save() {
+    final minutes = _read(_minutes);
+    final goals = _read(_goals);
+    final assists = _read(_assists);
+    final yellow = _read(_yellow);
+    final red = _read(_red);
+    String? error;
+    if (minutes == null ||
+        goals == null ||
+        assists == null ||
+        yellow == null ||
+        red == null) {
+      error = 'Use whole numbers only (0 or more).';
+    } else if (minutes > 120) {
+      error = 'Minutes cannot exceed 120.';
+    } else if (goals > 10 || assists > 10) {
+      error = 'Goals and assists cannot exceed 10 each.';
+    } else if (yellow > 2 || red > 1) {
+      error = 'A player can get at most 2 yellows or 1 red.';
+    } else if (minutes == 0 && (goals > 0 || assists > 0 || _cleanSheet)) {
+      error = 'A player with 0 minutes cannot score, assist or keep a clean sheet.';
+    } else if (_cleanSheet && minutes < 60) {
+      error = 'A clean sheet needs at least 60 minutes.';
+    }
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop({
+      'minutes': minutes!.clamp(0, 120),
+      'goals': goals!.clamp(0, 10),
+      'assists': assists!.clamp(0, 10),
+      'clean_sheet': _cleanSheet,
+      'yellow_cards': yellow!.clamp(0, 2),
+      'red_cards': red!.clamp(0, 1),
+    });
   }
 
   @override
@@ -550,6 +595,10 @@ class _StatsDialogState extends State<_StatsDialog> {
               'Points are calculated by the gameweek button, not here.',
               style: Uni.body(9.5, color: Uni.faint),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: 9),
+              Text(_error!, style: Uni.body(10.5, color: Uni.red)),
+            ],
           ],
         ),
       ),
@@ -559,18 +608,7 @@ class _StatsDialogState extends State<_StatsDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () {
-            int read(TextEditingController c) =>
-                int.tryParse(c.text.trim()) ?? 0;
-            Navigator.of(context).pop({
-              'minutes': read(_minutes).clamp(0, 120),
-              'goals': read(_goals).clamp(0, 20),
-              'assists': read(_assists).clamp(0, 20),
-              'clean_sheet': _cleanSheet,
-              'yellow_cards': read(_yellow).clamp(0, 2),
-              'red_cards': read(_red).clamp(0, 1),
-            });
-          },
+          onPressed: _save,
           child: const Text('Save'),
         ),
       ],

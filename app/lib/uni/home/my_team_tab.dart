@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
@@ -23,6 +27,9 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   String? _captain;
   String? _vice;
   String? _synced;
+  String? _squadId;
+  String? _userId;
+  bool _draftTried = false;
 
   // Drag state.
   String? _draggingId;
@@ -46,6 +53,8 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
   void _syncFromSquad(UniSquad s) {
     final sig = _signature(s);
+    _squadId = s.id;
+    _userId = s.userId;
     if (_starters != null && _isDirty(s)) return; // keep unsaved edits
     if (_synced == sig && _starters != null) return;
     _starters = s.starters.map((p) => p.player.id).toList();
@@ -53,6 +62,81 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     _captain = s.captain?.player.id;
     _vice = s.vice?.player.id;
     _synced = sig;
+    if (!_draftTried) {
+      _draftTried = true;
+      // A lineup staged before the app/tab was closed should not be lost.
+      unawaited(_restoreDraft(s));
+    }
+  }
+
+  // ----------------------------------------------------------- draft autosave
+
+  static String _draftKey(String uid, String squadId) =>
+      'uni_lineup_draft_${uid}_$squadId';
+
+  Future<void> _restoreDraft(UniSquad s) async {
+    final uid = s.userId;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_draftKey(uid, s.id));
+      if (raw == null || !mounted) return;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final starters = (j['starters'] as List?)?.cast<String>() ?? const [];
+      final bench = (j['bench'] as List?)?.cast<String>() ?? const [];
+      final ids = s.players.map((p) => p.player.id).toSet();
+      final all = [...starters, ...bench];
+      if (starters.length != 11 ||
+          bench.length != 4 ||
+          all.toSet().length != 15 ||
+          !all.every(ids.contains)) {
+        return;
+      }
+      if (!mounted || _isDirty(s)) return; // user already started editing
+      setState(() {
+        _starters = List<String>.from(starters);
+        _bench = List<String>.from(bench);
+        _captain = _nonEmptyId(j['captain']);
+        _vice = _nonEmptyId(j['vice']);
+        _synced = _signature(s);
+      });
+    } catch (_) {
+      // Corrupt draft — ignore it and keep the server lineup.
+    }
+  }
+
+  void _persistDraft() {
+    final uid = _userId;
+    final squadId = _squadId;
+    if (uid == null || squadId == null || _starters == null) return;
+    unawaited(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _draftKey(uid, squadId),
+          jsonEncode({
+            'starters': _starters,
+            'bench': _bench,
+            'captain': _captain,
+            'vice': _vice,
+          }),
+        );
+      } catch (_) {}
+    }());
+  }
+
+  Future<void> _clearDraft() async {
+    final uid = _userId;
+    final squadId = _squadId;
+    if (uid == null || squadId == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_draftKey(uid, squadId));
+    } catch (_) {}
+  }
+
+  static String? _nonEmptyId(Object? raw) {
+    final s = (raw ?? '').toString().trim();
+    return s.isEmpty ? null : s;
   }
 
   bool _isDirty(UniSquad s) {
@@ -221,12 +305,29 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         _starters![j] = aId;
       }
       _sortBench(byId);
-      // C/V must stay in the XI.
-      if (_captain != null && !_starters!.contains(_captain)) _captain = null;
-      if (_vice != null && !_starters!.contains(_vice)) _vice = null;
+      // C/V must stay in the XI. If the armband followed a player to the
+      // bench, hand it to the first legal starter instead of leaving the
+      // squad without a captain (that used to crash the save RPC).
+      if (_captain != null && !_starters!.contains(_captain)) {
+        _captain = _starters!.first;
+      }
+      if (_vice == null ||
+          _vice == _captain ||
+          !_starters!.contains(_vice)) {
+        _vice = _nextStarter(_captain);
+      }
       _draggingId = null;
       _targets = const {};
     });
+    _persistDraft();
+  }
+
+  /// First starter different from [avoid], or null when there is only one.
+  String? _nextStarter(String? avoid) {
+    for (final id in _starters ?? const <String>[]) {
+      if (id != avoid) return id;
+    }
+    return avoid;
   }
 
   void _sortBench(Map<String, UniSquadPlayer> byId) {
@@ -247,8 +348,18 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     setState(() => _saving = true);
     final starters = List<String>.from(_starters!);
     final bench = List<String>.from(_bench!);
-    final cap = _captain;
-    final vice = _vice;
+
+    // Never send a null armband: the RPC treats NULL as "clear" and older
+    // installs crashed on it (NOT NULL violation). Fall back to the first
+    // starter so every save leaves a legal captain + vice.
+    var cap = _captain;
+    var vice = _vice;
+    if (cap == null || !starters.contains(cap)) cap = starters.first;
+    if (vice == null || vice == cap || !starters.contains(vice)) {
+      vice = starters.firstWhere((id) => id != cap, orElse: () => cap!);
+    }
+    final resolvedCap = cap;
+    final resolvedVice = vice;
 
     try {
       final client = Supabase.instance.client;
@@ -256,13 +367,14 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         'p_starters': starters,
         'p_bench': bench,
       });
-      if (cap != squad.captain?.player.id ||
-          vice != squad.vice?.player.id) {
+      if (resolvedCap != squad.captain?.player.id ||
+          resolvedVice != squad.vice?.player.id) {
         await client.rpc('uni_set_captain', params: {
-          'p_captain': cap,
-          'p_vice': vice == cap ? null : vice,
+          'p_captain': resolvedCap,
+          'p_vice': resolvedVice == resolvedCap ? null : resolvedVice,
         });
       }
+      await _clearDraft();
       ref.invalidate(uniSquadProvider);
       await ref.read(uniSquadProvider.future);
       if (!mounted) return;
@@ -270,6 +382,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         _starters = null;
         _bench = null;
         _synced = null;
+        _draftTried = false;
         _draggingId = null;
         _targets = const {};
       });
@@ -277,7 +390,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     } on PostgrestException catch (e) {
       if (mounted) _snack(context, _friendly(e.message));
     } catch (_) {
-      if (mounted) _snack(context, 'Could not save the lineup.');
+      if (mounted) _snack(context, 'Could not save the lineup. Check your connection.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -385,13 +498,26 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     switch (action) {
       case 'captain':
         setState(() {
-          _captain = isCaptain ? null : sp.player.id;
-          if (_vice == sp.player.id) _vice = null;
+          if (isCaptain) {
+            _captain = _nextStarter(sp.player.id);
+            if (_vice == null || _vice == _captain) {
+              _vice = _nextStarter(_captain);
+            }
+          } else {
+            _captain = sp.player.id;
+            if (_vice == _captain) _vice = _nextStarter(_captain);
+          }
         });
+        _persistDraft();
       case 'vice':
         setState(() {
-          _vice = isVice ? null : sp.player.id;
+          if (isVice) {
+            _vice = _nextStarter(_captain);
+          } else {
+            _vice = sp.player.id;
+          }
         });
+        _persistDraft();
       case 'info':
         await _info(sp);
     }
@@ -464,35 +590,44 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         return Column(
           children: [
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(top: 4, bottom: 18),
-                children: [
-                  if (locked)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(14, 0, 14, 8),
-                      child: _LockedBanner(),
-                    ),
-                  UniPitch(
-                    squad: _stagedSquad(squad, _byId(squad)),
-                    mode: PitchMode.opponent,
-                    opponents: opponents,
-                    difficulty: difficulty,
-                    starId: star,
-                    draggable: true,
-                    locked: locked,
-                    draggingId: _draggingId,
-                    dropTargets: _targets,
-                    onDragStarted: (sp) => _startDrag(squad, sp),
-                    onDragEnded: _endDrag,
-                    onSwap: (from, to) => _swap(squad, from, to),
-                    onTap: (sp) => _openActions(squad, sp, locked),
-                  ),
-                  const SizedBox(height: 10),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 18),
-                    child: _Legend(),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final pitchHeight = box.maxHeight -
+                      18 - // list padding
+                      (locked ? 58 : 0) - // locked banner
+                      46; // legend + gap
+                  return ListView(
+                    padding: const EdgeInsets.only(top: 4, bottom: 18),
+                    children: [
+                      if (locked)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(14, 0, 14, 8),
+                          child: _LockedBanner(),
+                        ),
+                      UniPitch(
+                        squad: _stagedSquad(squad, _byId(squad)),
+                        mode: PitchMode.opponent,
+                        opponents: opponents,
+                        difficulty: difficulty,
+                        starId: star,
+                        availableHeight: pitchHeight,
+                        draggable: true,
+                        locked: locked,
+                        draggingId: _draggingId,
+                        dropTargets: _targets,
+                        onDragStarted: (sp) => _startDrag(squad, sp),
+                        onDragEnded: _endDrag,
+                        onSwap: (from, to) => _swap(squad, from, to),
+                        onTap: (sp) => _openActions(squad, sp, locked),
+                      ),
+                      const SizedBox(height: 10),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 18),
+                        child: _Legend(),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             if (dirty) _saveBar(squad, locked),
@@ -594,10 +729,16 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
   static String _friendly(String raw) => switch (raw) {
         'deadline_passed' => 'The deadline has passed — your squad is locked.',
+        'no_squad' => 'No squad found. Reload and try again.',
         'captain_not_starting' => 'The captain must be in the starting XI.',
         'vice_not_starting' => 'The vice-captain must be in the starting XI.',
         'same_player' => 'Captain and vice must be different players.',
         'invalid_formation' => 'Invalid formation',
+        'invalid_player' => 'One of the players is no longer in your squad.',
+        'duplicate_player' => 'The same player appears twice in the lineup.',
+        'starters_size' => 'The starting XI must contain exactly 11 players.',
+        'bench_size' => 'The bench must contain exactly 4 players.',
+        'player_in_both' => 'A player cannot be both a starter and a substitute.',
         _ => 'Could not update the squad ($raw).',
       };
 

@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers.dart';
+import '../settings.dart';
 import '../theme.dart';
+import '../update/update_banner.dart';
 import '../widgets.dart';
+import '../../core/app_info.dart';
 
 /// Screen 8 — profile, rules, logout, admin link.
 class MoreScreen extends ConsumerStatefulWidget {
@@ -31,6 +34,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final profile = ref.watch(uniProfileProvider).value;
     final isAdmin = ref.watch(uniIsAdminProvider).value ?? false;
     final batch = (profile?.batch ?? '').trim();
+    final settings = ref.watch(uniSettingsProvider).value;
+    final info = ref.watch(appInfoProvider).value;
+    final update =
+        ref.watch(uniPendingUpdateProvider).asData?.value;
 
     return UniPage(
       title: 'More',
@@ -118,6 +125,85 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: Uni.card(),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  value: settings?.autoUpdate ?? true,
+                  onChanged: settings == null
+                      ? null
+                      : (v) async {
+                          await ref
+                              .read(uniSettingsProvider.notifier)
+                              .setAutoUpdate(v);
+                          if (v) {
+                            ref.invalidate(uniLatestReleaseProvider);
+                            ref.invalidate(uniPendingUpdateProvider);
+                          }
+                        },
+                  activeTrackColor: Uni.lime.withValues(alpha: 0.35),
+                  activeThumbColor: Uni.lime,
+                  secondary: const Icon(Icons.system_update_alt_rounded,
+                      size: 19, color: Uni.dim),
+                  title: Text('Automatic updates', style: Uni.body(13.5)),
+                  subtitle: Text(
+                    'Check for a new version every time the app opens.',
+                    style: Uni.body(9.5, color: Uni.faint),
+                  ),
+                ),
+                const Divider(),
+                SwitchListTile.adaptive(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  value: settings?.rememberSession ?? true,
+                  onChanged: settings == null
+                      ? null
+                      : (v) => ref
+                          .read(uniSettingsProvider.notifier)
+                          .setRememberSession(v),
+                  activeTrackColor: Uni.lime.withValues(alpha: 0.35),
+                  activeThumbColor: Uni.lime,
+                  secondary:
+                      const Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
+                  title: Text('Keep me signed in', style: Uni.body(13.5)),
+                  subtitle: Text(
+                    'Takes effect the next time the app starts.',
+                    style: Uni.body(9.5, color: Uni.faint),
+                  ),
+                ),
+                const Divider(),
+                _row(
+                  update == null
+                      ? Icons.cloud_download_outlined
+                      : Icons.download_for_offline_rounded,
+                  update == null ? 'Check for updates' : 'Update available',
+                  color: update == null ? null : Uni.lime,
+                  trailing: update == null
+                      ? null
+                      : Text(update.tag,
+                          style: Uni.num(10, color: Uni.lime)),
+                  onTap: _checkUpdates,
+                ),
+                const Divider(),
+                _row(
+                  Icons.info_outline_rounded,
+                  'App version',
+                  trailing: Text(
+                    info == null ? '—' : appVersionLabel(info),
+                    style: Uni.body(10.5, color: Uni.dim),
+                  ),
+                ),
+              ],
+            ),
+            ),
+          ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
@@ -151,8 +237,23 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
+  Future<void> _checkUpdates() async {
+    ref.invalidate(uniLatestReleaseProvider);
+    ref.invalidate(uniPendingUpdateProvider);
+    final release = await ref.read(uniLatestReleaseProvider.future);
+    if (!mounted) return;
+    if (release == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You are on the latest version.')),
+      );
+      return;
+    }
+    await context.push('/update');
+    if (mounted) ref.invalidate(uniPendingUpdateProvider);
+  }
+
   Widget _row(IconData icon, String label,
-      {VoidCallback? onTap, Color? color}) {
+      {VoidCallback? onTap, Color? color, Widget? trailing}) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -167,8 +268,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 child: Text(label,
                     style: Uni.body(13.5, color: color ?? Uni.text)),
               ),
-              if (onTap != null)
-                const Icon(Icons.chevron_right, size: 18, color: Uni.faint),
+              trailing ??
+                  (onTap != null
+                      ? const Icon(Icons.chevron_right, size: 18, color: Uni.faint)
+                      : const SizedBox.shrink()),
             ],
           ),
         ),

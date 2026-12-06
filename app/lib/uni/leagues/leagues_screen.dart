@@ -117,7 +117,16 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
       loading: () => const Center(
         child: CircularProgressIndicator(color: Uni.lime),
       ),
-      error: (e, _) => _message('Could not load the standings.'),
+      error: (e, _) => _message(
+        'Could not load the standings.',
+        onRetry: () {
+          ref.invalidate(uniGeneralStandingsProvider);
+          final batch = (ref.read(uniProfileProvider).value?.batch ?? '').trim();
+          if (batch.isNotEmpty) {
+            ref.invalidate(uniBatchStandingsProvider(batch));
+          }
+        },
+      ),
       data: (rows) {
         if (rows.isEmpty) return _message(empty);
         return ListView(
@@ -228,7 +237,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     );
   }
 
-  Widget _message(String text) {
+  Widget _message(String text, {VoidCallback? onRetry}) {
     // A scrollable so pull-to-refresh also works on the empty state.
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -241,6 +250,10 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
               const SizedBox(height: 10),
               Text(text, textAlign: TextAlign.center,
                   style: Uni.body(12, color: Uni.dim)),
+              if (onRetry != null) ...[
+                const SizedBox(height: 8),
+                TextButton(onPressed: onRetry, child: const Text('Retry')),
+              ],
             ],
           ),
         ),

@@ -374,6 +374,7 @@ class _GwDialog extends StatefulWidget {
 class _GwDialogState extends State<_GwDialog> {
   late final TextEditingController _number;
   late DateTime _deadline;
+  String? _error;
 
   @override
   void initState() {
@@ -430,7 +431,13 @@ class _GwDialogState extends State<_GwDialog> {
             controller: _number,
             keyboardType: TextInputType.number,
             style: Uni.num(14),
-            decoration: const InputDecoration(labelText: 'Number'),
+            decoration: InputDecoration(
+              labelText: 'Number',
+              errorText: _error,
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
           ),
           const SizedBox(height: 10),
           Row(
@@ -467,7 +474,10 @@ class _GwDialogState extends State<_GwDialog> {
         FilledButton(
           onPressed: () {
             final n = int.tryParse(_number.text.trim());
-            if (n == null || n < 1) return;
+            if (n == null || n < 1) {
+              setState(() => _error = 'Enter a whole number of 1 or more.');
+              return;
+            }
             Navigator.of(context).pop((number: n, deadline: _deadline));
           },
           child: Text(editing ? 'Save' : 'Create'),

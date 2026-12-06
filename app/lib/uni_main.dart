@@ -11,9 +11,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/supabase.dart';
 import 'uni/app.dart';
+import 'uni/settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +30,19 @@ Future<void> main() async {
 
   await dotenv.load();
   await initSupabase();
+
+  // "Keep me signed in" off → drop the persisted session before the router
+  // runs, so the manager lands on /login after every fresh launch.
+  final prefs = await SharedPreferences.getInstance();
+  final remember = prefs.getBool(kUniRememberSessionKey) ?? true;
+  if (!remember && Supabase.instance.client.auth.currentSession != null) {
+    try {
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {
+      // A local sign-out should not block startup; the router will bounce to
+      // /login on the next auth event if the session is really gone.
+    }
+  }
 
   runApp(const ProviderScope(child: UniApp()));
 }

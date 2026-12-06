@@ -177,6 +177,30 @@ select throws_ok($$
     'c2000000-0000-0000-0000-000000000002', null)
 $$, 'P0001', 'captain_not_starting', 'bench player cannot be captain');
 
+-- Regression: NULL armbands used to write NULL into the NOT NULL flags.
+select lives_ok($$
+  select public.uni_set_captain(null, null)
+$$, 'clearing captain and vice does not violate NOT NULL');
+
+select is(
+  (select count(*) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and (sp.is_captain or sp.is_vice)),
+  0::bigint, 'both armbands cleared');
+
+select lives_ok($$
+  select public.uni_set_captain(
+    'c2000000-0000-0000-0000-000000000008', null)
+$$, 'captain without a vice is accepted');
+
+select is(
+  (select count(*) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.is_vice),
+  0::bigint, 'null vice is stored as false');
+
 -- ---------------------------------------------------------------------------
 -- transfers
 -- ---------------------------------------------------------------------------

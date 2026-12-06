@@ -649,8 +649,15 @@ class _FixtureDialogState extends State<_FixtureDialog> {
               : () {
                   final home = int.tryParse(_homeGoals.text.trim());
                   final away = int.tryParse(_awayGoals.text.trim());
-                  if (_played && (home == null || away == null)) {
-                    setState(() => _error = 'Enter both goals for a played match.');
+                  if (_played &&
+                      (home == null ||
+                          away == null ||
+                          home < 0 ||
+                          away < 0 ||
+                          home > 99 ||
+                          away > 99)) {
+                    setState(() => _error =
+                        'Enter both scores as whole numbers between 0 and 99.');
                     return;
                   }
                   Navigator.of(context).pop({

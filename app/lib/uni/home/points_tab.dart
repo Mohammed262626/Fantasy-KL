@@ -82,7 +82,11 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   (p.isCaptain ? 2 : 1);
             }
 
-            return ListView(
+            return LayoutBuilder(
+              builder: (context, box) {
+                final pitchHeight =
+                    box.maxHeight - (finished ? 190 : 236);
+                return ListView(
               padding: const EdgeInsets.only(top: 2, bottom: 18),
               children: [
                 Padding(
@@ -129,6 +133,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   squad: squad,
                   mode: PitchMode.points,
                   stats: stats,
+                  availableHeight: pitchHeight,
                   onTap: (sp) => _breakdown(gw, sp, stats[sp.player.id]),
                 ),
                 const SizedBox(height: 8),
@@ -140,6 +145,8 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   ),
                 ),
               ],
+            );
+              },
             );
           },
         );
