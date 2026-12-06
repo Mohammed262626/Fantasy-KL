@@ -33,6 +33,7 @@ List<UniPlayer> _players() {
     _player('p3', 'Charlie MID', 'MID', 5.0, a),
     _player('p4', 'Delta FWD', 'FWD', 15.0, a),
     _player('p5', 'Echo MID', 'MID', 6.0, b),
+    _player('p6', 'Foxtrot MID', 'MID', 6.0, a),
   ];
 }
 
@@ -98,22 +99,24 @@ void main() {
     expect(find.text('PICKED'), findsNothing);
   });
 
-  testWidgets('blocks a fourth player from the same club', (tester) async {
+  testWidgets('allows four players from one club and blocks a fifth',
+      (tester) async {
     await _pump(tester, _players());
 
     await _tapRow(tester, 'Alpha GK');
     await _tapRow(tester, 'Bravo DEF');
     await _tapRow(tester, 'Charlie MID');
-    expect(find.text('3/15'), findsOneWidget);
+    await _tapRow(tester, 'Delta FWD');
+    expect(find.text('4/15'), findsOneWidget);
 
-    final fwd = find.text('Delta FWD');
-    await tester.ensureVisible(fwd);
-    await tester.tap(fwd);
+    final extra = find.text('Foxtrot MID');
+    await tester.ensureVisible(extra);
+    await tester.tap(extra);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Max 3 players from one club.'), findsOneWidget);
-    expect(find.text('3/15'), findsOneWidget);
+    expect(find.text('Max 4 players from one club.'), findsOneWidget);
+    expect(find.text('4/15'), findsOneWidget);
   });
 
   testWidgets('removing a pick frees the club slot', (tester) async {

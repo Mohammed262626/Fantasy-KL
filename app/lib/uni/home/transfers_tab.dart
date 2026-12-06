@@ -246,7 +246,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       if (p.position != out.player.position) return false;
       if (squadIds.contains(p.id) || pendingIn.contains(p.id)) return false;
       if (p.price > maxPrice + 0.001) return false;
-      if ((counts[p.clubId] ?? 0) >= 3) return false;
+      if ((counts[p.clubId] ?? 0) >= 4) return false;
       return true;
     }).toList()
       ..sort((a, b) => b.price.compareTo(a.price));
@@ -500,7 +500,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
   static String _friendly(String raw) => switch (raw) {
         'deadline_passed' => 'The deadline has passed.',
         'over_budget' => 'Deals exceed your bank.',
-        'max_3_per_club' => 'Max 3 players from one club.',
+        'max_4_per_club' => 'Max 4 players from one club.',
+        'max_3_per_club' => 'Max 4 players from one club.',
         'position_mismatch' => 'Replacement must play the same position.',
         'player_already_owned' => 'That player is already in your squad.',
         _ => 'Could not confirm the transfers ($raw).',

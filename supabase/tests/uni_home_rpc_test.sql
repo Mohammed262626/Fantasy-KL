@@ -51,7 +51,9 @@ insert into public.uni_players (id, club_id, name, position, price) values
   ('c2000000-0000-0000-0000-000000000016', 'd2000000-0000-0000-0000-000000000006', 'MX', 'MID', 6.0),
   ('c2000000-0000-0000-0000-000000000017', 'd2000000-0000-0000-0000-000000000006', 'DEX', 'DEF', 15.0),
   ('c2000000-0000-0000-0000-000000000018', 'd2000000-0000-0000-0000-000000000004', 'DFULL', 'DEF', 5.0),
-  ('c2000000-0000-0000-0000-000000000019', 'd2000000-0000-0000-0000-000000000003', 'DNEW', 'DEF', 4.0);
+  ('c2000000-0000-0000-0000-000000000019', 'd2000000-0000-0000-0000-000000000003', 'DNEW', 'DEF', 4.0),
+  ('c2000000-0000-0000-0000-000000000020', 'd2000000-0000-0000-0000-000000000004', 'DFULL2', 'DEF', 5.0),
+  ('c2000000-0000-0000-0000-000000000021', 'd2000000-0000-0000-0000-000000000004', 'FFULL2', 'FWD', 8.0);
 
 insert into public.uni_gameweeks (id, number, deadline, is_current)
 values ('f2000000-0000-0000-0000-000000000999', 999, now() + interval '1 day', true);
@@ -169,9 +171,11 @@ $$, 'P0001', 'over_budget', '15.0m replacement with 10.0m bank rejected');
 
 select throws_ok($$
   select public.uni_apply_transfers(
-    array['c2000000-0000-0000-0000-000000000003']::uuid[],
-    array['c2000000-0000-0000-0000-000000000018']::uuid[])
-$$, 'P0001', 'max_3_per_club', 'fourth player from one club rejected');
+    array['c2000000-0000-0000-0000-000000000003',
+          'c2000000-0000-0000-0000-000000000014']::uuid[],
+    array['c2000000-0000-0000-0000-000000000018',
+          'c2000000-0000-0000-0000-000000000021']::uuid[])
+$$, 'P0001', 'max_4_per_club', 'fifth player from one club rejected');
 
 select lives_ok($$
   select public.uni_apply_transfers(
@@ -198,6 +202,21 @@ select is(
   (select free_transfers from public.uni_squads
    where user_id = 'e3000000-0000-0000-0000-000000000001'),
   0, 'free transfer spent');
+
+-- four from one club is allowed (paid hit; H4 becomes M1, M2, F1, DFULL)
+select lives_ok($$
+  select public.uni_apply_transfers(
+    array['c2000000-0000-0000-0000-000000000005']::uuid[],
+    array['c2000000-0000-0000-0000-000000000018']::uuid[])
+$$, 'fourth player from one club accepted');
+
+select is((
+  select count(*) from public.uni_squad_players sp
+  join public.uni_squads s on s.id = sp.squad_id
+  join public.uni_players p on p.id = sp.player_id
+  where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+    and p.club_id = 'd2000000-0000-0000-0000-000000000004'),
+  4::bigint, 'four players from one club allowed');
 
 -- second move (no free transfer left -> -4)
 select lives_ok($$

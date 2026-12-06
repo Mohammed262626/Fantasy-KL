@@ -10,7 +10,9 @@ import '../theme.dart';
 
 /// Screen 1 — first-time Squad Selection.
 ///
-/// 100.0m budget · 15 players · 2 GK / 5 DEF / 5 MID / 3 FWD · max 3 per club.
+/// 100.0m budget · 15 players · 2 GK / 5 DEF / 5 MID / 3 FWD · max 4 per club.
+/// Every pick is shown on the pitch in its position row (no bench strip);
+/// starters are derived internally as the first picks per position.
 /// Picks are staged locally, validated here, then written atomically by the
 /// `uni_create_squad` RPC. No captain, no points, no transfers on this screen.
 class SquadScreen extends ConsumerStatefulWidget {
@@ -25,6 +27,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   static const _starterQuota = {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2};
   static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
   static const _budget = 100.0;
+  static const _maxPerClub = 4;
 
   final List<UniPlayer> _picked = [];
   String _pos = 'ALL';
@@ -75,8 +78,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       return _toast('You already have ${_quota[p.position]} ${p.position} players.');
     }
     final fromClub = _picked.where((e) => e.clubId == p.clubId).length;
-    if (fromClub >= 3) {
-      return _toast('Max 3 players from one club.');
+    if (fromClub >= _maxPerClub) {
+      return _toast('Max $_maxPerClub players from one club.');
     }
     if (_spent + p.price > _budget + 0.001) {
       return _toast('That would take you over the 100.0m budget.');
@@ -128,7 +131,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   String _friendly(String raw) => switch (raw) {
         'squad_exists' => 'You already have a squad.',
         'over_budget' => 'Squad exceeds the 100.0m budget.',
-        'max_3_per_club' => 'Max 3 players from one club.',
+        'max_4_per_club' => 'Max 4 players from one club.',
+        'max_3_per_club' => 'Max 4 players from one club.',
         'invalid_formation' => 'Starters must line up 1-4-4-2.',
         'invalid_bench' => 'Bench needs one GK, DEF, MID and FWD.',
         _ => 'Could not save the squad ($raw).',
@@ -356,26 +360,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _row('GK', _starters('GK'), _starterQuota['GK']!),
-                _row('DEF', _starters('DEF'), _starterQuota['DEF']!),
-                _row('MID', _starters('MID'), _starterQuota['MID']!),
-                _row('FWD', _starters('FWD'), _starterQuota['FWD']!),
-                Container(
-                  padding: const EdgeInsets.only(top: 5),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.22)),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      for (final pos in _positions)
-                        _benchTile(pos, _bench(pos).firstOrNull),
-                    ],
-                  ),
-                ),
+                for (final pos in _positions)
+                  _row(pos, _of(pos), _quota[pos]!),
               ],
             ),
           ),
@@ -448,39 +434,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _benchTile(String pos, UniPlayer? p) {
-    final color = p?.club?.color ?? Colors.white.withValues(alpha: 0.2);
-    return Column(
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: p == null ? Colors.black.withValues(alpha: 0.18) : color,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
-          ),
-          child: p == null
-              ? Text(pos,
-                  style: Uni.num(7, color: Colors.white.withValues(alpha: 0.65)))
-              : Icon(Icons.person, size: 14, color: Colors.white),
-        ),
-        const SizedBox(height: 2),
-        SizedBox(
-          width: 56,
-          child: Text(
-            p == null ? 'SUB $pos' : _shortName(p.name),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Uni.body(7, color: Colors.white.withValues(alpha: 0.75)),
-          ),
-        ),
-      ],
     );
   }
 
