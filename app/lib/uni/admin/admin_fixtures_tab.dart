@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 
+/// Admin > Fixtures: create, edit, delete, enter final score.
 class AdminFixturesTab extends ConsumerStatefulWidget {
   const AdminFixturesTab({super.key});
 
@@ -15,6 +16,7 @@ class AdminFixturesTab extends ConsumerStatefulWidget {
 
 class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
   String? _gwId;
+  String? _clubId;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,8 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
 
     if (selected == null) {
       return Center(
-        child: Text('Create a gameweek first.', style: Uni.body(12, color: Uni.dim)),
+        child: Text('Create a gameweek first.',
+            style: Uni.body(12, color: Uni.dim)),
       );
     }
 
@@ -44,25 +47,31 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
               for (final g in gws)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _gwId = g.id),
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: g.id == selected.id
-                            ? Uni.lime.withValues(alpha: 0.14)
-                            : Uni.surface2,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                            color: g.id == selected.id
-                                ? Uni.lime.withValues(alpha: 0.55)
-                                : Uni.line),
-                      ),
-                      child: Text('GW${g.number}',
-                          style: Uni.num(10,
-                              color: g.id == selected.id ? Uni.lime : Uni.dim)),
-                    ),
+                  child: _chip(
+                    'GW${g.number}',
+                    g.id == selected.id,
+                    () => setState(() => _gwId = g.id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 34,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            children: [
+              _chip('All batches', _clubId == null,
+                  () => setState(() => _clubId = null)),
+              for (final c in clubs)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: _chip(
+                    'B${_batchOf(c)}',
+                    _clubId == c.id,
+                    () => setState(
+                        () => _clubId = _clubId == c.id ? null : c.id),
                   ),
                 ),
             ],
@@ -72,13 +81,17 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
           child: Row(
             children: [
-              Text('Fixtures · GW${selected.number}',
-                  style: Uni.title(12)),
-              const Spacer(),
+              Expanded(
+                child: Text('Fixtures · GW${selected.number}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Uni.title(12)),
+              ),
+              const SizedBox(width: 6),
               FilledButton.icon(
                 onPressed: clubs.length < 2
                     ? null
-                    : () => _add(selected, clubs),
+                    : () => _edit(clubs, gws, null, selected.id),
                 icon: const Icon(Icons.add_rounded, size: 17),
                 label: const Text('Add fixture'),
                 style: FilledButton.styleFrom(
@@ -97,57 +110,25 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
             ),
             error: (e, _) => Center(
               child: TextButton(
-                onPressed: () => ref.invalidate(uniFixturesProvider(selected.id)),
+                onPressed: () =>
+                    ref.invalidate(uniFixturesProvider(selected.id)),
                 child: const Text('Retry'),
               ),
             ),
             data: (fixtures) {
-              if (fixtures.isEmpty) {
+              final list = _clubId == null
+                  ? fixtures
+                  : fixtures
+                      .where((f) =>
+                          f.homeClubId == _clubId || f.awayClubId == _clubId)
+                      .toList();
+              if (list.isEmpty) {
                 return Center(
-                  child: Text('No fixtures for this gameweek.',
+                  child: Text('No fixtures for this filter.',
                       style: Uni.body(12, color: Uni.dim)),
                 );
               }
-              return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
-                itemCount: fixtures.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, i) {
-                  final f = fixtures[i];
-                  return Container(
-                    padding: const EdgeInsets.fromLTRB(11, 9, 4, 9),
-                    decoration: Uni.card(),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${f.homeClub?.name ?? 'Home'} vs ${f.awayClub?.name ?? 'Away'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Uni.title(11.5),
-                              ),
-                              Text(
-                                '${_date(f.kickoffAt)} · ${_time(f.kickoffAt)}'
-                                '${f.played ? ' · ${f.homeGoals}–${f.awayGoals}' : ''}',
-                                style: Uni.body(9.5, color: Uni.dim),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Delete fixture',
-                          onPressed: () => _delete(f),
-                          icon: const Icon(Icons.delete_outline,
-                              size: 18, color: Uni.red),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
+              return _grouped(list);
             },
           ),
         ),
@@ -155,9 +136,159 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
     );
   }
 
+  Widget _grouped(List<UniFixture> fixtures) {
+    final sorted = [...fixtures]
+      ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
+    final groups = <String, List<UniFixture>>{};
+    for (final f in sorted) {
+      groups.putIfAbsent(_date(f.kickoffAt), () => []).add(f);
+    }
+    final wide = MediaQuery.sizeOf(context).width > 700;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
+      children: [
+        for (final entry in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+            child: Text(entry.key,
+                style: Uni.num(9, color: Uni.faint)),
+          ),
+          if (wide)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final f in entry.value)
+                  SizedBox(
+                    width: (MediaQuery.sizeOf(context).width - 44) / 2,
+                    child: _card(f),
+                  ),
+              ],
+            )
+          else
+            for (final f in entry.value)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _card(f),
+              ),
+        ],
+      ],
+    );
+  }
+
+  Widget _card(UniFixture f) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 9, 3, 9),
+      decoration: Uni.card(),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${f.homeClub?.shortName ?? 'Home'} vs '
+                        '${f.awayClub?.shortName ?? 'Away'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Uni.title(11.5),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    _statusBadge(f),
+                  ],
+                ),
+                Text(
+                  '${_date(f.kickoffAt)} · ${_time(f.kickoffAt)}'
+                  '${f.venue.isEmpty ? '' : ' · ${f.venue}'}'
+                  '${f.played ? ' · ${f.homeGoals}–${f.awayGoals}' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Uni.body(9.5, color: Uni.dim),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Enter final score',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _score(f),
+            icon: const Icon(Icons.scoreboard_outlined,
+                size: 17, color: Uni.green),
+          ),
+          IconButton(
+            tooltip: 'Edit fixture',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _edit(
+              ref.read(uniClubsProvider).value ?? const [],
+              ref.read(uniGameweeksProvider).value ?? const [],
+              f,
+              f.gameweekId,
+            ),
+            icon: const Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
+          ),
+          IconButton(
+            tooltip: 'Delete fixture',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _delete(f),
+            icon: const Icon(Icons.delete_outline, size: 17, color: Uni.red),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusBadge(UniFixture f) {
+    final color = switch (f.status) {
+      'played' => Uni.green,
+      'postponed' => Uni.amber,
+      'cancelled' => Uni.red,
+      _ => Uni.dim,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(f.status.toUpperCase(),
+          style: Uni.num(6.5, color: color)),
+    );
+  }
+
+  Widget _chip(String label, bool active, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: active ? Uni.lime.withValues(alpha: 0.55) : Uni.line),
+          ),
+          child: Text(label,
+              style: Uni.num(10,
+                  color: active ? Uni.lime : Uni.dim)),
+        ),
+      ),
+    );
+  }
+
+  static String _batchOf(UniClub c) =>
+      RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.shortName;
+
   static String _date(DateTime d) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${d.day} ${months[d.month - 1]}';
+    return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}';
   }
 
   static String _time(DateTime d) {
@@ -166,25 +297,134 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
     return '$h:$m ${d.hour >= 12 ? 'PM' : 'AM'}';
   }
 
-  Future<void> _add(UniGameweek gw, List<UniClub> clubs) async {
+  Future<void> _edit(List<UniClub> clubs, List<UniGameweek> gws,
+      UniFixture? fixture, String gwId) async {
+    if (clubs.length < 2) return;
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _FixtureDialog(gw: gw, clubs: clubs),
+      builder: (_) => _FixtureDialog(
+        clubs: clubs,
+        gws: gws,
+        gwId: gwId,
+        fixture: fixture,
+      ),
     );
     if (result == null || !mounted) return;
     try {
-      await Supabase.instance.client.from('uni_fixtures').insert(result);
-      ref.invalidate(uniFixturesProvider(gw.id));
-      _snack('Fixture added.');
+      final db = Supabase.instance.client;
+      if (fixture == null) {
+        await db.from('uni_fixtures').insert(result);
+      } else {
+        await db.from('uni_fixtures').update(result).eq('id', fixture.id);
+      }
+      ref.invalidate(uniFixturesProvider);
+      _snack(fixture == null ? 'Fixture added.' : 'Fixture updated.');
     } on PostgrestException {
-      _snack('Could not add the fixture.');
+      _snack('Could not save the fixture.');
+    }
+  }
+
+  Future<void> _score(UniFixture f) async {
+    final home = TextEditingController(text: '${f.homeGoals ?? 0}');
+    final away = TextEditingController(text: '${f.awayGoals ?? 0}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Uni.surface,
+        title: Text(
+            '${f.homeClub?.shortName ?? 'Home'} vs ${f.awayClub?.shortName ?? 'Away'}',
+            style: Uni.title(16)),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: home,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                style: Uni.num(18),
+                decoration: const InputDecoration(labelText: 'Home'),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Text('–'),
+            ),
+            Expanded(
+              child: TextField(
+                controller: away,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                style: Uni.num(18),
+                decoration: const InputDecoration(labelText: 'Away'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Save score'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) {
+      home.dispose();
+      away.dispose();
+      return;
+    }
+    final homeGoals = int.tryParse(home.text.trim()) ?? 0;
+    final awayGoals = int.tryParse(away.text.trim()) ?? 0;
+    home.dispose();
+    away.dispose();
+
+    try {
+      await Supabase.instance.client.from('uni_fixtures').update({
+        'home_goals': homeGoals,
+        'away_goals': awayGoals,
+        'status': 'played',
+      }).eq('id', f.id);
+      ref.invalidate(uniFixturesProvider);
+      _snack('Final score saved.');
+    } on PostgrestException {
+      _snack('Could not save the score.');
     }
   }
 
   Future<void> _delete(UniFixture f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Uni.surface,
+        title: Text('Delete fixture?', style: Uni.title(16)),
+        content: Text(
+            '${f.homeClub?.shortName ?? 'Home'} vs '
+            '${f.awayClub?.shortName ?? 'Away'} will be removed.',
+            style: Uni.body(11.5, color: Uni.dim)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     try {
-      await Supabase.instance.client.from('uni_fixtures').delete().eq('id', f.id);
-      ref.invalidate(uniFixturesProvider(f.gameweekId));
+      await Supabase.instance.client
+          .from('uni_fixtures')
+          .delete()
+          .eq('id', f.id);
+      ref.invalidate(uniFixturesProvider);
       _snack('Fixture deleted.');
     } on PostgrestException {
       _snack('Could not delete the fixture.');
@@ -199,33 +439,60 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
 }
 
 class _FixtureDialog extends StatefulWidget {
-  const _FixtureDialog({required this.gw, required this.clubs});
+  const _FixtureDialog({
+    required this.clubs,
+    required this.gws,
+    required this.gwId,
+    this.fixture,
+  });
 
-  final UniGameweek gw;
   final List<UniClub> clubs;
+  final List<UniGameweek> gws;
+  final String gwId;
+  final UniFixture? fixture;
 
   @override
   State<_FixtureDialog> createState() => _FixtureDialogState();
 }
 
 class _FixtureDialogState extends State<_FixtureDialog> {
+  late String _gwId;
   late String _home;
   late String _away;
   late DateTime _kickoff;
-  final _venue = TextEditingController(text: 'University Stadium');
+  late String _status;
+  late bool _played;
+  final _venue = TextEditingController();
+  final _homeGoals = TextEditingController();
+  final _awayGoals = TextEditingController();
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _home = widget.clubs.first.id;
-    _away = widget.clubs.length > 1 ? widget.clubs[1].id : widget.clubs.first.id;
+    final f = widget.fixture;
+    _gwId = f?.gameweekId ?? widget.gwId;
+    _home = f?.homeClubId ?? widget.clubs.first.id;
+    _away = f?.awayClubId ??
+        (widget.clubs.length > 1 ? widget.clubs[1].id : widget.clubs.first.id);
+    _kickoff = f?.kickoffAt ?? _defaultKickoff();
+    _status = f?.status ?? 'scheduled';
+    _played = _status == 'played';
+    _venue.text = f?.venue ?? 'University Stadium';
+    _homeGoals.text = '${f?.homeGoals ?? 0}';
+    _awayGoals.text = '${f?.awayGoals ?? 0}';
+  }
+
+  static DateTime _defaultKickoff() {
     final d = DateTime.now().add(const Duration(days: 7));
-    _kickoff = DateTime(d.year, d.month, d.day, 20, 0);
+    return DateTime(d.year, d.month, d.day, 20, 0);
   }
 
   @override
   void dispose() {
     _venue.dispose();
+    _homeGoals.dispose();
+    _awayGoals.dispose();
     super.dispose();
   }
 
@@ -233,7 +500,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
     final date = await showDatePicker(
       context: context,
       initialDate: _kickoff,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+      firstDate: DateTime.now().subtract(const Duration(days: 60)),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (!mounted || date == null) return;
@@ -248,32 +515,51 @@ class _FixtureDialogState extends State<_FixtureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.fixture != null;
     return AlertDialog(
       backgroundColor: Uni.surface,
-      title: Text('Add fixture · GW${widget.gw.number}',
+      title: Text(editing ? 'Edit fixture' : 'Add fixture',
           style: Uni.title(16)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
+              initialValue: _gwId,
+              decoration: const InputDecoration(labelText: 'Gameweek'),
+              dropdownColor: Uni.surface2,
+              items: [
+                for (final g in widget.gws)
+                  DropdownMenuItem(
+                      value: g.id, child: Text('GW${g.number}')),
+              ],
+              onChanged: (v) => setState(() => _gwId = v ?? _gwId),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
               initialValue: _home,
-              decoration: const InputDecoration(labelText: 'Home club'),
+              decoration: const InputDecoration(labelText: 'Home batch'),
               dropdownColor: Uni.surface2,
               items: [
                 for (final c in widget.clubs)
-                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
               ],
               onChanged: (v) => setState(() => _home = v ?? _home),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _away,
-              decoration: const InputDecoration(labelText: 'Away club'),
+              decoration: const InputDecoration(labelText: 'Away batch'),
               dropdownColor: Uni.surface2,
               items: [
                 for (final c in widget.clubs)
-                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
               ],
               onChanged: (v) => setState(() => _away = v ?? _away),
             ),
@@ -282,6 +568,22 @@ class _FixtureDialogState extends State<_FixtureDialog> {
               controller: _venue,
               style: Uni.body(12.5),
               decoration: const InputDecoration(labelText: 'Venue'),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _status,
+              decoration: const InputDecoration(labelText: 'Status'),
+              dropdownColor: Uni.surface2,
+              items: const [
+                DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+                DropdownMenuItem(value: 'played', child: Text('Played')),
+                DropdownMenuItem(value: 'postponed', child: Text('Postponed')),
+                DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+              ],
+              onChanged: (v) => setState(() {
+                _status = v ?? _status;
+                _played = _status == 'played';
+              }),
             ),
             const SizedBox(height: 10),
             SizedBox(
@@ -296,10 +598,41 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                 ),
               ),
             ),
-            if (_home == _away)
+            if (_played)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _homeGoals,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: Uni.num(15),
+                        decoration:
+                            const InputDecoration(labelText: 'Home goals'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _awayGoals,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: Uni.num(15),
+                        decoration:
+                            const InputDecoration(labelText: 'Away goals'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (_home == _away || _error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('Home and away must differ.',
+                child: Text(_home == _away
+                    ? 'Home and away must differ.'
+                    : _error!,
                     style: Uni.body(10.5, color: Uni.red)),
               ),
           ],
@@ -313,15 +646,25 @@ class _FixtureDialogState extends State<_FixtureDialog> {
         FilledButton(
           onPressed: _home == _away
               ? null
-              : () => Navigator.of(context).pop({
-                    'gameweek_id': widget.gw.id,
+              : () {
+                  final home = int.tryParse(_homeGoals.text.trim());
+                  final away = int.tryParse(_awayGoals.text.trim());
+                  if (_played && (home == null || away == null)) {
+                    setState(() => _error = 'Enter both goals for a played match.');
+                    return;
+                  }
+                  Navigator.of(context).pop({
+                    'gameweek_id': _gwId,
                     'home_club_id': _home,
                     'away_club_id': _away,
                     'kickoff_at': _kickoff.toUtc().toIso8601String(),
                     'venue': _venue.text.trim(),
-                    'status': 'scheduled',
-                  }),
-          child: const Text('Add'),
+                    'status': _status,
+                    'home_goals': _played ? home : null,
+                    'away_goals': _played ? away : null,
+                  });
+                },
+          child: Text(editing ? 'Save' : 'Add'),
         ),
       ],
     );

@@ -213,6 +213,7 @@ class UniGameweek {
   final DateTime deadline;
   final bool isFinished;
   final bool isCurrent;
+  final bool transfersLocked;
 
   UniGameweek({
     required this.id,
@@ -220,10 +221,13 @@ class UniGameweek {
     required this.deadline,
     required this.isFinished,
     required this.isCurrent,
+    this.transfersLocked = false,
   });
 
-  bool get isOpen => !isFinished && deadline.isAfter(DateTime.now());
-  bool get isLocked => isFinished || !deadline.isAfter(DateTime.now());
+  bool get isOpen =>
+      !isFinished && !transfersLocked && deadline.isAfter(DateTime.now());
+  bool get isLocked =>
+      isFinished || transfersLocked || !deadline.isAfter(DateTime.now());
 
   factory UniGameweek.fromJson(Map<String, dynamic> j) => UniGameweek(
         id: j['id'] as String,
@@ -231,6 +235,7 @@ class UniGameweek {
         deadline: DateTime.parse(j['deadline'] as String).toLocal(),
         isFinished: (j['is_finished'] ?? false) as bool,
         isCurrent: (j['is_current'] ?? false) as bool,
+        transfersLocked: (j['transfers_locked'] ?? false) as bool,
       );
 }
 

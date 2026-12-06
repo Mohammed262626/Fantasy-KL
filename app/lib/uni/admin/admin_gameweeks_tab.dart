@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 
+/// Admin > GWs: create, edit, delete, set current, finish, lock.
 class AdminGameweeksTab extends ConsumerWidget {
   const AdminGameweeksTab({super.key});
 
@@ -19,7 +20,8 @@ class AdminGameweeksTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
           child: Row(
             children: [
-              Text('${gws.length} gameweeks', style: Uni.num(9, color: Uni.faint)),
+              Text('${gws.length} gameweeks',
+                  style: Uni.num(9, color: Uni.faint)),
               const Spacer(),
               FilledButton.icon(
                 onPressed: () => _create(context, ref, gws),
@@ -34,66 +36,19 @@ class AdminGameweeksTab extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
-            itemCount: gws.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 7),
-            itemBuilder: (context, i) {
-              final gw = gws[i];
-              return Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                decoration: Uni.card(
-                  color: gw.isCurrent
-                      ? Uni.lime.withValues(alpha: 0.06)
-                      : Uni.surface,
-                  border: gw.isCurrent ? Uni.lime.withValues(alpha: 0.4) : Uni.line,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = MediaQuery.sizeOf(context).width > 700 ? 2 : 1;
+              return GridView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisExtent: 104,
+                  mainAxisSpacing: 7,
+                  crossAxisSpacing: 8,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Uni.surface2,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Uni.line),
-                      ),
-                      child: Text('${gw.number}',
-                          style: Uni.num(15, color: Uni.lime)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Gameweek ${gw.number}', style: Uni.title(12.5)),
-                          Text(_deadline(gw.deadline),
-                              style: Uni.body(9.5, color: Uni.dim)),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              if (gw.isCurrent) _badge('CURRENT', Uni.lime),
-                              if (gw.isFinished) ...[
-                                const SizedBox(width: 5),
-                                _badge('FINISHED', Uni.green),
-                              ],
-                              if (!gw.isCurrent && !gw.isFinished) ...[
-                                const SizedBox(width: 5),
-                                _badge('UPCOMING', Uni.dim),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!gw.isCurrent && !gw.isFinished)
-                      TextButton(
-                        onPressed: () => _makeCurrent(context, ref, gw),
-                        child: const Text('Set current'),
-                      ),
-                  ],
-                ),
+                itemCount: gws.length,
+                itemBuilder: (context, i) => _card(context, ref, gws[i]),
               );
             },
           ),
@@ -102,7 +57,97 @@ class AdminGameweeksTab extends ConsumerWidget {
     );
   }
 
+  Widget _card(BuildContext context, WidgetRef ref, UniGameweek gw) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: Uni.card(
+        color: gw.isCurrent ? Uni.lime.withValues(alpha: 0.06) : Uni.surface,
+        border: gw.isCurrent ? Uni.lime.withValues(alpha: 0.4) : Uni.line,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Uni.surface2,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Uni.line),
+            ),
+            child: Text('${gw.number}',
+                style: Uni.num(15, color: Uni.lime)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('Gameweek ${gw.number}', style: Uni.title(12.5)),
+                Text(_deadline(gw.deadline),
+                    style: Uni.body(9.5, color: Uni.dim)),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (gw.isCurrent) _badge('CURRENT', Uni.lime),
+                    if (gw.isFinished) _badge('FINISHED', Uni.green),
+                    if (!gw.isCurrent && !gw.isFinished)
+                      _badge('UPCOMING', Uni.dim),
+                    if (gw.transfersLocked) ...[
+                      const SizedBox(width: 5),
+                      _badge('LOCKED', Uni.amber),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Gameweek actions',
+            color: Uni.surface2,
+            icon: const Icon(Icons.more_vert, size: 19, color: Uni.dim),
+            onSelected: (v) => _action(context, ref, gw, v),
+            itemBuilder: (context) => [
+              _item('edit', Icons.edit_outlined, 'Edit'),
+              if (!gw.isCurrent && !gw.isFinished)
+                _item('current', Icons.play_circle_outline, 'Set current'),
+              _item(
+                'finished',
+                gw.isFinished ? Icons.replay : Icons.flag_outlined,
+                gw.isFinished ? 'Reopen' : 'Mark finished',
+              ),
+              _item(
+                'lock',
+                gw.transfersLocked ? Icons.lock_open : Icons.lock_outline,
+                gw.transfersLocked ? 'Unlock transfers' : 'Lock transfers',
+              ),
+              _item('delete', Icons.delete_outline, 'Delete', color: Uni.red),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  PopupMenuItem<String> _item(String value, IconData icon, String label,
+      {Color? color}) {
+    return PopupMenuItem(
+      value: value,
+      height: 42,
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: color ?? Uni.dim),
+          const SizedBox(width: 8),
+          Text(label,
+              style: Uni.body(12, color: color ?? Uni.text)),
+        ],
+      ),
+    );
+  }
+
   Widget _badge(String label, Color color) => Container(
+        margin: const EdgeInsetsDirectional.only(end: 4),
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
@@ -119,33 +164,76 @@ class AdminGameweeksTab extends ConsumerWidget {
     return '${d.day} ${months[d.month - 1]} ${d.year} · $h:$m ${d.hour >= 12 ? 'PM' : 'AM'}';
   }
 
+  Future<void> _action(BuildContext context, WidgetRef ref, UniGameweek gw,
+      String action) async {
+    switch (action) {
+      case 'edit':
+        await _edit(context, ref, gw);
+      case 'current':
+        await _makeCurrent(context, ref, gw);
+      case 'finished':
+        await _setFinished(context, ref, gw, !gw.isFinished);
+      case 'lock':
+        await _setLocked(context, ref, gw, !gw.transfersLocked);
+      case 'delete':
+        await _delete(context, ref, gw);
+    }
+  }
+
   Future<void> _create(
       BuildContext context, WidgetRef ref, List<UniGameweek> gws) async {
     final next = gws.isEmpty ? 1 : (gws.last.number + 1);
+    await _openDialog(context, ref, next: next);
+  }
+
+  Future<void> _edit(
+      BuildContext context, WidgetRef ref, UniGameweek gw) async {
+    await _openDialog(context, ref, next: gw.number, existing: gw);
+  }
+
+  Future<void> _openDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    required int next,
+    UniGameweek? existing,
+  }) async {
     final result = await showDialog<({int number, DateTime deadline})>(
       context: context,
-      builder: (_) => _GwDialog(next: next),
+      builder: (_) => _GwDialog(next: next, existing: existing),
     );
     if (result == null || !context.mounted) return;
 
-    final noCurrent = gws.every((g) => !g.isCurrent);
+    final noCurrent = existing == null &&
+        (ref.read(uniGameweeksProvider).value ?? const <UniGameweek>[])
+            .every((g) => !g.isCurrent);
     try {
-      await Supabase.instance.client.from('uni_gameweeks').insert({
+      final payload = {
         'number': result.number,
         'deadline': result.deadline.toUtc().toIso8601String(),
-        'is_current': noCurrent,
-        'is_finished': false,
-      });
+      };
+      if (existing == null) {
+        await Supabase.instance.client
+            .from('uni_gameweeks')
+            .insert({...payload, 'is_current': noCurrent, 'is_finished': false});
+      } else {
+        await Supabase.instance.client
+            .from('uni_gameweeks')
+            .update(payload)
+            .eq('id', existing.id);
+      }
       ref.invalidate(uniGameweeksProvider);
       ref.invalidate(uniCurrentGameweekProvider);
-      if (context.mounted) _snack(context, 'Gameweek ${result.number} created.');
+      if (context.mounted) {
+        _snack(context,
+            existing == null ? 'Gameweek created.' : 'Gameweek updated.');
+      }
     } on PostgrestException catch (e) {
       if (context.mounted) {
         _snack(
             context,
             e.message.contains('duplicate') || e.code == '23505'
                 ? 'That gameweek number already exists.'
-                : 'Could not create the gameweek.');
+                : 'Could not save the gameweek.');
       }
     }
   }
@@ -154,13 +242,115 @@ class AdminGameweeksTab extends ConsumerWidget {
       BuildContext context, WidgetRef ref, UniGameweek gw) async {
     final db = Supabase.instance.client;
     try {
-      await db.from('uni_gameweeks').update({'is_current': false}).eq('is_current', true);
-      await db.from('uni_gameweeks').update({'is_current': true}).eq('id', gw.id);
+      await db
+          .from('uni_gameweeks')
+          .update({'is_current': false}).eq('is_current', true);
+      await db
+          .from('uni_gameweeks')
+          .update({'is_current': true}).eq('id', gw.id);
       ref.invalidate(uniGameweeksProvider);
       ref.invalidate(uniCurrentGameweekProvider);
-      if (context.mounted) _snack(context, 'Gameweek ${gw.number} is now current.');
+      if (context.mounted) {
+        _snack(context, 'Gameweek ${gw.number} is now current.');
+      }
     } on PostgrestException {
       if (context.mounted) _snack(context, 'Could not open that gameweek.');
+    }
+  }
+
+  Future<void> _setFinished(
+      BuildContext context, WidgetRef ref, UniGameweek gw, bool value) async {
+    try {
+      await Supabase.instance.client.from('uni_gameweeks').update({
+        'is_finished': value,
+        if (value) 'is_current': false,
+      }).eq('id', gw.id);
+      ref.invalidate(uniGameweeksProvider);
+      ref.invalidate(uniCurrentGameweekProvider);
+      if (context.mounted) {
+        _snack(context,
+            value ? 'Gameweek marked finished.' : 'Gameweek reopened.');
+      }
+    } on PostgrestException {
+      if (context.mounted) _snack(context, 'Could not update the gameweek.');
+    }
+  }
+
+  Future<void> _setLocked(
+      BuildContext context, WidgetRef ref, UniGameweek gw, bool value) async {
+    try {
+      await Supabase.instance.client
+          .from('uni_gameweeks')
+          .update({'transfers_locked': value}).eq('id', gw.id);
+      ref.invalidate(uniGameweeksProvider);
+      ref.invalidate(uniCurrentGameweekProvider);
+      if (context.mounted) {
+        _snack(context,
+            value ? 'Transfers locked.' : 'Transfers unlocked.');
+      }
+    } on PostgrestException {
+      if (context.mounted) _snack(context, 'Could not update the lock.');
+    }
+  }
+
+  Future<void> _delete(
+      BuildContext context, WidgetRef ref, UniGameweek gw) async {
+    final db = Supabase.instance.client;
+    var fixtures = 0;
+    var stats = 0;
+    try {
+      final f = await db
+          .from('uni_fixtures')
+          .select('id')
+          .eq('gameweek_id', gw.id);
+      final s = await db
+          .from('uni_player_stats')
+          .select('id')
+          .eq('gameweek_id', gw.id);
+      fixtures = f.length;
+      stats = s.length;
+    } catch (_) {
+      // Counts are a convenience; deletion still requires confirmation.
+    }
+    if (!context.mounted) return;
+
+    final hasData = fixtures > 0 || stats > 0;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Uni.surface,
+        title: Text('Delete Gameweek ${gw.number}?', style: Uni.title(16)),
+        content: Text(
+          hasData
+              ? 'This gameweek has $fixtures fixture(s) and $stats stat line(s). '
+                  'Deleting removes all of that data too.'
+              : 'This gameweek has no fixtures or stats yet.',
+          style: Uni.body(11.5, color: hasData ? Uni.amber : Uni.dim),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            child: Text(hasData ? 'Delete with all data' : 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    try {
+      await db.from('uni_gameweeks').delete().eq('id', gw.id);
+      ref.invalidate(uniGameweeksProvider);
+      ref.invalidate(uniCurrentGameweekProvider);
+      ref.invalidate(uniFixturesProvider);
+      ref.invalidate(uniPlayerStatsProvider);
+      if (context.mounted) _snack(context, 'Gameweek deleted.');
+    } on PostgrestException {
+      if (context.mounted) _snack(context, 'Could not delete the gameweek.');
     }
   }
 
@@ -172,9 +362,10 @@ class AdminGameweeksTab extends ConsumerWidget {
 }
 
 class _GwDialog extends StatefulWidget {
-  const _GwDialog({required this.next});
+  const _GwDialog({required this.next, this.existing});
 
   final int next;
+  final UniGameweek? existing;
 
   @override
   State<_GwDialog> createState() => _GwDialogState();
@@ -187,9 +378,14 @@ class _GwDialogState extends State<_GwDialog> {
   @override
   void initState() {
     super.initState();
-    _number = TextEditingController(text: '${widget.next}');
-    final d = DateTime.now().add(const Duration(days: 7));
-    _deadline = DateTime(d.year, d.month, d.day, 20, 0);
+    final existing = widget.existing;
+    _number = TextEditingController(text: '${existing?.number ?? widget.next}');
+    if (existing != null) {
+      _deadline = existing.deadline;
+    } else {
+      final d = DateTime.now().add(const Duration(days: 7));
+      _deadline = DateTime(d.year, d.month, d.day, 20, 0);
+    }
   }
 
   @override
@@ -222,9 +418,11 @@ class _GwDialogState extends State<_GwDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.existing != null;
     return AlertDialog(
       backgroundColor: Uni.surface,
-      title: Text('Create gameweek', style: Uni.title(17)),
+      title: Text(editing ? 'Edit gameweek' : 'Create gameweek',
+          style: Uni.title(17)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -272,7 +470,7 @@ class _GwDialogState extends State<_GwDialog> {
             if (n == null || n < 1) return;
             Navigator.of(context).pop((number: n, deadline: _deadline));
           },
-          child: const Text('Create'),
+          child: Text(editing ? 'Save' : 'Create'),
         ),
       ],
     );

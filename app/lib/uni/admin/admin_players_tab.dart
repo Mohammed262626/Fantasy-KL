@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 
+/// Admin > Players: filter, add, edit, delete, duplicate guard.
 class AdminPlayersTab extends ConsumerStatefulWidget {
   const AdminPlayersTab({super.key});
 
@@ -16,6 +17,8 @@ class AdminPlayersTab extends ConsumerStatefulWidget {
 class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
   final _search = TextEditingController();
   String _query = '';
+  final Set<String> _positions = {};
+  final Set<String> _batchIds = {};
 
   @override
   void dispose() {
@@ -29,9 +32,12 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
     final clubs = ref.watch(uniClubsProvider).value ?? const <UniClub>[];
     final q = _query.trim().toLowerCase();
     final list = players.where((p) {
-      if (q.isEmpty) return true;
-      return p.name.toLowerCase().contains(q) ||
-          (p.club?.name.toLowerCase().contains(q) ?? false);
+      if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+      if (_positions.isNotEmpty && !_positions.contains(p.position)) {
+        return false;
+      }
+      if (_batchIds.isNotEmpty && !_batchIds.contains(p.clubId)) return false;
+      return true;
     }).toList()
       ..sort((a, b) =>
           (a.club?.name ?? '').compareTo(b.club?.name ?? '') != 0
@@ -41,7 +47,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
           child: Row(
             children: [
               Expanded(
@@ -71,86 +77,165 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(
+        SizedBox(
+          height: 32,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              Text('${list.length} players', style: Uni.num(9, color: Uni.faint)),
-              const Spacer(),
-              Text('Price range 2.0 – 15.0',
-                  style: Uni.body(9, color: Uni.faint)),
+              _chip('All positions', _positions.isEmpty, () {
+                setState(() => _positions.clear());
+              }),
+              for (final pos in const ['GK', 'DEF', 'MID', 'FWD'])
+                _chip(pos, _positions.contains(pos), () {
+                  setState(() {
+                    if (!_positions.remove(pos)) _positions.add(pos);
+                  });
+                }),
             ],
           ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(
+          height: 34,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            children: [
+              _chip('All batches', _batchIds.isEmpty, () {
+                setState(() => _batchIds.clear());
+              }),
+              for (final c in clubs)
+                _chip('B${_batchOf(c)}', _batchIds.contains(c.id), () {
+                  setState(() {
+                    if (!_batchIds.remove(c.id)) _batchIds.add(c.id);
+                  });
+                }),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+          child: Row(
+            children: [
+              Text('${list.length} of ${players.length}',
+                  style: Uni.num(9, color: Uni.faint)),
+              const Spacer(),
+              Text('Price 2.0 – 15.0', style: Uni.body(9, color: Uni.faint)),
+            ],
+          ),
+        ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 6),
-            itemBuilder: (context, i) {
-              final p = list[i];
-              return Container(
-                padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
-                decoration: Uni.card(
-                  color: p.isActive ? Uni.surface : Uni.surface.withValues(alpha: 0.6),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = MediaQuery.sizeOf(context).width > 700;
+              final columns = wide ? 2 : 1;
+              return GridView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisExtent: 74,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 8,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: (p.club?.color ?? Uni.green).withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                            color: (p.club?.color ?? Uni.green)
-                                .withValues(alpha: 0.5)),
-                      ),
-                      child: Text(p.position,
-                          style: Uni.num(8, color: Uni.text)),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(p.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Uni.title(12)),
-                              ),
-                              if (!p.isActive) ...[
-                                const SizedBox(width: 5),
-                                Text('OFF',
-                                    style: Uni.num(7, color: Uni.red)),
-                              ],
-                            ],
-                          ),
-                          Text(
-                            '${p.club?.name ?? '—'} · £${p.price.toStringAsFixed(1)}m',
-                            style: Uni.body(9.5, color: Uni.dim),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Edit player',
-                      onPressed: () => _edit(clubs, p),
-                      icon: const Icon(Icons.edit_outlined,
-                          size: 18, color: Uni.dim),
-                    ),
-                  ],
-                ),
+                itemCount: list.length,
+                itemBuilder: (context, i) {
+                  final p = list[i];
+                  return _card(clubs, p);
+                },
               );
             },
           ),
         ),
       ],
+    );
+  }
+
+  Widget _card(List<UniClub> clubs, UniPlayer p) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 7, 2, 7),
+      decoration: Uni.card(
+        color: p.isActive ? Uni.surface : Uni.surface.withValues(alpha: 0.6),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: (p.club?.color ?? Uni.green).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                  color: (p.club?.color ?? Uni.green).withValues(alpha: 0.5)),
+            ),
+            child: Text(p.position, style: Uni.num(8, color: Uni.text)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(p.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Uni.title(11.5)),
+                    ),
+                    if (!p.isActive) ...[
+                      const SizedBox(width: 4),
+                      Text('OFF', style: Uni.num(7, color: Uni.red)),
+                    ],
+                  ],
+                ),
+                Text(
+                  'B${_batchOf(p.club)} · £${p.price.toStringAsFixed(1)}m',
+                  style: Uni.body(9, color: Uni.dim),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Edit player',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _edit(clubs, p),
+            icon: const Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
+          ),
+          IconButton(
+            tooltip: 'Delete player',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _delete(p),
+            icon: const Icon(Icons.delete_outline, size: 17, color: Uni.red),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _batchOf(UniClub? club) =>
+      RegExp(r'\d+').firstMatch(club?.name ?? '')?.group(0) ?? '—';
+
+  Widget _chip(String label, bool active, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: active ? Uni.lime.withValues(alpha: 0.6) : Uni.line),
+          ),
+          child: Text(label,
+              style: Uni.body(10,
+                  color: active ? Uni.lime : Uni.dim,
+                  weight: FontWeight.w600)),
+        ),
+      ),
     );
   }
 
@@ -173,6 +258,42 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
       _snack(e.message.contains('price')
           ? 'Price must be between 2.0 and 15.0.'
           : 'Could not save the player.');
+    }
+  }
+
+  Future<void> _delete(UniPlayer p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Uni.surface,
+        title: Text('Delete ${p.name}?', style: Uni.title(16)),
+        content: Text('This removes the player from the market permanently.',
+            style: Uni.body(11.5, color: Uni.dim)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await Supabase.instance.client
+          .from('uni_players')
+          .delete()
+          .eq('id', p.id);
+      ref.invalidate(uniPlayersProvider);
+      _snack('Player deleted.');
+    } on PostgrestException catch (e) {
+      _snack(e.code == '23503'
+          ? 'That player is in a squad; remove them there first.'
+          : 'Could not delete the player.');
     }
   }
 
@@ -200,6 +321,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
   late String _clubId;
   late bool _active;
   String? _error;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -218,6 +340,57 @@ class _PlayerDialogState extends State<_PlayerDialog> {
     _name.dispose();
     _price.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final name = _name.text.trim();
+    final price = double.tryParse(_price.text.trim());
+    if (name.length < 2) {
+      setState(() => _error = 'Name is too short.');
+      return;
+    }
+    if (price == null || price < 2.0 || price > 15.0) {
+      setState(() => _error = 'Price must be between 2.0 and 15.0.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      var query = Supabase.instance.client
+          .from('uni_players')
+          .select('id')
+          .ilike('name', name)
+          .eq('club_id', _clubId)
+          .eq('position', _position);
+      final id = widget.player?.id;
+      if (id != null) query = query.neq('id', id);
+      final rows = await query.limit(1);
+      if (!mounted) return;
+      if (rows.isNotEmpty) {
+        setState(() {
+          _saving = false;
+          _error = 'That name already exists in this batch and position.';
+        });
+        return;
+      }
+      Navigator.of(context).pop({
+        'name': name,
+        'club_id': _clubId,
+        'position': _position,
+        'price': double.parse(price.toStringAsFixed(1)),
+        'is_active': _active,
+      });
+    } on PostgrestException {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not check for duplicates. Try again.';
+        });
+      }
+    }
   }
 
   @override
@@ -241,11 +414,14 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _clubId,
-              decoration: const InputDecoration(labelText: 'Club'),
+              decoration: const InputDecoration(labelText: 'Batch'),
               dropdownColor: Uni.surface2,
               items: [
                 for (final c in widget.clubs)
-                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
               ],
               onChanged: (v) => setState(() => _clubId = v ?? _clubId),
             ),
@@ -287,30 +463,19 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () {
-            final name = _name.text.trim();
-            final price = double.tryParse(_price.text.trim());
-            if (name.length < 2) {
-              setState(() => _error = 'Name is too short.');
-              return;
-            }
-            if (price == null || price < 2.0 || price > 15.0) {
-              setState(() => _error = 'Price must be between 2.0 and 15.0.');
-              return;
-            }
-            Navigator.of(context).pop({
-              'name': name,
-              'club_id': _clubId,
-              'position': _position,
-              'price': double.parse(price.toStringAsFixed(1)),
-              'is_active': _active,
-            });
-          },
-          child: Text(widget.player == null ? 'Add' : 'Save'),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Color(0xFF10170D)),
+                )
+              : Text(widget.player == null ? 'Add' : 'Save'),
         ),
       ],
     );

@@ -6,6 +6,9 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 
+enum _StatsFilter { all, entered, missing }
+
+/// Admin > Stats: filter the market, enter stats, calculate the GW.
 class AdminStatsTab extends ConsumerStatefulWidget {
   const AdminStatsTab({super.key});
 
@@ -17,6 +20,10 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
   final _search = TextEditingController();
   String _query = '';
   String? _gwId;
+  String? _fixtureId;
+  String? _clubId;
+  final Set<String> _positions = {};
+  _StatsFilter _filter = _StatsFilter.all;
   bool _calculating = false;
 
   @override
@@ -30,6 +37,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
     final gws = ref.watch(uniGameweeksProvider).value ?? const <UniGameweek>[];
     final current = ref.watch(uniCurrentGameweekProvider).value;
     final players = ref.watch(uniPlayersProvider).value ?? const <UniPlayer>[];
+    final clubs = ref.watch(uniClubsProvider).value ?? const <UniClub>[];
     final selected = gws.where((g) => g.id == _gwId).firstOrNull ??
         current ??
         gws.firstOrNull;
@@ -43,11 +51,27 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
 
     final statsAsync = ref.watch(uniPlayerStatsProvider(selected.id));
     final stats = statsAsync.value ?? const <String, UniPlayerStats>{};
+    final fixtures =
+        ref.watch(uniFixturesProvider(selected.id)).value ?? const <UniFixture>[];
+    final fixture = fixtures.where((f) => f.id == _fixtureId).firstOrNull;
+    final fixtureClubs = fixture == null
+        ? null
+        : {fixture.homeClubId, fixture.awayClubId};
+
     final q = _query.trim().toLowerCase();
     final list = players.where((p) {
-      if (q.isEmpty) return true;
-      return p.name.toLowerCase().contains(q) ||
-          (p.club?.name.toLowerCase().contains(q) ?? false);
+      if (q.isNotEmpty && !p.name.toLowerCase().contains(q)) return false;
+      if (_positions.isNotEmpty && !_positions.contains(p.position)) {
+        return false;
+      }
+      if (fixtureClubs != null && !fixtureClubs.contains(p.clubId)) {
+        return false;
+      }
+      if (_clubId != null && p.clubId != _clubId) return false;
+      final has = stats.containsKey(p.id);
+      if (_filter == _StatsFilter.entered && !has) return false;
+      if (_filter == _StatsFilter.missing && has) return false;
+      return true;
     }).toList()
       ..sort((a, b) {
         final ac = stats[a.id] == null ? 1 : 0;
@@ -67,34 +91,44 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
               for (final g in gws)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _gwId = g.id),
-                    child: Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: g.id == selected.id
-                            ? Uni.lime.withValues(alpha: 0.14)
-                            : Uni.surface2,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                            color: g.id == selected.id
-                                ? Uni.lime.withValues(alpha: 0.55)
-                                : Uni.line),
-                      ),
-                      child: Text(
-                        'GW${g.number}${g.isFinished ? ' ✓' : ''}',
-                        style: Uni.num(10,
-                            color: g.id == selected.id ? Uni.lime : Uni.dim),
-                      ),
-                    ),
+                  child: _chip(
+                    'GW${g.number}${g.isFinished ? ' ✓' : ''}',
+                    g.id == selected.id,
+                    () => setState(() {
+                      _gwId = g.id;
+                      _fixtureId = null;
+                    }),
                   ),
                 ),
             ],
           ),
         ),
+        if (fixtures.isNotEmpty)
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              children: [
+                _chip('All matches', _fixtureId == null, () {
+                  setState(() => _fixtureId = null);
+                }),
+                for (final f in fixtures)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: _chip(
+                      '${f.homeClub?.shortName ?? 'H'} v '
+                      '${f.awayClub?.shortName ?? 'A'}',
+                      f.id == _fixtureId,
+                      () => setState(
+                          () => _fixtureId = _fixtureId == f.id ? null : f.id),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
           child: Row(
             children: [
               Expanded(
@@ -112,60 +146,97 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${stats.length}/${players.length}',
-                  style: Uni.num(10, color: Uni.faint)),
+              Text('${stats.length}/${players.length} entered',
+                  style: Uni.num(9, color: Uni.faint)),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 32,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            children: [
+              _chip('All batches', _clubId == null, () {
+                setState(() => _clubId = null);
+              }),
+              for (final c in clubs)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: _chip(
+                    'B${_batchOf(c)}',
+                    _clubId == c.id,
+                    () => setState(
+                        () => _clubId = _clubId == c.id ? null : c.id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 32,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            children: [
+              for (final pos in ['All', 'GK', 'DEF', 'MID', 'FWD'])
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: _chip(
+                    pos == 'All' ? 'All positions' : pos,
+                    pos == 'All'
+                        ? _positions.isEmpty
+                        : _positions.contains(pos),
+                    () => setState(() {
+                      if (pos == 'All') {
+                        _positions.clear();
+                      } else if (!_positions.remove(pos)) {
+                        _positions.add(pos);
+                      }
+                    }),
+                  ),
+                ),
+              for (final f in _StatsFilter.values)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: _chip(
+                    f == _StatsFilter.all
+                        ? 'All'
+                        : f == _StatsFilter.entered
+                            ? 'With stats'
+                            : 'Without stats',
+                    _filter == f,
+                    () => setState(() => _filter = f),
+                  ),
+                ),
             ],
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 5),
-            itemBuilder: (context, i) {
-              final p = list[i];
-              final s = stats[p.id];
-              return GestureDetector(
-                onTap: () => _edit(selected, p, s),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                  decoration: Uni.card(
-                    color: s == null ? Uni.surface : Uni.surface2,
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        child: Text(p.position,
-                            style: Uni.num(8, color: Uni.dim)),
-                      ),
-                      Expanded(
-                        child: Text(p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Uni.title(11)),
-                      ),
-                      if (s == null)
-                        Text('no stats', style: Uni.body(9.5, color: Uni.faint))
-                      else ...[
-                        _mini('${s.minutes}\'', Uni.text),
-                        _mini('G${s.goals}', Uni.lime),
-                        _mini('A${s.assists}', Uni.blue),
-                        _mini(s.cleanSheet ? 'CS' : '—',
-                            s.cleanSheet ? Uni.green : Uni.faint),
-                        _mini('Y${s.yellowCards}', Uni.amber),
-                        _mini('R${s.redCards}', Uni.red),
-                        const SizedBox(width: 4),
-                        Text('${s.points}',
-                            style: Uni.num(11,
-                                color: s.points > 0 ? Uni.lime : Uni.dim,
-                                weight: FontWeight.w800)),
-                      ],
-                      const Icon(Icons.edit_outlined,
-                          size: 16, color: Uni.faint),
-                    ],
-                  ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = MediaQuery.sizeOf(context).width > 700;
+              if (!wide) {
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 5),
+                  itemBuilder: (context, i) =>
+                      _row(selected, list[i], stats[list[i].id]),
+                );
+              }
+              return GridView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisExtent: 54,
+                  mainAxisSpacing: 5,
+                  crossAxisSpacing: 8,
                 ),
+                itemCount: list.length,
+                itemBuilder: (context, i) =>
+                    _row(selected, list[i], stats[list[i].id]),
               );
             },
           ),
@@ -181,9 +252,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: selected.isFinished || _calculating
-                    ? null
-                    : () => _calculate(selected),
+                onPressed: _calculating ? null : () => _calculate(selected),
                 icon: _calculating
                     ? const SizedBox(
                         width: 16,
@@ -196,7 +265,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                     : const Icon(Icons.calculate_rounded, size: 18),
                 label: Text(
                   selected.isFinished
-                      ? 'GW${selected.number} already calculated'
+                      ? 'Recalculate GW${selected.number} points'
                       : 'Calculate GW${selected.number} points',
                 ),
               ),
@@ -204,6 +273,81 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _row(UniGameweek gw, UniPlayer p, UniPlayerStats? s) {
+    return GestureDetector(
+      onTap: () => _edit(gw, p, s),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+        decoration: Uni.card(
+          color: s == null ? Uni.surface : Uni.surface2,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(p.position, style: Uni.num(8, color: Uni.dim)),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Uni.title(11)),
+                  Text('B${p.batch}',
+                      style: Uni.body(8.5, color: Uni.faint)),
+                ],
+              ),
+            ),
+            if (s == null)
+              Text('no stats', style: Uni.body(9.5, color: Uni.faint))
+            else ...[
+              _mini('${s.minutes}\'', Uni.text),
+              _mini('G${s.goals}', Uni.lime),
+              _mini('A${s.assists}', Uni.blue),
+              _mini(s.cleanSheet ? 'CS' : '—',
+                  s.cleanSheet ? Uni.green : Uni.faint),
+              _mini('Y${s.yellowCards}', Uni.amber),
+              _mini('R${s.redCards}', Uni.red),
+              const SizedBox(width: 4),
+              Text('${s.points}',
+                  style: Uni.num(11,
+                      color: s.points > 0 ? Uni.lime : Uni.dim,
+                      weight: FontWeight.w800)),
+            ],
+            const Icon(Icons.edit_outlined, size: 16, color: Uni.faint),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _batchOf(UniClub c) =>
+      RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.shortName;
+
+  Widget _chip(String label, bool active, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+                color: active ? Uni.lime.withValues(alpha: 0.6) : Uni.line),
+          ),
+          child: Text(label,
+              style: Uni.num(9.5,
+                  color: active ? Uni.lime : Uni.dim)),
+        ),
+      ),
     );
   }
 
@@ -232,15 +376,20 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
   }
 
   Future<void> _calculate(UniGameweek gw) async {
+    final recalc = gw.isFinished;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Uni.surface,
-        title: Text('Calculate GW${gw.number}?', style: Uni.title(17)),
+        title: Text(
+            recalc ? 'Recalculate GW${gw.number}?' : 'Calculate GW${gw.number}?',
+            style: Uni.title(17)),
         content: Text(
-          'This scores every stat line, applies captain x2 and auto-subs, '
-          'stores squad results, then opens the next gameweek. You cannot '
-          'recalculate this gameweek afterwards.',
+          recalc
+              ? 'Results already exist. Recalculation overwrites them with the '
+                  'latest stats; the calendar and free transfers are untouched.'
+              : 'This scores every stat line, applies captain x2 and auto-subs, '
+                  'stores squad results, then opens the next gameweek.',
           style: Uni.body(11.5, color: Uni.dim),
         ),
         actions: [
@@ -250,7 +399,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Calculate'),
+            child: Text(recalc ? 'Recalculate' : 'Calculate'),
           ),
         ],
       ),
@@ -264,8 +413,10 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
       ref.invalidate(uniGameweeksProvider);
       ref.invalidate(uniCurrentGameweekProvider);
       ref.invalidate(uniPlayerStatsProvider);
-      ref.invalidate(uniLeagueStandingsProvider);
       ref.invalidate(uniSquadProvider);
+      ref.invalidate(uniGeneralStandingsProvider);
+      ref.invalidate(uniBatchStandingsProvider);
+      ref.invalidate(uniGwSummaryProvider);
       if (!mounted) return;
       setState(() => _calculating = false);
       await showDialog<void>(
@@ -288,7 +439,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
         setState(() => _calculating = false);
         _snack(switch (e.message) {
           'not_admin' => 'Admins only.',
-          'already_finished' => 'This gameweek is already calculated.',
+          'gw_not_found' => 'That gameweek no longer exists.',
           _ => 'Could not calculate the gameweek.',
         });
       }
@@ -364,7 +515,8 @@ class _StatsDialogState extends State<_StatsDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${widget.player.position} · ${widget.player.club?.name ?? ''}',
+              '${widget.player.position} · B${widget.player.batch} · '
+              '${widget.player.club?.name ?? ''}',
               style: Uni.body(10.5, color: Uni.dim),
             ),
             const SizedBox(height: 12),

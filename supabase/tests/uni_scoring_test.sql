@@ -188,9 +188,24 @@ select is(
    where id = 'a4000000-0000-0000-0000-000000000001'),
   2, 'weekly free transfer granted');
 
-select throws_ok($$
+select lives_ok($$
   select public.uni_calculate_gameweek('f4000000-0000-0000-0000-000000000997')
-$$, 'P0001', 'already_finished', 'cannot calculate twice');
+$$, 'recalculation is safe to run again');
+
+select is((
+  select count(*) from public.uni_squad_results
+  where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+    and squad_id = 'a4000000-0000-0000-0000-000000000001'),
+  1::bigint, 'recalculation upserts the same single result row');
+select is((
+  select total_points from public.uni_squad_results
+  where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+    and squad_id = 'a4000000-0000-0000-0000-000000000001'),
+  53, 'recalculation keeps the same total');
+select is((
+  select free_transfers from public.uni_squads
+  where id = 'a4000000-0000-0000-0000-000000000001'),
+  2, 'recalculation does not grant a second free transfer');
 
 select * from finish();
 rollback;

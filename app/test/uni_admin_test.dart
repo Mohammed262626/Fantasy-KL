@@ -116,4 +116,26 @@ void main() {
     expect(find.text('PINNED'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('every admin section fits a 320px phone', (tester) async {
+    await _pump(tester, admin: true);
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpAndSettle();
+
+    final sectionStrip = find.ancestor(
+      of: find.text('Players'),
+      matching: find.byType(ListView),
+    ).first;
+    for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
+      await tester.dragUntilVisible(
+        find.text(label),
+        sectionStrip,
+        const Offset(-120, 0),
+      );
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: label);
+    }
+  });
 }
