@@ -2,10 +2,37 @@
 
 ## الهدف الحالي
 
-تعميم نظام تصميم FFM (الألواح الرمادية + أشرطة الحالة + بطاقات اللاعب/المباراة)
-على شاشات التبادل والترتيب والمباريات، مع الحفاظ على سلوك كل شاشة.
+**University Fantasy League** — تطبيق جديد (مسار `lib/uni_main.dart`) بمواصفات 9 شاشات
+وخطة بناء من 6 خطوات، بانتظار «next» بين كل خطوة. التطبيق القديم (KaMSA v1.9.0)
+يبقى كما هو على `lib/main.dart`.
 
 ## ما تم
+
+- **خطوة 1/6 — الإعداد + الثيم + التوجيه + المصادقة (University app)**:
+  - **مدخل منفصل**: `lib/uni_main.dart` + `lib/uni/`، حتى لا يُلمس تطبيق v1.9.0.
+  - `uni/theme.dart`: ثيم داكن (خلفية `#080C0A`، أخضر ملعب، ليموني `#B9F227`)،
+    خطوط SpaceGrotesk/JetBrainsMono المضمّنة، وأدوات `Uni.card/title/body/num`.
+  - `uni/widgets.dart`: شعار، خلفية ملعب مرسومة، إطار صفحة، وبطاقة «قيد البناء».
+  - `uni/splash_screen.dart`: شعار + فحص جلسة Supabase ثم `/login` أو `/`.
+  - `uni/auth/auth_screen.dart`: دخول/تسجيل (بريد + كلمة مرور + اسم فريق)،
+    `signUp` يخزّن `team_name` في `user_metadata` (الجداول في الخطوة 2)، ورسائل خطأ.
+  - `uni/router.dart`: GoRouter + حارس جلسة. `/splash`, `/login`، وShellRoute
+    بـ 5 تبويبات: `/`, `/leagues`, `/fixtures`, `/feed`, `/more`.
+  - `uni/shell.dart`: شريط سفلي داكن بخمسة عناصر ومؤشر ليموني.
+  - `uni/home/home_screen.dart`: رأس باسم الفريق + «Gameweek 1» + تحديث، وثلاثة
+    تبويبات علوية (My Team / Points / Transfers) كإطارات جاهزة للخطوة 4.
+  - `uni/leagues|fixtures|feed`: إطارات الشاشات (الخطوة 5). `uni/more`: ملف الحساب
+    وتسجيل الخروج (فعّال) + صفوف القواعد/الإعدادات (الخطوة 5).
+  - **بناء v0.1.0**: APK release arm64 بـ **20.5MB**، `versionCode=25` ليتثبّت فوق
+    v1.9.0 (نفس applicationId). الملف: `app/build/uni-step1-0.1.0-arm64.apk`
+    وبصمة `74da1abe…`. أمر البناء: `flutter build apk ... -t lib/uni_main.dart`.
+  - اختبارات `test/uni_step1_test.dart` (3): تبديل دخول/تسجيل، إطار 320px، الشعار.
+    **112 Flutter** إجمالاً و`flutter analyze` نظيف.
+
+- **الخطوة التالية (2/6)**: إنشاء جداول قاعدة البيانات (users, teams, players,
+  squads, squad_players, gameweeks, fixtures, player_stats, transfers, leagues,
+  league_members) + النماذج والموفّرات في `uni/models.dart` و`uni/providers.dart`،
+  ثم ربط فحص «لا يوجد فريق» في التوجيه. **بانتظار «next».**
 
 - **تعميم تصميم FFM على الشاشات (بعد v1.8.1)**:
   - `design/ffm_theme.dart`: مصدر واحد لألوان الألواح (`plate/band/panel`)، ألوان
@@ -272,8 +299,10 @@
 
 ## المهمة التالية
 
-- تثبيت **v1.9.0** على جهاز ومراجعة شاشات التبادل/الترتيب/المباريات بصرياً،
-  وضبط أي تباين أو تجاوز عند 320px إن ظهر.
+- **المسار الجديد**: تنفيذ خطوة 2/6 (قاعدة البيانات + النماذج) عند قول «next»، ثم
+  الخطوات 3–6 بالترتيب. لا تُبنَ شاشات إضافية خارج القائمة التسعة.
+- **النسخة القديمة (اختياري)**: تثبيت **v1.9.0** على جهاز ومراجعة شاشات
+  التبادل/الترتيب/المباريات بصرياً، وضبط أي تباين أو تجاوز عند 320px إن ظهر.
 - إضافة `FCM_SERVICE_ACCOUNT` و`PUSH_SHARED_SECRET` في `supabase/.env` وملء
   `FCM_*` في `app/.env` ثم إعادة بناء APK لتشغيل الدفع فعلياً.
 - مؤقّت systemd لتذكيرات 24h/1h (يستدعي push-send نوع deadline)، أو تركها محلية.
@@ -292,3 +321,6 @@
 - لقطات FFM المرجعية محفوظة في جذر المشروع
   (`Screenshot_2026-12-05-19-1*.jpg`) — لم تُنقل إلى `design/` بعد، وما زالت
   غير متتبعة في git مع نسخة `backups/app_before_clean_*.sql`.
+- **تنبيه**: تطبيق الجامعة (`uni_main`) يستخدم نفس applicationId للتطبيق القديم،
+  فتركيب `uni-step1-0.1.0-arm64.apk` (versionCode 25) سيستبدل v1.9.0 على الجهاز.
+  إن أردنا التطبيقين معاً، نضيف flavor/applicationId منفصل في خطوة لاحقة.
