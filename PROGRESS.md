@@ -465,8 +465,10 @@
   - **اختبارات**: 143 Flutter (بما فيها كل الأقسام عند 320px) و277 pgTAP،
     وanalyze نظيف.
   - **بناء نهائي v2.1.0**: `2.1.0+34`، arm64 **21,959,407 بايت**،
-    `app/build/uni-v2.1.0-arm64.apk` + `.sha256` (`08108e58…`). لم يُنشر
-    GitHub release (بانتظار قرار). migrations 0026–0029 مطبّقة على 54322.
+    `app/build/uni-v2.1.0-arm64.apk` + `.sha256` (`08108e58…`). **نُشر
+    GitHub release v2.1.0** (latest) مع APK + `.sha256`:
+    `https://github.com/Mohammed262626/Fantasy-KL/releases/tag/v2.1.0`
+    (البصمة المنشورة طابقت المحلية). migrations 0026–0029 مطبّقة على 54322.
 
 ## القرارات
 
