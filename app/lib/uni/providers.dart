@@ -7,6 +7,14 @@ import 'models.dart';
 
 final uniDbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
+/// The manager's club name (auth metadata until profiles land).
+final uniTeamNameProvider = Provider<String>((ref) {
+  final user = ref.watch(uniDbProvider).auth.currentUser;
+  final meta = user?.userMetadata ?? const {};
+  final name = ((meta['team_name'] ?? meta['display_name'] ?? '') as String).trim();
+  return name.isEmpty ? 'My Club' : name;
+});
+
 // ---------------------------------------------------------------- game data
 
 final uniClubsProvider = FutureProvider<List<UniClub>>((ref) async {
