@@ -90,6 +90,8 @@ class UniSquadPlayer {
   final bool isCaptain;
   final bool isVice;
   final int? subOrder;
+  final int? slot;
+  final DateTime? createdAt;
   final double purchasePrice;
 
   UniSquadPlayer({
@@ -99,6 +101,8 @@ class UniSquadPlayer {
     required this.isCaptain,
     required this.isVice,
     this.subOrder,
+    this.slot,
+    this.createdAt,
     required this.purchasePrice,
   });
 
@@ -110,6 +114,10 @@ class UniSquadPlayer {
         isCaptain: (j['is_captain'] ?? false) as bool,
         isVice: (j['is_vice'] ?? false) as bool,
         subOrder: j['sub_order'] == null ? null : _i(j['sub_order']),
+        slot: j['slot'] == null ? null : _i(j['slot']),
+        createdAt: j['created_at'] == null
+            ? null
+            : DateTime.tryParse(j['created_at'] as String),
         purchasePrice: _d(j['purchase_price']),
       );
 }
@@ -131,18 +139,39 @@ class UniSquad {
     this.players = const [],
   });
 
-  List<UniSquadPlayer> get starters =>
-      players.where((p) => p.isStarter).toList()
-        ..sort((a, b) => a.player.position == b.player.position
-            ? a.player.name.compareTo(b.player.name)
-            : _posOrder(a.player.position)
-                .compareTo(_posOrder(b.player.position)));
-
-  List<UniSquadPlayer> get bench {
-    final list = players.where((p) => !p.isStarter).toList()
-      ..sort((a, b) => (a.subOrder ?? 9).compareTo(b.subOrder ?? 9));
+  /// Starters in stable pitch order: GK → DEF → MID → FWD, then by slot.
+  /// Slot is persisted by the backend, so a refresh never reshuffles the XI.
+  List<UniSquadPlayer> get starters {
+    final list = players.where((p) => p.isStarter).toList();
+    list.sort((a, b) {
+      final byPos = _posOrder(a.player.position)
+          .compareTo(_posOrder(b.player.position));
+      if (byPos != 0) return byPos;
+      final bySlot = (a.slot ?? 999).compareTo(b.slot ?? 999);
+      if (bySlot != 0) return bySlot;
+      final byCreated = _createdKey(a).compareTo(_createdKey(b));
+      if (byCreated != 0) return byCreated;
+      return a.player.name.compareTo(b.player.name);
+    });
     return list;
   }
+
+  /// Bench in fixed display order: GK → DEF → MID → FWD, then sub order.
+  List<UniSquadPlayer> get bench {
+    final list = players.where((p) => !p.isStarter).toList();
+    list.sort((a, b) {
+      final byPos = _posOrder(a.player.position)
+          .compareTo(_posOrder(b.player.position));
+      if (byPos != 0) return byPos;
+      final bySub = (a.subOrder ?? 99).compareTo(b.subOrder ?? 99);
+      if (bySub != 0) return bySub;
+      return (a.slot ?? 999).compareTo(b.slot ?? 999);
+    });
+    return list;
+  }
+
+  static int _createdKey(UniSquadPlayer p) =>
+      p.createdAt?.millisecondsSinceEpoch ?? 0;
 
   UniSquadPlayer? get captain =>
       players.where((p) => p.isCaptain).firstOrNull;

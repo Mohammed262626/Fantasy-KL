@@ -17,6 +17,25 @@ class UniApp extends ConsumerWidget {
       darkTheme: theme,
       themeMode: ThemeMode.dark,
       routerConfig: ref.watch(uniRouterProvider),
+      // Tablets keep the phone composition, centred, instead of stretching
+      // text and lists across the whole width.
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth <= 600) return child;
+            return ColoredBox(
+              color: Uni.bg,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

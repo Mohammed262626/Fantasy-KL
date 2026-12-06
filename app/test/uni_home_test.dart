@@ -159,16 +159,108 @@ void main() {
   });
 
   testWidgets('tapping a player opens the action sheet', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(_scope(const MyTeamTab()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Keeper').first);
+    await tester.tap(find.text('(GK) Alpha Keeper'));
     await tester.pumpAndSettle();
 
     expect(find.text('Alpha Keeper'), findsOneWidget);
     expect(find.text('Make captain'), findsOneWidget);
     expect(find.text('Make vice-captain'), findsOneWidget);
     expect(find.text('Player info'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('captain change is staged until Save lineup', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const MyTeamTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save lineup'), findsNothing);
+
+    await tester.tap(find.text('(GK) Alpha Keeper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Make captain'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    expect(find.text('Save lineup'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dragging a bench player onto a starter stages a swap',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const MyTeamTab()));
+    await tester.pumpAndSettle();
+
+    final from = tester.getCenter(find.text('(GK) Lima Keeper'));
+    final to = tester.getCenter(find.text('(GK) Alpha Keeper'));
+    final gesture = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 700));
+    await gesture.moveTo(to);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    expect(find.text('Save lineup'), findsOneWidget);
+    // Lima moved up to the GK row, Alpha moved down to the bench.
+    expect(
+      tester.getTopLeft(find.text('(GK) Lima Keeper')).dy,
+      lessThan(tester.getTopLeft(find.text('(GK) Alpha Keeper')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('My Team fits a 320px phone without overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const MyTeamTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('(GK) Alpha Keeper'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Points fits a 320px phone without overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const PointsTab()));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Transfers fits a 320px phone without overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_scope(const TransfersTab()));
+    await tester.pumpAndSettle();
+
     expect(tester.takeException(), isNull);
   });
 

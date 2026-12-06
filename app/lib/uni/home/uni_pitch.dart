@@ -12,6 +12,11 @@ enum PitchMode { opponent, points, price }
 /// My Team shows the next opponent + difficulty, Points shows the gameweek
 /// score (captain doubled), Transfers shows price + movement. Everything else
 /// — rows, bench, C/V badges, star — is identical.
+///
+/// Rows are always GK → DEF → MID → FWD. Starters arrive in stable slot order
+/// from [UniSquad.starters]; the bench always renders GK → DEF → MID → FWD.
+/// Sizes are derived from the available width so phones and tablets both get
+/// a correctly proportioned pitch (no fixed pixel layout).
 class UniPitch extends StatelessWidget {
   const UniPitch({
     super.key,
@@ -23,6 +28,14 @@ class UniPitch extends StatelessWidget {
     this.starId,
     this.pendingOut = const {},
     this.onTap,
+    this.draggable = false,
+    this.locked = false,
+    this.draggingId,
+    this.dropTargets = const {},
+    this.onDragStarted,
+    this.onDragEnded,
+    this.onSwap,
+    this.showBench = true,
   });
 
   final UniSquad squad;
@@ -34,88 +47,115 @@ class UniPitch extends StatelessWidget {
   final Set<String> pendingOut;
   final void Function(UniSquadPlayer player)? onTap;
 
-  static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
-  static const _startersPerRow = {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2};
+  final bool draggable;
+  final bool locked;
+  final String? draggingId;
+  final Set<String> dropTargets;
+  final void Function(UniSquadPlayer player)? onDragStarted;
+  final VoidCallback? onDragEnded;
+  final void Function(String fromId, String toId)? onSwap;
+  final bool showBench;
 
-  List<UniSquadPlayer> _row(String pos) {
-    final list = squad.starters.where((p) => p.player.position == pos).toList();
-    list.sort((a, b) => a.player.price.compareTo(b.player.price));
-    return list;
-  }
+  static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
+
+  List<UniSquadPlayer> _row(String pos) =>
+      squad.starters.where((p) => p.player.position == pos).toList();
 
   @override
   Widget build(BuildContext context) {
-    final bench = squad.bench;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Uni.line),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: CustomPaint(
-          painter: _PitchPainter(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-            child: Column(
-              children: [
-                for (final pos in _positions)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (var i = 0; i < _startersPerRow[pos]!; i++)
-                          _row(pos).elementAtOrNull(i) == null
-                              ? _emptyTile(pos)
-                              : _tile(_row(pos)[i], bench: false),
-                      ],
-                    ),
-                  ),
-                Container(
-                  padding: const EdgeInsets.only(top: 6),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
-                    ),
-                  ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Inner pitch width after the container/inner padding below.
+          final inner = constraints.maxWidth - 20;
+          // The widest possible row is five (DEF/MID) — size every tile from it.
+          final tileW = (inner / 5 - 4).clamp(42.0, 118.0).toDouble();
+
+          return Container(
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Uni.line),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: CustomPaint(
+                painter: _PitchPainter(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
                   child: Column(
                     children: [
-                      Row(
-                        children: [
-                          Text('BENCH',
-                              style: Uni.num(7.5,
-                                  color: Colors.white.withValues(alpha: 0.6))),
-                          const Spacer(),
-                          Text('order 1 → 4',
-                              style: Uni.body(7,
-                                  color: Colors.white.withValues(alpha: 0.45))),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          for (final p in bench) _tile(p, bench: true),
-                        ],
-                      ),
+                      for (final pos in _positions)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: _rowView(pos, tileW),
+                        ),
+                      if (showBench)
+                        Container(
+                          padding: const EdgeInsets.only(top: 6),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              top: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.22)),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Text('BENCH',
+                                      style: Uni.num(7.5,
+                                          color:
+                                              Colors.white.withValues(alpha: 0.6))),
+                                  const Spacer(),
+                                  Text('GK → DEF → MID → FWD',
+                                      style: Uni.body(7,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.45))),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                children: [
+                                  for (final p in squad.bench)
+                                    _tile(p, tileW: tileW * 0.9, bench: true),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _emptyTile(String pos) {
+  Widget _rowView(String pos, double tileW) {
+    final players = _row(pos);
+    final count = players.isEmpty ? 1 : players.length;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        for (var i = 0; i < count; i++)
+          if (players.elementAtOrNull(i) == null)
+            _emptyTile(pos, tileW)
+          else
+            _tile(players[i], tileW: tileW, bench: false),
+      ],
+    );
+  }
+
+  Widget _emptyTile(String pos, double tileW) {
     return Container(
-      width: 54,
-      height: 64,
+      width: tileW,
+      height: tileW * 1.02,
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(8),
@@ -124,34 +164,42 @@ class UniPitch extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.add, size: 13, color: Colors.white70),
-          Text(pos, style: Uni.num(7, color: Colors.white70)),
+          Icon(Icons.add, size: tileW * 0.24, color: Colors.white70),
+          Text(pos,
+              style: Uni.num((tileW * 0.13).clamp(6.5, 11).toDouble(),
+                  color: Colors.white70)),
         ],
       ),
     );
   }
 
-  Widget _tile(UniSquadPlayer sp, {required bool bench}) {
+  Widget _tile(UniSquadPlayer sp, {required double tileW, required bool bench}) {
     final p = sp.player;
     final isCaptain = sp.isCaptain;
     final isVice = sp.isVice;
     final isStar = p.id == starId;
     final isOut = pendingOut.contains(p.id);
     final color = p.club?.color ?? Uni.green;
-    final width = bench ? 58.0 : 64.0;
+
+    final jerseyW = tileW * 0.58;
+    final jerseyH = jerseyW * 1.06;
+    final badge = (tileW * 0.26).clamp(11.0, 22.0).toDouble();
+    final labelSize = (tileW * 0.145).clamp(6.8, 13.0).toDouble();
+    final infoSize = (tileW * 0.135).clamp(6.5, 12.0).toDouble();
+    final infoH = (tileW * 0.33).clamp(16.0, 34.0).toDouble();
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 40,
+          height: jerseyH + 2,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
             children: [
               SizedBox(
-                width: 36,
-                height: 38,
+                width: jerseyW,
+                height: jerseyH,
                 child: CustomPaint(
                   painter: JerseyPainter(
                     color: color,
@@ -165,8 +213,8 @@ class UniPitch extends StatelessWidget {
                   top: 0,
                   right: 0,
                   child: Container(
-                    width: 15,
-                    height: 15,
+                    width: badge,
+                    height: badge,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isCaptain ? Uni.gold : const Color(0xFF141414),
@@ -174,16 +222,19 @@ class UniPitch extends StatelessWidget {
                       border: Border.all(color: Colors.white, width: 1),
                     ),
                     child: Text(isCaptain ? 'C' : 'V',
-                        style: Uni.num(7.5,
-                            color: isCaptain ? const Color(0xFF141414) : Colors.white,
+                        style: Uni.num((badge * 0.5).clamp(6.5, 11).toDouble(),
+                            color: isCaptain
+                                ? const Color(0xFF141414)
+                                : Colors.white,
                             weight: FontWeight.w800)),
                   ),
                 ),
               if (isStar)
-                const Positioned(
+                Positioned(
                   top: 0,
                   left: 0,
-                  child: Icon(Icons.star_rounded, size: 13, color: Uni.gold),
+                  child: Icon(Icons.star_rounded,
+                      size: (tileW * 0.2).clamp(10, 18).toDouble(), color: Uni.gold),
                 ),
               if (bench)
                 Positioned(
@@ -196,7 +247,8 @@ class UniPitch extends StatelessWidget {
                       borderRadius: BorderRadius.circular(3),
                     ),
                     child: Text('${sp.subOrder ?? ''}',
-                        style: Uni.num(7, color: Colors.white70)),
+                        style: Uni.num((tileW * 0.11).clamp(6, 9).toDouble(),
+                            color: Colors.white70)),
                   ),
                 ),
             ],
@@ -204,54 +256,138 @@ class UniPitch extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Container(
-          width: width,
+          width: tileW,
           padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           decoration: const BoxDecoration(
             color: Color(0xE6141414),
             borderRadius: BorderRadius.vertical(top: Radius.circular(3)),
           ),
           child: Text(
-            _short(p.name),
+            '(${p.position}) ${p.name}',
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Uni.body(7.5, color: Colors.white, weight: FontWeight.w700),
+            style: Uni.body(labelSize,
+                color: Colors.white, weight: FontWeight.w700),
           ),
         ),
         Container(
-          width: width,
-          height: 17,
+          width: tileW,
+          height: infoH,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
             color: Color(0xE6262626),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(3)),
           ),
-          child: _info(sp),
+          child: _info(sp, infoSize),
         ),
         if (isOut)
           Container(
-            width: width,
+            width: tileW,
             padding: const EdgeInsets.symmetric(vertical: 1),
             color: Uni.red,
             alignment: Alignment.center,
-            child: Text('OUT', style: Uni.num(6.5, color: Colors.white)),
+            child: Text('OUT',
+                style: Uni.num((tileW * 0.1).clamp(6, 8).toDouble(),
+                    color: Colors.white)),
           ),
       ],
     );
 
-    return SizedBox(
-      width: width,
-      child: onTap == null
-          ? content
-          : InkWell(
-              onTap: () => onTap!(sp),
-              borderRadius: BorderRadius.circular(6),
-              child: content,
+    Widget tile = SizedBox(width: tileW, child: content);
+
+    final canDrag = draggable && !locked;
+    if (canDrag) {
+      final isTarget =
+          draggingId != null && dropTargets.contains(p.id) && draggingId != p.id;
+      final isDragged = draggingId == p.id;
+      final dim = draggingId != null && !isTarget && !isDragged;
+
+      final base = tile;
+      final target = DragTarget<String>(
+        onWillAcceptWithDetails: (details) => details.data != p.id,
+        onAcceptWithDetails: (details) =>
+            onSwap?.call(details.data, p.id),
+        builder: (context, candidate, rejected) {
+          return Opacity(
+            opacity: dim ? 0.38 : 1,
+            child: Container(
+              decoration: isTarget
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Uni.lime, width: 1.6),
+                      color: Uni.lime.withValues(alpha: 0.08),
+                    )
+                  : null,
+              child: base,
             ),
+          );
+        },
+      );
+
+      tile = LongPressDraggable<String>(
+        data: p.id,
+        hapticFeedbackOnStart: true,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        onDragStarted: () => onDragStarted?.call(sp),
+        onDragEnd: (_) => onDragEnded?.call(),
+        feedback: Material(
+          color: Colors.transparent,
+          child: _feedback(sp, color, tileW),
+        ),
+        childWhenDragging: Opacity(opacity: 0.25, child: base),
+        child: target,
+      );
+    }
+
+    if (onTap == null) return tile;
+    return InkWell(
+      onTap: () => onTap!(sp),
+      borderRadius: BorderRadius.circular(6),
+      child: tile,
     );
   }
 
-  Widget _info(UniSquadPlayer sp) {
+  Widget _feedback(UniSquadPlayer sp, Color color, double tileW) {
+    final w = (tileW * 1.15).clamp(64.0, 120.0).toDouble();
+    return Container(
+      width: w,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: Uni.surface3,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Uni.lime.withValues(alpha: 0.7)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: w * 0.42,
+            height: w * 0.45,
+            child: CustomPaint(
+              painter: JerseyPainter(
+                color: color,
+                number: _kitNumber(sp.player.club?.shortName),
+                numberColor: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '(${sp.player.position}) ${sp.player.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Uni.body(9, color: Colors.white, weight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _info(UniSquadPlayer sp, double infoSize) {
     final p = sp.player;
     switch (mode) {
       case PitchMode.opponent:
@@ -266,7 +402,7 @@ class UniPitch extends StatelessWidget {
                   : '${opp.shortName} (${opp.home ? 'H' : 'A'})',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Uni.body(7.5, color: Colors.white70),
+              style: Uni.body(infoSize, color: Colors.white70),
             ),
             const SizedBox(height: 2),
             Row(
@@ -274,8 +410,8 @@ class UniPitch extends StatelessWidget {
               children: [
                 for (var i = 0; i < 3; i++)
                   Container(
-                    width: 6,
-                    height: 2.5,
+                    width: (infoSize * 0.7).clamp(5, 9).toDouble(),
+                    height: (infoSize * 0.26).clamp(2, 3.5).toDouble(),
                     margin: const EdgeInsets.symmetric(horizontal: 0.5),
                     decoration: BoxDecoration(
                       color: _difficultyColor(diff),
@@ -296,12 +432,13 @@ class UniPitch extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('$pts',
-                  style: Uni.num(10.5,
+                  style: Uni.num((infoSize * 1.35).clamp(8.5, 15).toDouble(),
                       color: pts > 0 ? Uni.lime : Colors.white54,
                       weight: FontWeight.w800)),
               if (sp.isCaptain) ...[
                 const SizedBox(width: 2),
-                Text('x2', style: Uni.num(6.5, color: Uni.gold)),
+                Text('x2', style: Uni.num((infoSize * 0.8).clamp(5.5, 9).toDouble(),
+                    color: Uni.gold)),
               ],
             ],
           ),
@@ -315,13 +452,14 @@ class UniPitch extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('£${p.price.toStringAsFixed(1)}',
-                  style: Uni.num(8.5, color: Colors.white, weight: FontWeight.w700)),
+                  style: Uni.num((infoSize * 1.1).clamp(7.5, 13).toDouble(),
+                      color: Colors.white, weight: FontWeight.w700)),
               const SizedBox(width: 2),
               Text(
                 delta == 0
                     ? '0.0'
                     : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(1)}',
-                style: Uni.num(6.5,
+                style: Uni.num((infoSize * 0.85).clamp(6, 10).toDouble(),
                     color: delta > 0
                         ? Uni.green
                         : delta < 0
@@ -340,11 +478,6 @@ class UniPitch extends StatelessWidget {
         3 => Uni.red,
         _ => Colors.white24,
       };
-
-  static String _short(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    return parts.length == 1 ? parts.first : parts.last;
-  }
 
   static String? _kitNumber(String? short) {
     if (short == null || short.isEmpty) return null;
@@ -365,16 +498,20 @@ class _PitchPainter extends CustomPainter {
     canvas.drawRect(rect, bg);
 
     final stripe = Paint()..color = Colors.white.withValues(alpha: 0.03);
-    const band = 36.0;
-    var y = 0.0;
-    var light = true;
-    while (y < size.height) {
-      if (light) {
-        canvas.drawRect(
-            Offset(0, y) & Size(size.width, band.clamp(0, size.height - y)), stripe);
+    final band = size.height / 9;
+    if (band > 0) {
+      var y = 0.0;
+      var light = true;
+      while (y < size.height) {
+        if (light) {
+          canvas.drawRect(
+              Offset(0, y) &
+                  Size(size.width, band.clamp(0, size.height - y).toDouble()),
+              stripe);
+        }
+        y += band;
+        light = !light;
       }
-      y += band;
-      light = !light;
     }
 
     final line = Paint()
@@ -386,10 +523,13 @@ class _PitchPainter extends CustomPainter {
       line,
     );
     canvas.drawLine(
-        Offset(5, size.height * 0.46),
-        Offset(size.width - 5, size.height * 0.46),
+        Offset(5, size.height * 0.5),
+        Offset(size.width - 5, size.height * 0.5),
         line);
-    canvas.drawCircle(Offset(size.width / 2, size.height * 0.46), 30, line);
+    canvas.drawCircle(
+        Offset(size.width / 2, size.height * 0.5),
+        (size.width * 0.11).clamp(18, 48).toDouble(),
+        line);
   }
 
   @override

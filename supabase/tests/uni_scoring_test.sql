@@ -151,22 +151,26 @@ select is(
 
 select is(
   (select auto_subs from public.uni_squad_results
-   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'),
+   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+     and squad_id = 'a4000000-0000-0000-0000-000000000001'),
   2, 'GK and MID auto-subs applied');
 
 select is(
   (select base_points from public.uni_squad_results
-   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'),
+   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+     and squad_id = 'a4000000-0000-0000-0000-000000000001'),
   57, 'base points include auto-subs and captain x2');
 
 select is(
   (select points_hit from public.uni_squad_results
-   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'),
+   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+     and squad_id = 'a4000000-0000-0000-0000-000000000001'),
   4, 'transfer hit stored');
 
 select is(
   (select total_points from public.uni_squad_results
-   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'),
+   where gameweek_id = 'f4000000-0000-0000-0000-000000000997'
+     and squad_id = 'a4000000-0000-0000-0000-000000000001'),
   53, 'total = base - hits');
 
 select is(
