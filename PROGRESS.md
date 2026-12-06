@@ -114,8 +114,10 @@
   - **بناء v2.0.0**: `2.0.0+31` (build number أعلى من 0.2.0+25)، بناء full
     (600s، APK **21.7MB** / 21,697,195 بايت) في
     `app/build/uni-v2.0.0-arm64.apk` مع `.sha256`
-    (`0e3a2a9d…`). **لم يُنشر GitHub release** لتجنّب اقتراحه كتحديث للتطبيق القديم
-    (نفس applicationId)؛ الرفع عبر git فقط.
+    (`0e3a2a9d…`). **نُشر GitHub release v2.0.0** (latest) مع APK + `.sha256`:
+    `https://github.com/Mohammed262626/Fantasy-KL/releases/tag/v2.0.0`
+    — تنبيه: لأنه latest وبنفس applicationId، سيقترحه مُحدِّث التطبيق القديم كتحديث
+    ويستبدله. (البصمة المنشورة طابقت المحلية.)
 
 - **تعميم تصميم FFM على الشاشات (بعد v1.8.1)**:
   - `design/ffm_theme.dart`: مصدر واحد لألوان الألواح (`plate/band/panel`)، ألوان
