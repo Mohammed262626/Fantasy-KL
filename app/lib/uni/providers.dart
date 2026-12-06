@@ -7,6 +7,10 @@ import 'models.dart';
 
 final uniDbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
+final uniEmailProvider = Provider<String>((ref) {
+  return ref.watch(uniDbProvider).auth.currentUser?.email ?? '—';
+});
+
 /// The manager's club name (auth metadata until profiles land).
 final uniTeamNameProvider = Provider<String>((ref) {
   final user = ref.watch(uniDbProvider).auth.currentUser;
@@ -209,6 +213,33 @@ final uniMembershipsProvider =
   return rows
       .map((j) => UniLeagueMember.fromJson((j as Map).cast<String, dynamic>()))
       .toList();
+});
+
+final uniLeagueStandingsProvider =
+    FutureProvider.family<List<UniStanding>, String>((ref, leagueId) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_league_standings', params: {'p_league': leagueId});
+  return (rows as List)
+      .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniPostsProvider = FutureProvider<List<UniPost>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_posts')
+      .select()
+      .order('is_pinned', ascending: false)
+      .order('created_at', ascending: false);
+  return rows
+      .map((j) => UniPost.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+final uniIsAdminProvider = FutureProvider<bool>((ref) async {
+  final value = await ref.watch(uniDbProvider).rpc('uni_is_admin');
+  return value == true;
 });
 
 /// Invalidate all user-scoped caches (called on auth changes / after writes).

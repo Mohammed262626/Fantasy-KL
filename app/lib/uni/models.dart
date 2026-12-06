@@ -363,3 +363,57 @@ class UniLeagueMember {
         joinedAt: DateTime.parse(j['joined_at'] as String),
       );
 }
+
+class UniStanding {
+  final int rank;
+  final String squadId;
+  final String teamName;
+  final int gwPoints;
+  final int totalPoints;
+
+  UniStanding({
+    required this.rank,
+    required this.squadId,
+    required this.teamName,
+    required this.gwPoints,
+    required this.totalPoints,
+  });
+
+  factory UniStanding.fromJson(Map<String, dynamic> j) => UniStanding(
+        rank: _i(j['rank']),
+        squadId: j['squad_id'] as String,
+        teamName: (j['team_name'] ?? '') as String,
+        gwPoints: _i(j['gw_points']),
+        totalPoints: _i(j['total_points']),
+      );
+}
+
+class UniPost {
+  final String id;
+  final String? title;
+  final String body;
+  final String? imageUrl;
+  final bool isPinned;
+  final DateTime createdAt;
+
+  UniPost({
+    required this.id,
+    this.title,
+    required this.body,
+    this.imageUrl,
+    required this.isPinned,
+    required this.createdAt,
+  });
+
+  factory UniPost.fromJson(Map<String, dynamic> j) {
+    final rawTitle = (j['title'] as String?)?.trim();
+    return UniPost(
+      id: j['id'] as String,
+      title: rawTitle == null || rawTitle.isEmpty ? null : rawTitle,
+      body: (j['body'] ?? '') as String,
+      imageUrl: j['image_url'] as String?,
+      isPinned: (j['is_pinned'] ?? false) as bool,
+      createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    );
+  }
+}

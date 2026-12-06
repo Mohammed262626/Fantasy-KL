@@ -7,6 +7,7 @@ import 'auth/auth_screen.dart';
 import 'feed/feed_screen.dart';
 import 'fixtures/fixtures_screen.dart';
 import 'home/home_screen.dart';
+import 'leagues/league_detail_screen.dart';
 import 'leagues/leagues_screen.dart';
 import 'more/more_screen.dart';
 import 'providers.dart';
@@ -84,6 +85,13 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
             path: '/leagues',
             name: 'leagues',
             builder: (context, state) => const LeaguesScreen(),
+          ),
+          GoRoute(
+            path: '/leagues/:id',
+            name: 'league-detail',
+            builder: (context, state) => LeagueDetailScreen(
+              leagueId: state.pathParameters['id']!,
+            ),
           ),
           GoRoute(
             path: '/fixtures',

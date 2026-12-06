@@ -39,7 +39,8 @@ class UniShell extends StatelessWidget {
                     child: _NavItem(
                       label: it.$2,
                       icon: it.$3,
-                      active: location == it.$1,
+                      active: location == it.$1 ||
+                          (it.$1 == '/leagues' && location.startsWith('/leagues/')),
                       onTap: () => context.go(it.$1),
                     ),
                   ),
