@@ -105,7 +105,21 @@ select is(
 select is(
   (select total_points from public.uni_league_standings(
     (select id from public.uni_leagues where code = 'SOCIAL1'))),
-  10, 'captain points doubled (5 x 2)');
+  0, 'standings read stored results (none calculated yet)');
+
+-- scoring is the admin's job; seed the stored result it would produce
+reset role;
+insert into public.uni_squad_results
+  (gameweek_id, squad_id, base_points, points_hit, total_points, auto_subs)
+values
+  ('f3000000-0000-0000-0000-000000000998',
+   'a3000000-0000-0000-0000-000000000001', 10, 0, 10, 0);
+set local role authenticated;
+
+select is(
+  (select total_points from public.uni_league_standings(
+    (select id from public.uni_leagues where code = 'SOCIAL1'))),
+  10, 'standings include the stored GW result');
 
 select is(
   (select rank from public.uni_league_standings(

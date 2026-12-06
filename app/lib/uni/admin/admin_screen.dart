@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../providers.dart';
+import '../theme.dart';
+import 'admin_feed_tab.dart';
+import 'admin_fixtures_tab.dart';
+import 'admin_gameweeks_tab.dart';
+import 'admin_players_tab.dart';
+import 'admin_stats_tab.dart';
+
+/// Screen 9 — admin panel (players, gameweeks, fixtures, stats, feed).
+class AdminScreen extends ConsumerStatefulWidget {
+  const AdminScreen({super.key});
+
+  @override
+  ConsumerState<AdminScreen> createState() => _AdminScreenState();
+}
+
+class _AdminScreenState extends ConsumerState<AdminScreen> {
+  int _section = 0;
+
+  static const _sections = [
+    ('Players', Icons.groups_rounded),
+    ('GWs', Icons.event_note_rounded),
+    ('Fixtures', Icons.calendar_month_rounded),
+    ('Stats', Icons.insights_rounded),
+    ('Feed', Icons.dynamic_feed_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final admin = ref.watch(uniIsAdminProvider);
+
+    return Scaffold(
+      backgroundColor: Uni.bg,
+      body: SafeArea(
+        bottom: false,
+        child: admin.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: Uni.lime),
+          ),
+          error: (e, _) => _gate('Could not verify admin access.', true),
+          data: (ok) {
+            if (!ok) {
+              return _gate('This area is for league admins only.', false);
+            }
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 8, 14, 6),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.arrow_back_rounded,
+                            size: 21, color: Uni.dim),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Admin Panel', style: Uni.title(18)),
+                            Text('Manage players, gameweeks and scoring',
+                                style: Uni.body(10, color: Uni.dim)),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Uni.gold.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                          border:
+                              Border.all(color: Uni.gold.withValues(alpha: 0.4)),
+                        ),
+                        child: Text('ADMIN', style: Uni.num(8, color: Uni.gold)),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: 42,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (var i = 0; i < _sections.length; i++)
+                        _sectionChip(i, _sections[i].$1, _sections[i].$2),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: IndexedStack(
+                    index: _section,
+                    children: const [
+                      AdminPlayersTab(),
+                      AdminGameweeksTab(),
+                      AdminFixturesTab(),
+                      AdminStatsTab(),
+                      AdminFeedTab(),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionChip(int index, String label, IconData icon) {
+    final active = _section == index;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 7),
+      child: GestureDetector(
+        onTap: () => setState(() => _section = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 170),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            color: active ? Uni.lime : Uni.surface2,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: active ? Uni.lime : Uni.line),
+          ),
+          child: Row(
+            children: [
+              Icon(icon,
+                  size: 14,
+                  color: active ? const Color(0xFF10170D) : Uni.dim),
+              const SizedBox(width: 5),
+              Text(label,
+                  style: Uni.title(11,
+                      color: active ? const Color(0xFF10170D) : Uni.dim)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _gate(String message, bool retry) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.admin_panel_settings_outlined,
+                size: 44, color: Uni.gold),
+            const SizedBox(height: 12),
+            Text('Admins only', style: Uni.title(20)),
+            const SizedBox(height: 6),
+            Text(message,
+                textAlign: TextAlign.center,
+                style: Uni.body(12, color: Uni.dim)),
+            const SizedBox(height: 16),
+            if (retry)
+              TextButton(
+                onPressed: () => ref.invalidate(uniIsAdminProvider),
+                child: const Text('Retry'),
+              ),
+            TextButton(
+              onPressed: () => context.pop(),
+              child: const Text('Back'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

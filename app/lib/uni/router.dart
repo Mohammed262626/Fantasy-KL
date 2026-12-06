@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin/admin_screen.dart';
 import 'auth/auth_screen.dart';
 import 'feed/feed_screen.dart';
 import 'fixtures/fixtures_screen.dart';
@@ -72,6 +73,11 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         path: '/squad',
         name: 'squad',
         builder: (context, state) => const SquadScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        name: 'admin',
+        builder: (context, state) => const AdminScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) => UniShell(child: child),

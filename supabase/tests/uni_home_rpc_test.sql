@@ -210,7 +210,7 @@ select is(
   (select points_hit from public.uni_transfers
    where squad_id = (select id from public.uni_squads
                      where user_id = 'e3000000-0000-0000-0000-000000000001')
-   order by created_at desc, id desc limit 1),
+     and player_in_id = 'c2000000-0000-0000-0000-000000000016'),
   4, 'extra transfer logged as a 4-point hit');
 
 -- ---------------------------------------------------------------------------

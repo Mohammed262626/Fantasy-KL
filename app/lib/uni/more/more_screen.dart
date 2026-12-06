@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers.dart';
@@ -96,13 +97,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     Icons.admin_panel_settings_outlined,
                     'Admin Panel',
                     color: Uni.gold,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Admin Panel arrives in step 6.'),
-                        ),
-                      );
-                    },
+                    onTap: () => context.push('/admin'),
                   ),
                 ],
               ],
