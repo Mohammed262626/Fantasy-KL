@@ -647,6 +647,20 @@ class _FixtureDialogState extends State<_FixtureDialog> {
           onPressed: _home == _away
               ? null
               : () {
+                  if (widget.fixture == null) {
+                    UniGameweek? gw;
+                    for (final g in widget.gws) {
+                      if (g.id == _gwId) {
+                        gw = g;
+                        break;
+                      }
+                    }
+                    if (gw != null && _kickoff.isBefore(gw.deadline)) {
+                      setState(() => _error =
+                          'Kickoff must be after the GW${gw!.number} deadline.');
+                      return;
+                    }
+                  }
                   final home = int.tryParse(_homeGoals.text.trim());
                   final away = int.tryParse(_awayGoals.text.trim());
                   if (_played &&

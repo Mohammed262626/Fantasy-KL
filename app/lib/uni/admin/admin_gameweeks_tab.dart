@@ -464,6 +464,13 @@ class _GwDialogState extends State<_GwDialog> {
           const SizedBox(height: 6),
           Text('All times are local; stored as UTC.',
               style: Uni.body(9.5, color: Uni.faint)),
+          if (_deadline.isBefore(DateTime.now())) ...[
+            const SizedBox(height: 6),
+            Text(
+              'This deadline is in the past — the gameweek will start locked.',
+              style: Uni.body(9.5, color: Uni.amber),
+            ),
+          ],
         ],
       ),
       actions: [

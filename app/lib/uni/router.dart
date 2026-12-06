@@ -46,6 +46,7 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
       if (loc == '/login') return '/';
 
       // Lifecycle gate: signed in without a squad -> squad selection.
+      // Admins can open the panel without building a squad, so they are exempt.
       bool hasSquad;
       try {
         final squad = await ref.read(uniSquadProvider.future);
@@ -56,7 +57,13 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (loc == '/squad') return hasSquad ? '/' : null;
-      if (!hasSquad) return '/squad';
+      if (!hasSquad) {
+        var isAdmin = false;
+        try {
+          isAdmin = await ref.read(uniIsAdminProvider.future);
+        } catch (_) {}
+        if (!isAdmin) return '/squad';
+      }
       return null;
     },
     routes: [
