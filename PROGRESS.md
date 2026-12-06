@@ -434,7 +434,8 @@
   غير متتبعة في git مع نسخة `backups/app_before_clean_*.sql`.
 - **تنبيه**: تطبيق الجامعة (`uni_main`) يستخدم نفس applicationId للتطبيق القديم،
   فتركيب `uni-step1-0.1.0-arm64.apk` (versionCode 25) سيستبدل v1.9.0 على الجهاز.
-  إن أردنا التطبيقين معاً، نضيف flavor/applicationId منفصل في خطوة لاحقة.- **تنظيف المستخدمين (بعد v2.0.1)**: حُذف كل مستخدمي `auth.users` (10) مع بياناتهم
+  إن أردنا التطبيقين معاً، نضيف flavor/applicationId منفصل في خطوة لاحقة.
+- **تنظيف المستخدمين (بعد v2.0.1)**: حُذف كل مستخدمي `auth.users` (10) مع بياناتهم
   المتسلسلة (profiles/entries)، وأُنشئ مستخدم واحد **admin@admin.com** بكلمة
   `admin1234`، مؤكَّد البريد، وبروفايله في `app.profiles` بدور `admin`
   (`username=admin`, `display_name=Admin`, `batch=كادر`)، وتحقّق تسجيل الدخول عبر
