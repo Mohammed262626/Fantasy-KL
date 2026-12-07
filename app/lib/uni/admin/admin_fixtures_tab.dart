@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Admin > Fixtures: create, edit, delete, enter final score.
 class AdminFixturesTab extends ConsumerStatefulWidget {
@@ -300,7 +301,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
   Future<void> _edit(List<UniClub> clubs, List<UniGameweek> gws,
       UniFixture? fixture, String gwId) async {
     if (clubs.length < 2) return;
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showUniSheet<Map<String, dynamic>>(
       context: context,
       builder: (_) => _FixtureDialog(
         clubs: clubs,
@@ -327,13 +328,12 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
   Future<void> _score(UniFixture f) async {
     final home = TextEditingController(text: '${f.homeGoals ?? 0}');
     final away = TextEditingController(text: '${f.awayGoals ?? 0}');
-    final ok = await showDialog<bool>(
+    final ok = await showUniSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text(
-            '${f.homeClub?.shortName ?? 'Home'} vs ${f.awayClub?.shortName ?? 'Away'}',
-            style: Uni.title(16)),
+      builder: (ctx) => UniSheetFrame(
+        title: '${f.homeClub?.shortName ?? 'Home'} vs '
+            '${f.awayClub?.shortName ?? 'Away'}',
+        subtitle: 'Enter the final score.',
         content: Row(
           children: [
             Expanded(
@@ -396,29 +396,15 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
   }
 
   Future<void> _delete(UniFixture f) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text('Delete fixture?', style: Uni.title(16)),
-        content: Text(
-            '${f.homeClub?.shortName ?? 'Home'} vs '
-            '${f.awayClub?.shortName ?? 'Away'} will be removed.',
-            style: Uni.body(11.5, color: Uni.dim)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showUniConfirm(
+      context,
+      title: 'Delete fixture?',
+      message: '${f.homeClub?.shortName ?? 'Home'} vs '
+          '${f.awayClub?.shortName ?? 'Away'} will be removed.',
+      confirmLabel: 'Delete',
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       await Supabase.instance.client
           .from('uni_fixtures')
@@ -432,9 +418,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
   }
 
   void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    showUniToast(context, text);
   }
 }
 
@@ -516,127 +500,129 @@ class _FixtureDialogState extends State<_FixtureDialog> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.fixture != null;
-    return AlertDialog(
-      backgroundColor: Uni.surface,
-      title: Text(editing ? 'Edit fixture' : 'Add fixture',
-          style: Uni.title(16)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<String>(
-              initialValue: _gwId,
-              decoration: const InputDecoration(labelText: 'Gameweek'),
-              dropdownColor: Uni.surface2,
-              items: [
-                for (final g in widget.gws)
-                  DropdownMenuItem(
-                      value: g.id, child: Text('GW${g.number}')),
-              ],
-              onChanged: (v) => setState(() => _gwId = v ?? _gwId),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _home,
-              decoration: const InputDecoration(labelText: 'Home batch'),
-              dropdownColor: Uni.surface2,
-              items: [
-                for (final c in widget.clubs)
-                  DropdownMenuItem(
-                      value: c.id,
-                      child: Text(
-                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
-              ],
-              onChanged: (v) => setState(() => _home = v ?? _home),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _away,
-              decoration: const InputDecoration(labelText: 'Away batch'),
-              dropdownColor: Uni.surface2,
-              items: [
-                for (final c in widget.clubs)
-                  DropdownMenuItem(
-                      value: c.id,
-                      child: Text(
-                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
-              ],
-              onChanged: (v) => setState(() => _away = v ?? _away),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _venue,
-              style: Uni.body(12.5),
-              decoration: const InputDecoration(labelText: 'Venue'),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _status,
-              decoration: const InputDecoration(labelText: 'Status'),
-              dropdownColor: Uni.surface2,
-              items: const [
-                DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
-                DropdownMenuItem(value: 'played', child: Text('Played')),
-                DropdownMenuItem(value: 'postponed', child: Text('Postponed')),
-                DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
-              ],
-              onChanged: (v) => setState(() {
-                _status = v ?? _status;
-                _played = _status == 'played';
-              }),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _pick,
-                icon: const Icon(Icons.schedule, size: 16),
-                label: Text(
-                  '${_kickoff.day}/${_kickoff.month}/${_kickoff.year} · '
-                  '${TimeOfDay.fromDateTime(_kickoff).format(context)}',
-                  style: Uni.body(11),
-                ),
+    return UniSheetFrame(
+      title: editing ? 'Edit fixture' : 'Add fixture',
+      subtitle: editing
+          ? 'Update the details or the result.'
+          : 'Schedule a match in a gameweek.',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _gwId,
+            decoration: const InputDecoration(labelText: 'Gameweek'),
+            dropdownColor: Uni.surface2,
+            items: [
+              for (final g in widget.gws)
+                DropdownMenuItem(
+                    value: g.id, child: Text('GW${g.number}')),
+            ],
+            onChanged: (v) => setState(() => _gwId = v ?? _gwId),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _home,
+            decoration: const InputDecoration(labelText: 'Home batch'),
+            dropdownColor: Uni.surface2,
+            items: [
+              for (final c in widget.clubs)
+                DropdownMenuItem(
+                    value: c.id,
+                    child: Text(
+                        'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
+            ],
+            onChanged: (v) => setState(() => _home = v ?? _home),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _away,
+            decoration: const InputDecoration(labelText: 'Away batch'),
+            dropdownColor: Uni.surface2,
+            items: [
+              for (final c in widget.clubs)
+                DropdownMenuItem(
+                    value: c.id,
+                    child: Text(
+                        'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
+            ],
+            onChanged: (v) => setState(() => _away = v ?? _away),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _venue,
+            style: Uni.body(12.5),
+            decoration: const InputDecoration(labelText: 'Venue'),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _status,
+            decoration: const InputDecoration(labelText: 'Status'),
+            dropdownColor: Uni.surface2,
+            items: const [
+              DropdownMenuItem(value: 'scheduled', child: Text('Scheduled')),
+              DropdownMenuItem(value: 'played', child: Text('Played')),
+              DropdownMenuItem(value: 'postponed', child: Text('Postponed')),
+              DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+            ],
+            onChanged: (v) => setState(() {
+              _status = v ?? _status;
+              _played = _status == 'played';
+            }),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _pick,
+              icon: const Icon(Icons.schedule, size: 16),
+              label: Text(
+                '${_kickoff.day}/${_kickoff.month}/${_kickoff.year} · '
+                '${TimeOfDay.fromDateTime(_kickoff).format(context)}',
+                style: Uni.body(11),
               ),
             ),
-            if (_played)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _homeGoals,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: Uni.num(15),
-                        decoration:
-                            const InputDecoration(labelText: 'Home goals'),
-                      ),
+          ),
+          if (_played)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _homeGoals,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: Uni.num(15),
+                      decoration:
+                          const InputDecoration(labelText: 'Home goals'),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _awayGoals,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: Uni.num(15),
-                        decoration:
-                            const InputDecoration(labelText: 'Away goals'),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _awayGoals,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: Uni.num(15),
+                      decoration:
+                          const InputDecoration(labelText: 'Away goals'),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            if (_home == _away || _error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
+            ),
+          if (_home == _away || _error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(_home == _away
                     ? 'Home and away must differ.'
                     : _error!,
                     style: Uni.body(10.5, color: Uni.warn)),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
       actions: [
         TextButton(

@@ -54,8 +54,14 @@ List<dynamic> _overrides({required bool admin}) => [
           ]),
     ];
 
-Future<void> _pump(WidgetTester tester, {required bool admin}) async {
-  tester.view.physicalSize = const Size(600, 1700);
+Future<void> _pump(
+  WidgetTester tester, {
+  required bool admin,
+  double width = 600,
+  bool dark = true,
+  bool rtl = false,
+}) async {
+  tester.view.physicalSize = Size(width, 1700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -64,10 +70,13 @@ Future<void> _pump(WidgetTester tester, {required bool admin}) async {
     ProviderScope(
       overrides: [..._overrides(admin: admin)],
       child: MaterialApp(
-        theme: buildUniTheme(),
-        darkTheme: buildUniTheme(),
-        themeMode: ThemeMode.dark,
-        home: const AdminScreen(),
+        theme: buildUniTheme(Brightness.light),
+        darkTheme: buildUniTheme(Brightness.dark),
+        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+        home: Directionality(
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          child: const AdminScreen(),
+        ),
       ),
     ),
   );
@@ -127,6 +136,58 @@ void main() {
       of: find.text('Players'),
       matching: find.byType(ListView),
     ).first;
+    for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
+      await tester.dragUntilVisible(
+        find.text(label),
+        sectionStrip,
+        const Offset(-120, 0),
+      );
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: label);
+    }
+  });
+
+  testWidgets('form sheets fit both a phone and a wide screen',
+      (tester) async {
+    for (final width in [320.0, 1024.0]) {
+      await _pump(tester, admin: true, width: width);
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add player'), findsOneWidget,
+          reason: 'width $width');
+      expect(find.text('Selectable'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'width $width');
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('confirm sheets replace destructive dialogs', (tester) async {
+    await _pump(tester, admin: true);
+
+    // Open the delete confirmation for the seeded post from the Feed tab.
+    await tester.tap(find.text('Feed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete post?'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every section renders in light theme, RTL and 390px',
+      (tester) async {
+    await _pump(tester, admin: true, width: 390, dark: false, rtl: true);
+
+    expect(find.text('Admin Panel'), findsOneWidget);
+    final sectionStrip = find
+        .ancestor(of: find.text('Players'), matching: find.byType(ListView))
+        .first;
     for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
       await tester.dragUntilVisible(
         find.text(label),

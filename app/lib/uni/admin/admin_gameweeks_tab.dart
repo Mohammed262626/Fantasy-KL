@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Admin > GWs: create, edit, delete, set current, finish, lock.
 class AdminGameweeksTab extends ConsumerWidget {
@@ -197,7 +198,7 @@ class AdminGameweeksTab extends ConsumerWidget {
     required int next,
     UniGameweek? existing,
   }) async {
-    final result = await showDialog<({int number, DateTime deadline})>(
+    final result = await showUniSheet<({int number, DateTime deadline})>(
       context: context,
       builder: (_) => _GwDialog(next: next, existing: existing),
     );
@@ -315,32 +316,17 @@ class AdminGameweeksTab extends ConsumerWidget {
     if (!context.mounted) return;
 
     final hasData = fixtures > 0 || stats > 0;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text('Delete Gameweek ${gw.number}?', style: Uni.title(16)),
-        content: Text(
-          hasData
-              ? 'This gameweek has $fixtures fixture(s) and $stats stat line(s). '
-                  'Deleting removes all of that data too.'
-              : 'This gameweek has no fixtures or stats yet.',
-          style: Uni.body(11.5, color: hasData ? Uni.amber : Uni.dim),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
-            child: Text(hasData ? 'Delete with all data' : 'Delete'),
-          ),
-        ],
-      ),
+    final ok = await showUniConfirm(
+      context,
+      title: 'Delete Gameweek ${gw.number}?',
+      message: hasData
+          ? 'This gameweek has $fixtures fixture(s) and $stats stat line(s). '
+              'Deleting removes all of that data too.'
+          : 'This gameweek has no fixtures or stats yet.',
+      confirmLabel: hasData ? 'Delete with all data' : 'Delete',
+      danger: true,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
 
     try {
       await db.from('uni_gameweeks').delete().eq('id', gw.id);
@@ -355,9 +341,7 @@ class AdminGameweeksTab extends ConsumerWidget {
   }
 
   void _snack(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    showUniToast(context, text);
   }
 }
 
@@ -420,10 +404,11 @@ class _GwDialogState extends State<_GwDialog> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.existing != null;
-    return AlertDialog(
-      backgroundColor: Uni.surface,
-      title: Text(editing ? 'Edit gameweek' : 'Create gameweek',
-          style: Uni.title(17)),
+    return UniSheetFrame(
+      title: editing ? 'Edit gameweek' : 'Create gameweek',
+      subtitle: editing
+          ? 'Change the number or the deadline.'
+          : 'A new gameweek opens for the squad market.',
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -462,13 +447,19 @@ class _GwDialogState extends State<_GwDialog> {
             ],
           ),
           const SizedBox(height: 6),
-          Text('All times are local; stored as UTC.',
-              style: Uni.body(9.5, color: Uni.faint)),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text('All times are local; stored as UTC.',
+                style: Uni.body(9.5, color: Uni.faint)),
+          ),
           if (_deadline.isBefore(DateTime.now())) ...[
             const SizedBox(height: 6),
-            Text(
-              'This deadline is in the past — the gameweek will start locked.',
-              style: Uni.body(9.5, color: Uni.amber),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                'This deadline is in the past — the gameweek will start locked.',
+                style: Uni.body(9.5, color: Uni.amber),
+              ),
             ),
           ],
         ],

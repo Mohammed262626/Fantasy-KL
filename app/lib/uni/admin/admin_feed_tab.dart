@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Admin > Feed: publish, edit, pin/unpin, delete.
 class AdminFeedTab extends ConsumerWidget {
@@ -148,7 +149,7 @@ class AdminFeedTab extends ConsumerWidget {
 
   Future<void> _compose(
       BuildContext context, WidgetRef ref, UniPost? existing) async {
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showUniSheet<Map<String, dynamic>>(
       context: context,
       builder: (_) => _PostDialog(existing: existing),
     );
@@ -205,29 +206,14 @@ class AdminFeedTab extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, UniPost p) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text('Delete post?', style: Uni.title(16)),
-        content: Text(p.title ?? p.body,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Uni.body(11.5, color: Uni.dim)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showUniConfirm(
+      context,
+      title: 'Delete post?',
+      message: p.title ?? p.body,
+      confirmLabel: 'Delete',
+      danger: true,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     try {
       await Supabase.instance.client.from('uni_posts').delete().eq('id', p.id);
       ref.invalidate(uniPostsProvider);
@@ -238,9 +224,7 @@ class AdminFeedTab extends ConsumerWidget {
   }
 
   void _snack(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    showUniToast(context, text);
   }
 }
 
@@ -280,46 +264,46 @@ class _PostDialogState extends State<_PostDialog> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.existing != null;
-    return AlertDialog(
-      backgroundColor: Uni.surface,
-      title: Text(editing ? 'Edit post' : 'New post', style: Uni.title(17)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _title,
-              maxLength: 60,
-              style: Uni.body(13),
-              decoration: const InputDecoration(
-                  labelText: 'Title (optional)', counterText: ''),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _body,
-              maxLines: 5,
-              maxLength: 600,
-              style: Uni.body(12.5),
-              decoration:
-                  const InputDecoration(labelText: 'Body', counterText: ''),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _image,
-              style: Uni.body(12),
-              decoration:
-                  const InputDecoration(labelText: 'Image URL (optional)'),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _pinned,
-              onChanged: (v) => setState(() => _pinned = v),
-              activeTrackColor: Uni.accent.withValues(alpha: 0.35),
-              activeThumbColor: Uni.accent,
-              title: Text('Pin to the top', style: Uni.body(12.5)),
-            ),
-          ],
-        ),
+    return UniSheetFrame(
+      title: editing ? 'Edit post' : 'New post',
+      subtitle: editing
+          ? 'Update what the league sees.'
+          : 'Publishing notifies every device.',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _title,
+            maxLength: 60,
+            style: Uni.body(13),
+            decoration: const InputDecoration(
+                labelText: 'Title (optional)', counterText: ''),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _body,
+            maxLines: 5,
+            maxLength: 600,
+            style: Uni.body(12.5),
+            decoration:
+                const InputDecoration(labelText: 'Body', counterText: ''),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _image,
+            style: Uni.body(12),
+            decoration:
+                const InputDecoration(labelText: 'Image URL (optional)'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _pinned,
+            onChanged: (v) => setState(() => _pinned = v),
+            activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+            activeThumbColor: Uni.accent,
+            title: Text('Pin to the top', style: Uni.body(12.5)),
+          ),
+        ],
       ),
       actions: [
         TextButton(

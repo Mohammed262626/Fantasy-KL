@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Admin > Players: filter, add, edit, delete, duplicate guard.
 class AdminPlayersTab extends ConsumerStatefulWidget {
@@ -240,7 +241,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
   }
 
   Future<void> _edit(List<UniClub> clubs, UniPlayer? player) async {
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showUniSheet<Map<String, dynamic>>(
       context: context,
       builder: (_) => _PlayerDialog(clubs: clubs, player: player),
     );
@@ -262,27 +263,14 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
   }
 
   Future<void> _delete(UniPlayer p) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text('Delete ${p.name}?', style: Uni.title(16)),
-        content: Text('This removes the player from the market permanently.',
-            style: Uni.body(11.5, color: Uni.dim)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showUniConfirm(
+      context,
+      title: 'Delete ${p.name}?',
+      message: 'This removes the player from the market permanently.',
+      confirmLabel: 'Delete',
+      danger: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       await Supabase.instance.client
           .from('uni_players')
@@ -298,9 +286,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
   }
 
   void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    showUniToast(context, text);
   }
 }
 
@@ -395,71 +381,73 @@ class _PlayerDialogState extends State<_PlayerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Uni.surface,
-      title: Text(widget.player == null ? 'Add player' : 'Edit player',
-          style: Uni.title(17)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _name,
-              autofocus: true,
-              maxLength: 40,
-              style: Uni.body(13),
-              decoration: const InputDecoration(
-                  labelText: 'Name', counterText: ''),
+    return UniSheetFrame(
+      title: widget.player == null ? 'Add player' : 'Edit player',
+      subtitle: widget.player == null
+          ? 'Add a player to the market.'
+          : 'Update this player.',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: true,
+            maxLength: 40,
+            style: Uni.body(13),
+            decoration: const InputDecoration(
+                labelText: 'Name', counterText: ''),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _clubId,
+            decoration: const InputDecoration(labelText: 'Batch'),
+            dropdownColor: Uni.surface2,
+            items: [
+              for (final c in widget.clubs)
+                DropdownMenuItem(
+                    value: c.id,
+                    child: Text(
+                        'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
+            ],
+            onChanged: (v) => setState(() => _clubId = v ?? _clubId),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _position,
+            decoration: const InputDecoration(labelText: 'Position'),
+            dropdownColor: Uni.surface2,
+            items: const [
+              DropdownMenuItem(value: 'GK', child: Text('GK')),
+              DropdownMenuItem(value: 'DEF', child: Text('DEF')),
+              DropdownMenuItem(value: 'MID', child: Text('MID')),
+              DropdownMenuItem(value: 'FWD', child: Text('FWD')),
+            ],
+            onChanged: (v) => setState(() => _position = v ?? _position),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _price,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            style: Uni.body(13),
+            decoration: const InputDecoration(
+                labelText: 'Price (£m)', hintText: 'e.g. 7.5'),
+          ),
+          const SizedBox(height: 4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _active,
+            onChanged: (v) => setState(() => _active = v),
+            activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+            activeThumbColor: Uni.accent,
+            title: Text('Selectable', style: Uni.body(12.5)),
+          ),
+          if (_error != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(_error!, style: Uni.body(10.5, color: Uni.warn)),
             ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _clubId,
-              decoration: const InputDecoration(labelText: 'Batch'),
-              dropdownColor: Uni.surface2,
-              items: [
-                for (final c in widget.clubs)
-                  DropdownMenuItem(
-                      value: c.id,
-                      child: Text(
-                          'B${RegExp(r'\d+').firstMatch(c.name)?.group(0) ?? c.name}')),
-              ],
-              onChanged: (v) => setState(() => _clubId = v ?? _clubId),
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _position,
-              decoration: const InputDecoration(labelText: 'Position'),
-              dropdownColor: Uni.surface2,
-              items: const [
-                DropdownMenuItem(value: 'GK', child: Text('GK')),
-                DropdownMenuItem(value: 'DEF', child: Text('DEF')),
-                DropdownMenuItem(value: 'MID', child: Text('MID')),
-                DropdownMenuItem(value: 'FWD', child: Text('FWD')),
-              ],
-              onChanged: (v) => setState(() => _position = v ?? _position),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _price,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: Uni.body(13),
-              decoration: const InputDecoration(
-                  labelText: 'Price (£m)', hintText: 'e.g. 7.5'),
-            ),
-            const SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _active,
-              onChanged: (v) => setState(() => _active = v),
-              activeTrackColor: Uni.accent.withValues(alpha: 0.35),
-              activeThumbColor: Uni.accent,
-              title: Text('Selectable', style: Uni.body(12.5)),
-            ),
-            if (_error != null)
-              Text(_error!, style: Uni.body(10.5, color: Uni.warn)),
-          ],
-        ),
+        ],
       ),
       actions: [
         TextButton(

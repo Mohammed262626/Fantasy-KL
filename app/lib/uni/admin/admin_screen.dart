@@ -71,12 +71,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Uni.gold.withValues(alpha: 0.14),
+                          color: Uni.accent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(20),
-                          border:
-                              Border.all(color: Uni.gold.withValues(alpha: 0.4)),
+                          border: Border.all(
+                              color: Uni.accent.withValues(alpha: 0.4)),
                         ),
-                        child: Text('ADMIN', style: Uni.num(8, color: Uni.gold)),
+                        child:
+                            Text('ADMIN', style: Uni.num(8, color: Uni.accent)),
                       ),
                     ],
                   ),
@@ -151,7 +152,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.admin_panel_settings_outlined,
-                size: 44, color: Uni.gold),
+                size: 44, color: Uni.accent),
             const SizedBox(height: 12),
             Text('Admins only', style: Uni.title(20)),
             const SizedBox(height: 6),

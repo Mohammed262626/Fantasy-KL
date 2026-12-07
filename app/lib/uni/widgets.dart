@@ -95,6 +95,116 @@ Future<T?> showUniSheet<T>({
   );
 }
 
+/// Standard body for a [showUniSheet]: a grab handle on phones, a title with an
+/// optional subtitle, the content and a right-aligned row of actions. On wide
+/// screens the sheet is already a centred card, so the handle is dropped.
+class UniSheetFrame extends StatelessWidget {
+  const UniSheetFrame({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.content,
+    this.actions = const [],
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, wide ? 20 : 10, 20, 20 + bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!wide) ...[
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Uni.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          Text(title, style: Uni.title(17)),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(subtitle!, style: Uni.body(11.5, color: Uni.dim)),
+          ],
+          const SizedBox(height: 16),
+          // On phones the content scrolls inside the sheet; on wide screens
+          // [showUniSheet] already wraps the whole card in a scroll view, so an
+          // inner one would fight for height.
+          if (wide)
+            content
+          else
+            Flexible(child: SingleChildScrollView(child: content)),
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  actions[i],
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A destructive/confirm button that reads on both palettes.
+ButtonStyle uniDangerButtonStyle() => FilledButton.styleFrom(
+      backgroundColor: Uni.warn,
+      foregroundColor: Uni.isDark ? const Color(0xFF2B0A08) : Colors.white,
+    );
+
+/// Confirmation rendered as a centred [showUniSheet]. Returns true only when
+/// the user confirms.
+Future<bool> showUniConfirm(
+  BuildContext context, {
+  required String title,
+  String? message,
+  String confirmLabel = 'Confirm',
+  bool danger = false,
+}) async {
+  final ok = await showUniSheet<bool>(
+    context: context,
+    builder: (ctx) => UniSheetFrame(
+      title: title,
+      content: message == null
+          ? const SizedBox.shrink()
+          : Text(message, style: Uni.body(12, color: Uni.dim)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: danger ? uniDangerButtonStyle() : null,
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
 /// Brand mark: a lime ring with a pitch inside.
 class UniLogo extends StatelessWidget {
   const UniLogo({super.key, this.size = 72});

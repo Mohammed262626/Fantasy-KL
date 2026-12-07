@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 enum _StatsFilter { all, entered, missing }
 
@@ -357,7 +358,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
       );
 
   Future<void> _edit(UniGameweek gw, UniPlayer p, UniPlayerStats? s) async {
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showUniSheet<Map<String, dynamic>>(
       context: context,
       builder: (_) => _StatsDialog(player: p, stats: s),
     );
@@ -377,32 +378,15 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
 
   Future<void> _calculate(UniGameweek gw) async {
     final recalc = gw.isFinished;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Uni.surface,
-        title: Text(
-            recalc ? 'Recalculate GW${gw.number}?' : 'Calculate GW${gw.number}?',
-            style: Uni.title(17)),
-        content: Text(
-          'Make sure every fixture is marked Played and every player has a stat '
-          'line — missing rows are scored as 0 minutes.\n\n'
+    final ok = await showUniConfirm(
+      context,
+      title: recalc ? 'Recalculate GW${gw.number}?' : 'Calculate GW${gw.number}?',
+      message: 'Make sure every fixture is marked Played and every player has a '
+          'stat line — missing rows are scored as 0 minutes.\n\n'
           '${recalc ? 'Results already exist. Recalculation overwrites them with the latest stats; the calendar and free transfers are untouched.' : 'This scores every stat line, applies captain x2 and auto-subs, stores squad results, then opens the next gameweek.'}',
-          style: Uni.body(11.5, color: Uni.dim),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(recalc ? 'Recalculate' : 'Calculate'),
-          ),
-        ],
-      ),
+      confirmLabel: recalc ? 'Recalculate' : 'Calculate',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
 
     setState(() => _calculating = true);
     try {
@@ -417,21 +401,8 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
       ref.invalidate(uniGwSummaryProvider);
       if (!mounted) return;
       setState(() => _calculating = false);
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Uni.surface,
-          title: Text('GW${gw.number} calculated', style: Uni.title(17)),
-          content: Text('Results stored for ${count ?? 0} squad(s).',
-              style: Uni.body(12, color: Uni.dim)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      );
+      _snack('GW${gw.number} calculated — results stored for '
+          '${count ?? 0} squad(s).');
     } on PostgrestException catch (e) {
       if (mounted) {
         setState(() => _calculating = false);
@@ -445,9 +416,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
   }
 
   void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
+    showUniToast(context, text);
   }
 }
 
@@ -552,55 +521,54 @@ class _StatsDialogState extends State<_StatsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Uni.surface,
-      title: Text(widget.player.name, style: Uni.title(16)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${widget.player.position} · B${widget.player.batch} · '
-              '${widget.player.club?.name ?? ''}',
-              style: Uni.body(10.5, color: Uni.dim),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                _numField(_minutes, 'Min'),
-                const SizedBox(width: 6),
-                _numField(_goals, 'G'),
-                const SizedBox(width: 6),
-                _numField(_assists, 'A'),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _numField(_yellow, 'Yellow'),
-                const SizedBox(width: 6),
-                _numField(_red, 'Red'),
-              ],
-            ),
-            const SizedBox(height: 4),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _cleanSheet,
-              onChanged: (v) => setState(() => _cleanSheet = v),
-              activeTrackColor: Uni.accent.withValues(alpha: 0.35),
-              activeThumbColor: Uni.accent,
-              title: Text('Clean sheet', style: Uni.body(12.5)),
-            ),
-            Text(
+    return UniSheetFrame(
+      title: widget.player.name,
+      subtitle: '${widget.player.position} · B${widget.player.batch} · '
+          '${widget.player.club?.name ?? ''}',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              _numField(_minutes, 'Min'),
+              const SizedBox(width: 6),
+              _numField(_goals, 'G'),
+              const SizedBox(width: 6),
+              _numField(_assists, 'A'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _numField(_yellow, 'Yellow'),
+              const SizedBox(width: 6),
+              _numField(_red, 'Red'),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _cleanSheet,
+            onChanged: (v) => setState(() => _cleanSheet = v),
+            activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+            activeThumbColor: Uni.accent,
+            title: Text('Clean sheet', style: Uni.body(12.5)),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
               'Points are calculated by the gameweek button, not here.',
               style: Uni.body(9.5, color: Uni.faint),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 9),
-              Text(_error!, style: Uni.body(10.5, color: Uni.warn)),
-            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 9),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(_error!, style: Uni.body(10.5, color: Uni.warn)),
+            ),
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(
