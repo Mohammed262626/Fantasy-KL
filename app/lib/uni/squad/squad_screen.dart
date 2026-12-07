@@ -91,6 +91,114 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
     });
   }
 
+  void _clear() {
+    setState(() {
+      _picked.clear();
+      _error = null;
+    });
+  }
+
+  /// Fill every position quota with the cheapest legal players within budget
+  /// and the max-4-per-club rule.
+  void _autoPick() {
+    final players = ref.read(uniPlayersProvider).value ?? const <UniPlayer>[];
+    if (players.isEmpty) return;
+    final byPos = <String, List<UniPlayer>>{
+      for (final pos in _positions)
+        pos: players.where((p) => p.position == pos).toList()
+          ..sort((a, b) => a.price.compareTo(b.price)),
+    };
+    final counts = {for (final p in _positions) p: 0};
+    final clubCounts = <String, int>{};
+    final picked = <UniPlayer>[];
+    var spent = 0.0;
+    for (final pos in _positions) {
+      for (final p in byPos[pos]!) {
+        if (counts[pos]! >= _quota[pos]!) break;
+        final cc = clubCounts[p.clubId] ?? 0;
+        if (cc >= _maxPerClub) continue;
+        if (spent + p.price > _budget + 0.001) continue;
+        picked.add(p);
+        counts[pos] = counts[pos]! + 1;
+        clubCounts[p.clubId] = cc + 1;
+        spent += p.price;
+      }
+    }
+    setState(() {
+      _picked
+        ..clear()
+        ..addAll(picked);
+      _error = null;
+    });
+    if (picked.length < 15) {
+      _toast('Auto-pick filled ${picked.length}/15 — finish the rest manually.');
+    }
+  }
+
+  /// Final look before the one-time squad is written.
+  Future<void> _review() async {
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Uni.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Confirm your squad', style: Uni.title(18)),
+              const SizedBox(height: 4),
+              Text(
+                'One time only — you cannot pick a new squad later.',
+                style: Uni.body(11.5, color: Uni.dim),
+              ),
+              const SizedBox(height: 14),
+              _reviewRow('Team', _teamName),
+              _reviewRow('Players', '${_picked.length}/15'),
+              _reviewRow('Spent', '£${_spent.toStringAsFixed(1)}m'),
+              _reviewRow('Bank', '£${_bank.toStringAsFixed(1)}m'),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: const Text('Back'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      child: const Text('Confirm'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok == true && mounted) await _confirm();
+  }
+
+  Widget _reviewRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: Uni.body(12, color: Uni.dim))),
+            Text(value, style: Uni.num(12.5, weight: FontWeight.w700)),
+          ],
+        ),
+      );
+
   Future<void> _confirm() async {
     if (!_valid || _saving) return;
     setState(() {
@@ -280,9 +388,47 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                     minHeight: 4,
                     backgroundColor: Uni.line,
                     valueColor: AlwaysStoppedAnimation(
-                      _bank < 0 ? Uni.red : Uni.lime,
+                      _bank < 0 ? Uni.warn : Uni.accent,
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _autoPick,
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                        label: const Text('Auto-pick'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Uni.accent,
+                          side: BorderSide(color: Uni.line),
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(Uni.rCardSm),
+                          ),
+                          textStyle: Uni.body(11.5, weight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _picked.isEmpty ? null : _clear,
+                        icon: const Icon(Icons.delete_sweep_outlined, size: 15),
+                        label: const Text('Clear'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Uni.dim,
+                          side: BorderSide(color: Uni.line),
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(Uni.rCardSm),
+                          ),
+                          textStyle: Uni.body(11.5, weight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -398,21 +544,20 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         width: 50,
         height: 46,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          color: Uni.surface.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Uni.line),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add, size: 14, color: Colors.white70),
-            Text(pos,
-                style: Uni.num(7.5, color: Colors.white70)),
+            Icon(Icons.add_rounded, size: 14, color: Uni.dim),
+            Text(pos, style: Uni.num(7.5, color: Uni.dim)),
           ],
         ),
       );
     }
-    final color = p.club?.color ?? Uni.green;
+    final (body, sleeve, num) = Uni.kit(int.tryParse(p.batch) ?? -1);
     return SizedBox(
       width: 50,
       child: Column(
@@ -422,9 +567,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             height: 32,
             child: CustomPaint(
               painter: JerseyPainter(
-                color: color,
+                color: body,
+                sleeveColor: sleeve,
                 number: _kitNumber(p.club?.shortName),
-                numberColor: Colors.white,
+                numberColor: num,
               ),
             ),
           ),
@@ -433,15 +579,15 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             width: 50,
             padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
             decoration: BoxDecoration(
-              color: const Color(0xE6141414),
-              borderRadius: BorderRadius.circular(3),
+              color: Uni.surface3,
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               _shortName(p.name),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Uni.body(7.5, color: Colors.white, weight: FontWeight.w700),
+              style: Uni.body(7.5, color: Uni.text, weight: FontWeight.w700),
             ),
           ),
         ],
@@ -547,7 +693,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   Widget _playerRow(UniPlayer p) {
     final picked = _picked.any((e) => e.id == p.id);
     final club = p.club;
-    final color = club?.color ?? Uni.green;
+    final (body, sleeve, num) = Uni.kit(int.tryParse(p.batch) ?? -1);
 
     return Material(
       color: Colors.transparent,
@@ -557,10 +703,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
           decoration: BoxDecoration(
-            color: picked ? Uni.lime.withValues(alpha: 0.07) : Uni.surface,
+            color: picked ? Uni.accent.withValues(alpha: 0.08) : Uni.surface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-                color: picked ? Uni.lime.withValues(alpha: 0.5) : Uni.line),
+                color: picked ? Uni.accent.withValues(alpha: 0.5) : Uni.line),
           ),
           child: Row(
             children: [
@@ -569,9 +715,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 height: 38,
                 child: CustomPaint(
                   painter: JerseyPainter(
-                    color: color,
+                    color: body,
+                    sleeveColor: sleeve,
                     number: _kitNumber(club?.shortName),
-                    numberColor: Colors.white,
+                    numberColor: num,
                   ),
                 ),
               ),
@@ -624,7 +771,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                   const SizedBox(height: 2),
                   Text(picked ? 'PICKED' : 'ADD',
                       style: Uni.num(7.5,
-                          color: picked ? Uni.lime : Uni.faint,
+                          color: picked ? Uni.accent : Uni.faint,
                           weight: FontWeight.w700)),
                 ],
               ),
@@ -633,10 +780,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: picked ? Uni.lime : Uni.surface3,
+                  color: picked ? Uni.accent : Uni.surface3,
                   shape: BoxShape.circle,
                   border: Border.all(
-                      color: picked ? Uni.lime : Uni.line, width: 1),
+                      color: picked ? Uni.accent : Uni.line, width: 1),
                 ),
                 child: Icon(picked ? Icons.check : Icons.add,
                     size: 15,
@@ -699,7 +846,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _valid && !_saving ? _confirm : null,
+                    onPressed: _valid && !_saving ? _review : null,
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
@@ -714,10 +861,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                           )
                         : Text(
                             _valid
-                                ? 'Confirm squad'
+                                ? 'Review & confirm'
                                 : _complete
                                     ? 'Check positions'
-                                    : '${15 - _picked.length} players to go',
+                                    : 'Pick ${15 - _picked.length} more players',
                           ),
                   ),
                 ),
@@ -743,7 +890,7 @@ class _PitchPainter extends CustomPainter {
     canvas.drawRect(rect, bg);
 
     // mowing stripes
-    final stripe = Paint()..color = Colors.white.withValues(alpha: 0.035);
+    final stripe = Paint()..color = Uni.text.withValues(alpha: 0.035);
     const band = 34.0;
     var y = 0.0;
     var light = true;
@@ -757,7 +904,7 @@ class _PitchPainter extends CustomPainter {
     }
 
     final line = Paint()
-      ..color = Colors.white.withValues(alpha: 0.25)
+      ..color = Uni.line
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     canvas.drawRRect(
