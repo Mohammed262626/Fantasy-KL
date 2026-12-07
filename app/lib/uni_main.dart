@@ -14,6 +14,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/push.dart';
 import 'core/supabase.dart';
 import 'uni/app.dart';
 import 'uni/settings.dart';
@@ -30,6 +31,10 @@ Future<void> main() async {
 
   await dotenv.load();
   await initSupabase();
+
+  // Firebase Cloud Messaging: no-ops when the FCM_* keys are absent, so the
+  // app still builds and runs without Firebase configured.
+  await PushService.instance.init();
 
   // "Keep me signed in" off → drop the persisted session before the router
   // runs, so the manager lands on /login after every fresh launch.

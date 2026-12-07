@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/push.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -310,7 +311,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     'Delivered by the league server for new posts.',
                     style: Uni.body(9.5, color: Uni.faint),
                   ),
-                  onChanged: notifier.setPush,
+                  onChanged: (v) {
+                    notifier.setPush(v);
+                    // Mirror the choice server-side: register this device or
+                    // stop delivery to it entirely.
+                    if (v) {
+                      PushService.instance.ensureRegistered();
+                    } else {
+                      PushService.instance.unregisterMyDevices();
+                    }
+                  },
                 ),
                 SwitchListTile.adaptive(
                   dense: true,

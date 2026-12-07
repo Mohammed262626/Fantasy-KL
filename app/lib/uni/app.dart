@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'push_sync.dart';
 import 'router.dart';
 import 'settings.dart';
 import 'theme.dart';
@@ -58,21 +59,23 @@ class _UniAppState extends ConsumerState<UniApp> with WidgetsBindingObserver {
       // centred so text and lists never stretch edge to edge.
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            final maxW = w >= 1100 ? 768.0 : (w >= 700 ? 864.0 : 736.0);
-            if (w <= maxW) return child;
-            return ColoredBox(
-              color: Uni.bg,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxW),
-                  child: child,
+        return UniPushSync(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final maxW = w >= 1100 ? 768.0 : (w >= 700 ? 864.0 : 736.0);
+              if (w <= maxW) return child;
+              return ColoredBox(
+                color: Uni.bg,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxW),
+                    child: child,
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );

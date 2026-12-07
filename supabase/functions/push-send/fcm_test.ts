@@ -2,6 +2,7 @@ import {
   buildMessage,
   chunk,
   deadlineMessage,
+  dueDeadlineWindows,
   encodeData,
   isDeadToken,
   KAMSA_CHANNEL,
@@ -108,4 +109,19 @@ Deno.test("deadlineMessage uses the right window", () => {
   assertEquals(deadlineMessage(5, "1h").title, "باقي ساعة على إقفال التشكيلة");
   assertEquals(deadlineMessage(5, "24h").title, "باقي يوم على إقفال التشكيلة");
   assertEquals(deadlineMessage(5, "1h").route, "/pitch");
+});
+
+Deno.test("dueDeadlineWindows fires each window once, in order", () => {
+  const H = 3600_000;
+  const deadline = 100 * H;
+  // More than a day out: nothing due yet.
+  assertEquals(dueDeadlineWindows(deadline, deadline - 25 * H), []);
+  // Inside 24h but outside 1h.
+  assertEquals(dueDeadlineWindows(deadline, deadline - 23 * H), ["24h"]);
+  assertEquals(dueDeadlineWindows(deadline, deadline - 2 * H), ["24h"]);
+  // Inside the last hour: both windows are due (the scanner skips the 24h one
+  // if it was already marked sent).
+  assertEquals(dueDeadlineWindows(deadline, deadline - 30 * 60_000), ["24h", "1h"]);
+  // Past the deadline: silent.
+  assertEquals(dueDeadlineWindows(deadline, deadline + H), []);
 });

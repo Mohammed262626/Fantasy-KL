@@ -7,7 +7,15 @@ import 'theme.dart';
 /// Shows [message] as a floating toast in the bottom corner: an icon, the
 /// message and a dismiss button. Errors use the warn colour and are surfaced
 /// here rather than inline. Auto-dismisses after 4 seconds.
-void showUniToast(BuildContext context, String message, {bool error = false}) {
+///
+/// When [onTap] is given the whole toast becomes tappable (used by foreground
+/// push messages to open the screen they refer to).
+void showUniToast(
+  BuildContext context,
+  String message, {
+  bool error = false,
+  VoidCallback? onTap,
+}) {
   final messenger = ScaffoldMessenger.of(context);
   messenger.clearSnackBars();
   messenger.showSnackBar(
@@ -16,26 +24,34 @@ void showUniToast(BuildContext context, String message, {bool error = false}) {
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 4),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      content: Row(
-        children: [
-          Icon(
-            error
-                ? Icons.error_outline_rounded
-                : Icons.check_circle_outline_rounded,
-            size: 17,
-            color: error ? Uni.warn : Uni.accent,
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(message, style: Uni.body(12.5))),
-          InkWell(
-            onTap: messenger.hideCurrentSnackBar,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(Icons.close_rounded, size: 15, color: Uni.faint),
+      content: GestureDetector(
+        onTap: onTap == null
+            ? null
+            : () {
+                messenger.hideCurrentSnackBar();
+                onTap();
+              },
+        child: Row(
+          children: [
+            Icon(
+              error
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_outline_rounded,
+              size: 17,
+              color: error ? Uni.warn : Uni.accent,
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Expanded(child: Text(message, style: Uni.body(12.5))),
+            InkWell(
+              onTap: messenger.hideCurrentSnackBar,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(Icons.close_rounded, size: 15, color: Uni.faint),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

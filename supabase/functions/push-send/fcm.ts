@@ -113,3 +113,19 @@ export function deadlineMessage(gwNumber: number, window: "24h" | "1h"): PushPay
     data: { kind: "deadline", gw: String(gwNumber), window },
   };
 }
+
+/**
+ * Reminder windows that are due for a gameweek closing at [deadlineAt]
+ * (epoch ms) at time [now] (epoch ms). Empty when the deadline is more than a
+ * day away or already passed.
+ */
+export function dueDeadlineWindows(
+  deadlineAt: number,
+  now: number,
+): ("24h" | "1h")[] {
+  const due: ("24h" | "1h")[] = [];
+  if (now >= deadlineAt) return due;
+  if (now >= deadlineAt - 24 * 3600_000) due.push("24h");
+  if (now >= deadlineAt - 1 * 3600_000) due.push("1h");
+  return due;
+}

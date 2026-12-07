@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the KaMSA deadline push scan every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=kamsa-deadline.service
+
+[Install]
+WantedBy=timers.target

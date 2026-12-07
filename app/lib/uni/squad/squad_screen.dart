@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/player_avatar.dart';
+import '../../core/push.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -208,6 +211,9 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       });
       ref.invalidate(uniSquadProvider);
       await ref.read(uniSquadProvider.future);
+      // The squad exists: it is now safe (and expected) to ask for push
+      // permission and register this device against the manager.
+      unawaited(PushService.instance.ensureRegistered());
       if (mounted) context.go('/');
     } on PostgrestException catch (e) {
       if (mounted) showUniToast(context, _friendly(e.message), error: true);

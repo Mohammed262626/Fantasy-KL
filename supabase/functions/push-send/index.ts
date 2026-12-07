@@ -5,6 +5,8 @@
 //
 //   { "kind": "results",   "gameweekId": "…" }        personalised results
 //   { "kind": "deadline",  "gameweekId": "…", "window": "24h" | "1h" }
+//   { "kind": "deadline-scan" }                       hourly timer: next GW,
+//                                                     whichever windows are due
 //   { "kind": "broadcast", "title": "…", "body": "…", "route": "/" }
 //
 // Secrets:
@@ -21,6 +23,7 @@ import {
   buildMessage,
   chunk,
   deadlineMessage,
+  dueDeadlineWindows,
   isDeadToken,
   mapLimit,
   resultMessage,
@@ -138,7 +141,7 @@ async function sendToTokens(
   }
 
   if (dropped.length > 0) {
-    await db.schema("app").from("device_tokens").delete().in("token", dropped);
+    await db.from("device_tokens").delete().in("token", dropped);
   }
 
   return { ok: true, dropped, failed };
@@ -197,12 +200,12 @@ Deno.serve(async (req: Request) => {
       if (!body.gameweekId) return json({ error: "gameweekId_required" }, 400);
 
       const { data: gw } = await db
-        .schema("app").from("gameweeks")
+        .from("gameweeks")
         .select("number, is_published").eq("id", body.gameweekId).single();
       if (!gw) return json({ error: "gameweek_not_found" }, 404);
 
       const { data: rows, error } = await db
-        .schema("app").from("entry_gameweek_results")
+        .from("entry_gameweek_results")
         .select("total_points, entries!inner(user_id)")
         .eq("gameweek_id", body.gameweekId);
       if (error) return json({ error: error.message }, 500);
@@ -214,7 +217,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: tokens } = await db
-        .schema("app").from("device_tokens").select("token, user_id");
+        .from("device_tokens").select("token, user_id");
       const targets = (tokens ?? []).filter((t: any) => pointsByUser.has(t.user_id));
 
       const sent = await sendToTokens(
@@ -231,17 +234,57 @@ Deno.serve(async (req: Request) => {
       const window = body.window === "1h" ? "1h" : "24h";
 
       const { data: gw } = await db
-        .schema("app").from("gameweeks")
+        .from("gameweeks")
         .select("number, deadline_at, is_published").eq("id", body.gameweekId).single();
       if (!gw) return json({ error: "gameweek_not_found" }, 404);
 
-      const { data: tokens } = await db.schema("app").from("device_tokens").select("token, user_id");
+      const { data: tokens } = await db.from("device_tokens").select("token, user_id");
       const sent = await sendToTokens(
         db,
         (tokens ?? []) as any[],
         () => deadlineMessage(gw.number, window),
       );
       return json({ ok: true, kind, window, ...summarise((tokens ?? []).length, sent) });
+    }
+
+    // ---- deadline-scan: called by the hourly systemd timer. Finds the next
+    // gameweek and sends whichever reminder windows are now due, exactly once
+    // each (tracked in app.push_marks).
+    if (kind === "deadline-scan") {
+      const { data: gw } = await db
+        .from("gameweeks")
+        .select("id, number, deadline_at, is_published")
+        .eq("is_published", false)
+        .gt("deadline_at", new Date().toISOString())
+        .order("deadline_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (!gw) return json({ ok: true, kind, sent: [] });
+
+      const deadline = new Date(gw.deadline_at as string).getTime();
+      const due = dueDeadlineWindows(deadline, Date.now());
+
+      const sent: string[] = [];
+      for (const window of due) {
+        const { data: mark } = await db
+          .from("push_marks")
+          .select("gameweek_id")
+          .eq("gameweek_id", gw.id).eq("reminder", window)
+          .maybeSingle();
+        if (mark) continue; // already reminded for this window
+
+        const { data: tokens } = await db
+          .from("device_tokens").select("token, user_id");
+        await sendToTokens(
+          db,
+          (tokens ?? []) as any[],
+          () => deadlineMessage(gw.number, window),
+        );
+        await db.from("push_marks")
+          .insert({ gameweek_id: gw.id, reminder: window });
+        sent.push(window);
+      }
+      return json({ ok: true, kind, gameweek: gw.number, sent });
     }
 
     // ---- broadcast
@@ -252,7 +295,7 @@ Deno.serve(async (req: Request) => {
       route: body.route ?? "/",
     };
 
-    const { data: tokens } = await db.schema("app").from("device_tokens").select("token, user_id");
+    const { data: tokens } = await db.from("device_tokens").select("token, user_id");
     const sent = await sendToTokens(db, (tokens ?? []) as any[], () => payload);
     return json({ ok: true, kind: "broadcast", ...summarise((tokens ?? []).length, sent) });
   } catch (e) {

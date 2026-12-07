@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -155,6 +157,9 @@ class AdminFeedTab extends ConsumerWidget {
       final db = Supabase.instance.client;
       if (existing == null) {
         await db.from('uni_posts').insert(result);
+        // Notify every registered device about the new post. Best-effort: a
+        // push failure must never fail the publish itself.
+        unawaited(_broadcastPost(result));
       } else {
         await db.from('uni_posts').update(result).eq('id', existing.id);
       }
@@ -165,6 +170,22 @@ class AdminFeedTab extends ConsumerWidget {
       }
     } on PostgrestException {
       if (context.mounted) _snack(context, 'Could not save the post.');
+    }
+  }
+
+  /// Fires the server-side `push-send` broadcast for a freshly published post.
+  Future<void> _broadcastPost(Map<String, dynamic> post) async {
+    try {
+      await Supabase.instance.client.functions.invoke('push-send', body: {
+        'kind': 'broadcast',
+        'title': (post['title'] as String?)?.trim().isNotEmpty == true
+            ? post['title']
+            : 'League update',
+        'body': post['body'] ?? '',
+        'route': '/feed',
+      });
+    } catch (_) {
+      // Offline / push not configured — the post is already saved.
     }
   }
 
