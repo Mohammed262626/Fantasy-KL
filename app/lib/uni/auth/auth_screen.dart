@@ -84,12 +84,7 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('A password reset link was sent to $email.'),
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      showUniToast(context, 'A password reset link was sent to $email.');
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = _friendly(e.message));
     } catch (_) {
@@ -275,8 +270,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ? null
                                 : (v) => setState(() => _remember = v),
                             activeTrackColor:
-                                Uni.lime.withValues(alpha: 0.35),
-                            activeThumbColor: Uni.lime,
+                                Uni.accent.withValues(alpha: 0.35),
+                            activeThumbColor: Uni.accent,
                             title: Text('Keep me signed in',
                                 style: Uni.body(12.5)),
                             subtitle: Text(
@@ -350,7 +345,7 @@ class _AuthScreenState extends State<AuthScreen> {
             duration: const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: active ? Uni.lime : Colors.transparent,
+              color: active ? Uni.accent : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
@@ -389,16 +384,16 @@ class _AuthScreenState extends State<AuthScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Uni.red.withValues(alpha: 0.08),
+        color: Uni.warn.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Uni.red.withValues(alpha: 0.35)),
+        border: Border.all(color: Uni.warn.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline, size: 16, color: Uni.red),
+          Icon(Icons.error_outline, size: 16, color: Uni.warn),
           const SizedBox(width: 7),
-          Expanded(child: Text(text, style: Uni.body(11.5, color: Uni.red))),
+          Expanded(child: Text(text, style: Uni.body(11.5, color: Uni.warn))),
         ],
       ),
     );

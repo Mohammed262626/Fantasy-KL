@@ -78,7 +78,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
       ),
       body: playersAsync.when(
         loading: () => Center(
-          child: CircularProgressIndicator(color: Uni.lime),
+          child: CircularProgressIndicator(color: Uni.accent),
         ),
         error: (e, _) => Center(
           child: TextButton(
@@ -290,14 +290,14 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
-            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            color: active ? Uni.accent.withValues(alpha: 0.14) : Uni.surface2,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: active ? Uni.lime.withValues(alpha: 0.6) : Uni.line),
+                color: active ? Uni.accent.withValues(alpha: 0.6) : Uni.line),
           ),
           child: Text(label,
               style: Uni.body(9.5,
-                  color: active ? Uni.lime : Uni.dim,
+                  color: active ? Uni.accent : Uni.dim,
                   weight: FontWeight.w600)),
         ),
       ),
@@ -358,7 +358,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                               child: Text(reason,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Uni.body(8.5, color: Uni.red)),
+                                  style: Uni.body(8.5, color: Uni.warn)),
                             ),
                           ],
                         ],
@@ -367,7 +367,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                _stat('£${p.price.toStringAsFixed(1)}', Uni.lime),
+                _stat('£${p.price.toStringAsFixed(1)}', Uni.accent),
                 _stat('${t.points}', Uni.text),
                 _stat('${t.goals}', Uni.dim),
                 _stat('${t.assists}', Uni.dim),

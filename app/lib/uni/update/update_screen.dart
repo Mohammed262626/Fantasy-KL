@@ -57,7 +57,7 @@ class UniUpdateScreen extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(Icons.system_update_alt_rounded,
-                          size: 20, color: Uni.lime),
+                          size: 20, color: Uni.accent),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text('Version ${release.version}',
@@ -144,7 +144,7 @@ class UniUpdateScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (state.error != null) ...[
-              Text(state.error!, style: Uni.body(11, color: Uni.red)),
+              Text(state.error!, style: Uni.body(11, color: Uni.warn)),
               const SizedBox(height: 8),
             ],
             SizedBox(
@@ -174,7 +174,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 Text(verifying ? 'Verifying file…' : 'Downloading…',
                     style: Uni.title(12)),
                 const Spacer(),
-                Text('$pct%', style: Uni.num(14, color: Uni.lime)),
+                Text('$pct%', style: Uni.num(14, color: Uni.accent)),
               ],
             ),
             const SizedBox(height: 8),
@@ -184,7 +184,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 minHeight: 7,
                 value: state.progress,
                 backgroundColor: Uni.surface3,
-                color: Uni.lime,
+                color: Uni.accent,
               ),
             ),
             const SizedBox(height: 6),
@@ -200,7 +200,7 @@ class UniUpdateScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => ref.read(updaterProvider.notifier).cancel(),
-              style: TextButton.styleFrom(foregroundColor: Uni.red),
+              style: TextButton.styleFrom(foregroundColor: Uni.warn),
               child: const Text('Cancel'),
             ),
           ],
@@ -238,14 +238,14 @@ class UniUpdateScreen extends ConsumerWidget {
 
   Future<void> _install(BuildContext context, String? path) async {
     if (path == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final res = await OpenFilex.open(path);
       if (res.type == ResultType.permissionDenied) {
-        messenger.showSnackBar(const SnackBar(
-          content: Text(
-              'Allow "Install unknown apps" for this app, then try again.'),
-        ));
+        if (context.mounted) {
+          showUniToast(
+              context, 'Allow "Install unknown apps" for this app, then try again.',
+              error: true);
+        }
         try {
           await const AndroidIntent(
             action: 'android.settings.MANAGE_UNKNOWN_APP_SOURCES',
@@ -253,14 +253,18 @@ class UniUpdateScreen extends ConsumerWidget {
           ).launch();
         } catch (_) {}
       } else if (res.type != ResultType.done) {
-        messenger.showSnackBar(const SnackBar(
-          content: Text('Could not open the installer. Try the releases page.'),
-        ));
+        if (context.mounted) {
+          showUniToast(
+              context, 'Could not open the installer. Try the releases page.',
+              error: true);
+        }
       }
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Could not open the installer. Try the releases page.'),
-      ));
+      if (context.mounted) {
+        showUniToast(
+            context, 'Could not open the installer. Try the releases page.',
+            error: true);
+      }
     }
   }
 

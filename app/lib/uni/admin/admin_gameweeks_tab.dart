@@ -61,8 +61,8 @@ class AdminGameweeksTab extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: Uni.card(
-        color: gw.isCurrent ? Uni.lime.withValues(alpha: 0.06) : Uni.surface,
-        border: gw.isCurrent ? Uni.lime.withValues(alpha: 0.4) : Uni.line,
+        color: gw.isCurrent ? Uni.accent.withValues(alpha: 0.06) : Uni.surface,
+        border: gw.isCurrent ? Uni.accent.withValues(alpha: 0.4) : Uni.line,
       ),
       child: Row(
         children: [
@@ -76,7 +76,7 @@ class AdminGameweeksTab extends ConsumerWidget {
               border: Border.all(color: Uni.line),
             ),
             child: Text('${gw.number}',
-                style: Uni.num(15, color: Uni.lime)),
+                style: Uni.num(15, color: Uni.accent)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -90,7 +90,7 @@ class AdminGameweeksTab extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    if (gw.isCurrent) _badge('CURRENT', Uni.lime),
+                    if (gw.isCurrent) _badge('CURRENT', Uni.accent),
                     if (gw.isFinished) _badge('FINISHED', Uni.green),
                     if (!gw.isCurrent && !gw.isFinished)
                       _badge('UPCOMING', Uni.dim),
@@ -122,7 +122,7 @@ class AdminGameweeksTab extends ConsumerWidget {
                 gw.transfersLocked ? Icons.lock_open : Icons.lock_outline,
                 gw.transfersLocked ? 'Unlock transfers' : 'Lock transfers',
               ),
-              _item('delete', Icons.delete_outline, 'Delete', color: Uni.red),
+              _item('delete', Icons.delete_outline, 'Delete', color: Uni.warn),
             ],
           ),
         ],
@@ -334,7 +334,7 @@ class AdminGameweeksTab extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
             child: Text(hasData ? 'Delete with all data' : 'Delete'),
           ),
         ],

@@ -55,12 +55,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Uni.lime.withValues(alpha: 0.13),
+                    color: Uni.accent.withValues(alpha: 0.13),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Uni.lime.withValues(alpha: 0.4)),
+                    border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
                   ),
                   child: Text(_initials(team),
-                      style: Uni.title(16, color: Uni.lime)),
+                      style: Uni.title(16, color: Uni.accent)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -79,13 +79,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Uni.blue.withValues(alpha: 0.12),
+                            color: Uni.accent.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                                color: Uni.blue.withValues(alpha: 0.35)),
+                                color: Uni.accent.withValues(alpha: 0.35)),
                           ),
                           child: Text('Batch $batch',
-                              style: Uni.num(8, color: Uni.blue)),
+                              style: Uni.num(8, color: Uni.accent)),
                         ),
                       ],
                     ],
@@ -96,11 +96,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Uni.gold.withValues(alpha: 0.14),
+                      color: Uni.accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Uni.gold.withValues(alpha: 0.4)),
+                      border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
                     ),
-                    child: Text('ADMIN', style: Uni.num(8, color: Uni.gold)),
+                    child: Text('ADMIN', style: Uni.num(8, color: Uni.accent)),
                   ),
               ],
             ),
@@ -118,7 +118,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   _row(
                     Icons.admin_panel_settings_outlined,
                     'Admin Panel',
-                    color: Uni.gold,
+                    color: Uni.accent,
                     onTap: () => context.push('/admin'),
                   ),
                 ],
@@ -148,8 +148,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             ref.invalidate(uniPendingUpdateProvider);
                           }
                         },
-                  activeTrackColor: Uni.lime.withValues(alpha: 0.35),
-                  activeThumbColor: Uni.lime,
+                  activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+                  activeThumbColor: Uni.accent,
                   secondary: Icon(Icons.system_update_alt_rounded,
                       size: 19, color: Uni.dim),
                   title: Text('Automatic updates', style: Uni.body(13.5)),
@@ -168,8 +168,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       : (v) => ref
                           .read(uniSettingsProvider.notifier)
                           .setRememberSession(v),
-                  activeTrackColor: Uni.lime.withValues(alpha: 0.35),
-                  activeThumbColor: Uni.lime,
+                  activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+                  activeThumbColor: Uni.accent,
                   secondary:
                       Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
                   title: Text('Keep me signed in', style: Uni.body(13.5)),
@@ -210,11 +210,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       ? Icons.cloud_download_outlined
                       : Icons.download_for_offline_rounded,
                   update == null ? 'Check for updates' : 'Update available',
-                  color: update == null ? null : Uni.lime,
+                  color: update == null ? null : Uni.accent,
                   trailing: update == null
                       ? null
                       : Text(update.tag,
-                          style: Uni.num(10, color: Uni.lime)),
+                          style: Uni.num(10, color: Uni.accent)),
                   onTap: _checkUpdates,
                 ),
                 const Divider(),
@@ -244,8 +244,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   : const Icon(Icons.logout, size: 18),
               label: Text(_loggingOut ? 'Signing out…' : 'Log out'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Uni.red,
-                side: BorderSide(color: Uni.red.withValues(alpha: 0.45)),
+                foregroundColor: Uni.warn,
+                side: BorderSide(color: Uni.warn.withValues(alpha: 0.45)),
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
@@ -269,9 +269,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final release = await ref.read(uniLatestReleaseProvider.future);
     if (!mounted) return;
     if (release == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You are on the latest version.')),
-      );
+      showUniToast(context, 'You are on the latest version.');
       return;
     }
     await context.push('/update');
@@ -316,13 +314,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       ('Auto-sub', 'A starter with 0 minutes is replaced by the first valid sub in order'),
       ('Deadline', 'Every gameweek locks at its deadline — transfers and lineup changes are disabled'),
     ];
-    await showModalBottomSheet<void>(
+    await showUniSheet<void>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -347,7 +340,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         height: 6,
                         margin: const EdgeInsets.only(top: 5, right: 8),
                         decoration: BoxDecoration(
-                            color: Uni.lime, shape: BoxShape.circle),
+                            color: Uni.accent, shape: BoxShape.circle),
                       ),
                       Expanded(
                         child: Column(

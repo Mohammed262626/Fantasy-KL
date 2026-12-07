@@ -39,7 +39,7 @@ class AdminFeedTab extends ConsumerWidget {
         Expanded(
           child: postsAsync.when(
             loading: () => Center(
-              child: CircularProgressIndicator(color: Uni.lime),
+              child: CircularProgressIndicator(color: Uni.accent),
             ),
             error: (e, _) => Center(
               child: TextButton(
@@ -86,8 +86,8 @@ class AdminFeedTab extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(11, 9, 2, 9),
       decoration: Uni.card(
-        color: p.isPinned ? Uni.lime.withValues(alpha: 0.05) : Uni.surface,
-        border: p.isPinned ? Uni.lime.withValues(alpha: 0.35) : Uni.line,
+        color: p.isPinned ? Uni.accent.withValues(alpha: 0.05) : Uni.surface,
+        border: p.isPinned ? Uni.accent.withValues(alpha: 0.35) : Uni.line,
       ),
       child: Row(
         children: [
@@ -106,7 +106,7 @@ class AdminFeedTab extends ConsumerWidget {
                     ),
                     if (p.isPinned) ...[
                       const SizedBox(width: 5),
-                      Text('PINNED', style: Uni.num(7, color: Uni.lime)),
+                      Text('PINNED', style: Uni.num(7, color: Uni.accent)),
                     ],
                   ],
                 ),
@@ -124,7 +124,7 @@ class AdminFeedTab extends ConsumerWidget {
             icon: Icon(
               p.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
               size: 17,
-              color: p.isPinned ? Uni.lime : Uni.dim,
+              color: p.isPinned ? Uni.accent : Uni.dim,
             ),
           ),
           IconButton(
@@ -137,7 +137,7 @@ class AdminFeedTab extends ConsumerWidget {
             tooltip: 'Delete post',
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(context, ref, p),
-            icon: Icon(Icons.delete_outline, size: 17, color: Uni.red),
+            icon: Icon(Icons.delete_outline, size: 17, color: Uni.warn),
           ),
         ],
       ),
@@ -200,7 +200,7 @@ class AdminFeedTab extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
             child: const Text('Delete'),
           ),
         ],
@@ -293,8 +293,8 @@ class _PostDialogState extends State<_PostDialog> {
               contentPadding: EdgeInsets.zero,
               value: _pinned,
               onChanged: (v) => setState(() => _pinned = v),
-              activeTrackColor: Uni.lime.withValues(alpha: 0.35),
-              activeThumbColor: Uni.lime,
+              activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+              activeThumbColor: Uni.accent,
               title: Text('Pin to the top', style: Uni.body(12.5)),
             ),
           ],

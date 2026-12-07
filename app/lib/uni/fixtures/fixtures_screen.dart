@@ -59,7 +59,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
           Expanded(
             child: fixturesAsync.when(
               loading: () => Center(
-                child: CircularProgressIndicator(color: Uni.lime),
+                child: CircularProgressIndicator(color: Uni.accent),
               ),
               error: (e, _) => Center(
                 child: TextButton(
@@ -146,10 +146,10 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
                           : 'Locked',
                   style: Uni.body(9.5,
                       color: selected.isFinished
-                          ? Uni.green
+                          ? Uni.accent
                           : selected.isOpen
                               ? Uni.dim
-                              : Uni.amber),
+                              : Uni.warn),
                 ),
               ],
             ),
@@ -177,7 +177,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
           radius: BorderRadius.circular(11),
           border: enabled ? Uni.line : Uni.line.withValues(alpha: 0.4),
         ),
-        child: Icon(icon, size: 22, color: enabled ? Uni.lime : Uni.faint),
+        child: Icon(icon, size: 22, color: enabled ? Uni.accent : Uni.faint),
       ),
     );
   }
@@ -205,7 +205,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
             ),
             child: Text(time,
                 style: Uni.num(f.played ? 15 : 10.5,
-                    color: f.played ? Uni.lime : Uni.text,
+                    color: f.played ? Uni.accent : Uni.text,
                     weight: FontWeight.w800)),
           ),
           Expanded(child: _side(f.awayClub, fallback: f.awayClubId, end: true)),

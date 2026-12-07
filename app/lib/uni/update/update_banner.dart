@@ -67,7 +67,7 @@ class UniUpdateBanner extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Uni.surface2,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Uni.lime.withValues(alpha: 0.5)),
+        border: Border.all(color: Uni.accent.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
@@ -76,11 +76,11 @@ class UniUpdateBanner extends ConsumerWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Uni.lime.withValues(alpha: 0.14),
+              color: Uni.accent.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.system_update_alt_rounded,
-                size: 16, color: Uni.lime),
+                size: 16, color: Uni.accent),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -101,11 +101,11 @@ class UniUpdateBanner extends ConsumerWidget {
           TextButton(
             onPressed: () => context.push('/update'),
             style: TextButton.styleFrom(
-              foregroundColor: Uni.lime,
+              foregroundColor: Uni.accent,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               minimumSize: const Size(0, 34),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: Uni.title(11.5, color: Uni.lime),
+              textStyle: Uni.title(11.5, color: Uni.accent),
             ),
             child: const Text('Update'),
           ),

@@ -39,7 +39,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         bottom: false,
         child: admin.when(
           loading: () => Center(
-            child: CircularProgressIndicator(color: Uni.lime),
+            child: CircularProgressIndicator(color: Uni.accent),
           ),
           error: (e, _) => _gate('Could not verify admin access.', true),
           data: (ok) {
@@ -123,9 +123,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           duration: const Duration(milliseconds: 170),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
-            color: active ? Uni.lime : Uni.surface2,
+            color: active ? Uni.accent : Uni.surface2,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: active ? Uni.lime : Uni.line),
+            border: Border.all(color: active ? Uni.accent : Uni.line),
           ),
           child: Row(
             children: [

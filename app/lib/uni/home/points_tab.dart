@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'uni_pitch.dart';
 
 /// Home > Points — one gameweek at a time, read-only.
@@ -35,14 +36,15 @@ class _PointsTabState extends ConsumerState<PointsTab> {
 
     return gwsAsync.when(
       loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.lime),
+        child: CircularProgressIndicator(color: Uni.accent),
       ),
       error: (e, _) => _retry(() => ref.invalidate(uniGameweeksProvider)),
       data: (gws) {
         if (gws.isEmpty) {
-          return const _Empty(
+          return const UniStub(
             icon: Icons.event_busy_rounded,
-            text: 'No gameweeks yet.',
+            title: 'No gameweeks yet',
+            message: 'The season schedule appears here once it is published.',
           );
         }
         var index = gws.indexWhere((g) => g.id == _gwId);
@@ -51,14 +53,15 @@ class _PointsTabState extends ConsumerState<PointsTab> {
 
         return squadAsync.when(
           loading: () => Center(
-            child: CircularProgressIndicator(color: Uni.lime),
+            child: CircularProgressIndicator(color: Uni.accent),
           ),
           error: (e, _) => _retry(() => ref.invalidate(uniSquadProvider)),
           data: (squad) {
             if (squad == null) {
-              return const _Empty(
+              return const UniStub(
                 icon: Icons.groups_rounded,
-                text: 'No squad yet.',
+                title: 'No squad yet',
+                message: 'Pick your squad to start scoring points.',
               );
             }
             final finished = gw.isFinished;
@@ -136,14 +139,6 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   availableHeight: pitchHeight,
                   onTap: (sp) => _breakdown(gw, sp, stats[sp.player.id]),
                 ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Text(
-                    'Read-only · bench points do not count · captain x2',
-                    style: Uni.body(9.5, color: Uni.faint),
-                  ),
-                ),
               ],
             );
               },
@@ -218,7 +213,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                     Text(
                       gw.isFinished ? '$total' : '—',
                       style: Uni.num(30,
-                          color: gw.isFinished ? Uni.lime : Uni.dim,
+                          color: gw.isFinished ? Uni.accent : Uni.dim,
                           weight: FontWeight.w800),
                     ),
                   ],
@@ -228,12 +223,12 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Uni.lime.withValues(alpha: 0.1),
+                  color: Uni.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Uni.lime.withValues(alpha: 0.35)),
+                  border: Border.all(color: Uni.accent.withValues(alpha: 0.35)),
                 ),
                 child: Text('CAPTAIN x2',
-                    style: Uni.num(7.5, color: Uni.lime)),
+                    style: Uni.num(7.5, color: Uni.accent)),
               ),
             ],
           ),
@@ -244,7 +239,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               _metric('HIGHEST', gw.isFinished ? _num(highest) : '—'),
               _metric('TRANSFERS', '$transfers'),
               _metric('COST', cost > 0 ? '-$cost' : '0',
-                  color: cost > 0 ? Uni.red : Uni.text),
+                  color: cost > 0 ? Uni.warn : Uni.text),
             ],
           ),
         ],
@@ -330,11 +325,11 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 children: [
                   Expanded(
                     child: Text('Total',
-                        style: Uni.title(13, color: Uni.lime)),
+                        style: Uni.title(13, color: Uni.accent)),
                   ),
                   Text('$total',
                       style: Uni.num(18,
-                          color: Uni.lime, weight: FontWeight.w800)),
+                          color: Uni.accent, weight: FontWeight.w800)),
                 ],
               ),
               if (sp.isCaptain) ...[
@@ -362,25 +357,4 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   Widget _retry(VoidCallback onRetry) => Center(
         child: TextButton(onPressed: onRetry, child: const Text('Retry')),
       );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 34, color: Uni.dim),
-          const SizedBox(height: 10),
-          Text(text, style: Uni.body(12.5)),
-        ],
-      ),
-    );
-  }
 }

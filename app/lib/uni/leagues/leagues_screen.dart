@@ -42,7 +42,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              color: Uni.lime,
+              color: Uni.accent,
               backgroundColor: Uni.surface2,
               onRefresh: _refresh,
               child: _tab == 0
@@ -75,7 +75,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
               duration: const Duration(milliseconds: 170),
               padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: BoxDecoration(
-                color: _tab == index ? Uni.lime : Colors.transparent,
+                color: _tab == index ? Uni.accent : Colors.transparent,
                 borderRadius: BorderRadius.circular(9),
               ),
               alignment: Alignment.center,
@@ -115,7 +115,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
   }) {
     return async.when(
       loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.lime),
+        child: CircularProgressIndicator(color: Uni.accent),
       ),
       error: (e, _) => _message(
         'Could not load the standings.',
@@ -184,16 +184,16 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     final arrowColor = change > 0
         ? Uni.green
         : change < 0
-            ? Uni.red
+            ? Uni.warn
             : Uni.faint;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
       decoration: BoxDecoration(
-        color: mine ? Uni.lime.withValues(alpha: 0.08) : Uni.surface,
+        color: mine ? Uni.accent.withValues(alpha: 0.08) : Uni.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-            color: mine ? Uni.lime.withValues(alpha: 0.45) : Uni.line),
+            color: mine ? Uni.accent.withValues(alpha: 0.45) : Uni.line),
       ),
       child: Row(
         children: [
@@ -201,7 +201,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
             width: 34,
             child: Text('${s.rank}',
                 style: Uni.num(12,
-                    color: mine ? Uni.lime : Uni.text,
+                    color: mine ? Uni.accent : Uni.text,
                     weight: FontWeight.w800)),
           ),
           SizedBox(
@@ -214,7 +214,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Uni.body(12,
-                  color: mine ? Uni.lime : Uni.text,
+                  color: mine ? Uni.accent : Uni.text,
                   weight: mine ? FontWeight.w700 : FontWeight.w500),
             ),
           ),
@@ -229,7 +229,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
             child: Text('${s.totalPoints}',
                 textAlign: TextAlign.right,
                 style: Uni.num(12,
-                    color: mine ? Uni.lime : Uni.text,
+                    color: mine ? Uni.accent : Uni.text,
                     weight: FontWeight.w800)),
           ),
         ],

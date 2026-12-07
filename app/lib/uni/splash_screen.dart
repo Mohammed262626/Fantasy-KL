@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
               children: [
                 const UniLogo(size: 96),
                 const SizedBox(height: 22),
-                Text('UNIVERSITY', style: Uni.num(11, color: Uni.lime)),
+                Text('UNIVERSITY', style: Uni.num(11, color: Uni.accent)),
                 const SizedBox(height: 6),
                 Text('Fantasy League',
                     style: Uni.title(26, weight: FontWeight.w700)),
@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Uni.lime.withValues(alpha: 0.9),
+                    color: Uni.accent.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 12),

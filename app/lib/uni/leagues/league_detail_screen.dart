@@ -68,7 +68,7 @@ class LeagueDetailScreen extends ConsumerWidget {
             ),
             Expanded(
               child: RefreshIndicator(
-                color: Uni.lime,
+                color: Uni.accent,
                 backgroundColor: Uni.surface,
                 onRefresh: () async {
                   ref.invalidate(uniLeagueStandingsProvider(leagueId));
@@ -79,7 +79,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                     children: [
                       SizedBox(height: 180),
                       Center(
-                          child: CircularProgressIndicator(color: Uni.lime)),
+                          child: CircularProgressIndicator(color: Uni.accent)),
                     ],
                   ),
                   error: (e, _) => ListView(
@@ -166,7 +166,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                                       child: Text('Total',
                                           textAlign: TextAlign.center,
                                           style: Uni.body(9.5,
-                                              color: Uni.lime)),
+                                              color: Uni.accent)),
                                     ),
                                   ],
                                 ),
@@ -206,7 +206,7 @@ class LeagueDetailScreen extends ConsumerWidget {
             width: 34,
             child: Text('${r.rank}',
                 style: Uni.num(12.5,
-                    color: top ? Uni.gold : (me ? Uni.lime : Uni.text),
+                    color: top ? Uni.accent : (me ? Uni.accent : Uni.text),
                     weight: FontWeight.w800)),
           ),
           Expanded(
@@ -214,7 +214,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Uni.title(12,
-                    color: me ? Uni.lime : Uni.text)),
+                    color: me ? Uni.accent : Uni.text)),
           ),
           SizedBox(
             width: 38,
@@ -227,7 +227,7 @@ class LeagueDetailScreen extends ConsumerWidget {
             child: Text('${r.totalPoints}',
                 textAlign: TextAlign.center,
                 style: Uni.num(12.5,
-                    color: me ? Uni.lime : Uni.text,
+                    color: me ? Uni.accent : Uni.text,
                     weight: FontWeight.w800)),
           ),
         ],

@@ -575,7 +575,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     return ListTile(
       enabled: enabled,
       dense: true,
-      leading: Icon(icon, size: 20, color: enabled ? Uni.lime : Uni.faint),
+      leading: Icon(icon, size: 20, color: enabled ? Uni.accent : Uni.faint),
       title: Text(label,
           style: Uni.body(13, color: enabled ? Uni.text : Uni.faint)),
       onTap: enabled ? () => Navigator.of(ctx).pop(value) : null,
@@ -593,7 +593,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
     return squadAsync.when(
       loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.lime),
+        child: CircularProgressIndicator(color: Uni.accent),
       ),
       error: (e, _) => _Message(
         icon: Icons.cloud_off_rounded,
@@ -691,13 +691,13 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         child: Row(
           children: [
             Icon(locked ? Icons.lock_clock : Icons.edit_note_rounded,
-                size: 18, color: locked ? Uni.red : Uni.amber),
+                size: 18, color: locked ? Uni.warn : Uni.amber),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
                   locked ? 'Locked — deadline passed' : 'Unsaved changes',
                   style: Uni.body(12,
-                      color: locked ? Uni.red : Uni.amber)),
+                      color: locked ? Uni.warn : Uni.amber)),
             ),
             IconButton(
               tooltip: 'Reset unsaved changes',

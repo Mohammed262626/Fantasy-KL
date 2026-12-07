@@ -106,7 +106,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
         Expanded(
           child: fixturesAsync.when(
             loading: () => Center(
-              child: CircularProgressIndicator(color: Uni.lime),
+              child: CircularProgressIndicator(color: Uni.accent),
             ),
             error: (e, _) => Center(
               child: TextButton(
@@ -235,7 +235,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
             tooltip: 'Delete fixture',
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(f),
-            icon: Icon(Icons.delete_outline, size: 17, color: Uni.red),
+            icon: Icon(Icons.delete_outline, size: 17, color: Uni.warn),
           ),
         ],
       ),
@@ -246,7 +246,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
     final color = switch (f.status) {
       'played' => Uni.green,
       'postponed' => Uni.amber,
-      'cancelled' => Uni.red,
+      'cancelled' => Uni.warn,
       _ => Uni.dim,
     };
     return Container(
@@ -269,14 +269,14 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            color: active ? Uni.accent.withValues(alpha: 0.14) : Uni.surface2,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-                color: active ? Uni.lime.withValues(alpha: 0.55) : Uni.line),
+                color: active ? Uni.accent.withValues(alpha: 0.55) : Uni.line),
           ),
           child: Text(label,
               style: Uni.num(10,
-                  color: active ? Uni.lime : Uni.dim)),
+                  color: active ? Uni.accent : Uni.dim)),
         ),
       ),
     );
@@ -412,7 +412,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Uni.red),
+            style: FilledButton.styleFrom(backgroundColor: Uni.warn),
             child: const Text('Delete'),
           ),
         ],
@@ -633,7 +633,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                 child: Text(_home == _away
                     ? 'Home and away must differ.'
                     : _error!,
-                    style: Uni.body(10.5, color: Uni.red)),
+                    style: Uni.body(10.5, color: Uni.warn)),
               ),
           ],
         ),

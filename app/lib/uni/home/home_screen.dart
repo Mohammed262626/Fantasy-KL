@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'my_team_tab.dart';
 import 'points_tab.dart';
 import 'transfers_tab.dart';
@@ -37,9 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     if (!mounted) return;
     setState(() => _refreshing = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Squad refreshed.')),
-    );
+    showUniToast(context, 'Squad refreshed.');
   }
 
   @override
@@ -67,7 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             width: 6,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: gw?.isLocked ?? false ? Uni.red : Uni.lime,
+                              color: gw?.isLocked ?? false ? Uni.warn : Uni.accent,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -92,7 +91,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           height: 17,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Uni.lime,
+                            color: Uni.accent,
                           ),
                         )
                       : Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
@@ -139,7 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: _tab == i ? Uni.lime : Colors.transparent,
+                    color: _tab == i ? Uni.accent : Colors.transparent,
                     borderRadius: BorderRadius.circular(9),
                   ),
                   alignment: Alignment.center,

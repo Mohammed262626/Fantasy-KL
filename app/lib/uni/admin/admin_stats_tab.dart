@@ -308,16 +308,16 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
               Text('no stats', style: Uni.body(9.5, color: Uni.faint))
             else ...[
               _mini('${s.minutes}\'', Uni.text),
-              _mini('G${s.goals}', Uni.lime),
+              _mini('G${s.goals}', Uni.accent),
               _mini('A${s.assists}', Uni.blue),
               _mini(s.cleanSheet ? 'CS' : '—',
                   s.cleanSheet ? Uni.green : Uni.faint),
               _mini('Y${s.yellowCards}', Uni.amber),
-              _mini('R${s.redCards}', Uni.red),
+              _mini('R${s.redCards}', Uni.warn),
               const SizedBox(width: 4),
               Text('${s.points}',
                   style: Uni.num(11,
-                      color: s.points > 0 ? Uni.lime : Uni.dim,
+                      color: s.points > 0 ? Uni.accent : Uni.dim,
                       weight: FontWeight.w800)),
             ],
             Icon(Icons.edit_outlined, size: 16, color: Uni.faint),
@@ -338,14 +338,14 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            color: active ? Uni.accent.withValues(alpha: 0.14) : Uni.surface2,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-                color: active ? Uni.lime.withValues(alpha: 0.6) : Uni.line),
+                color: active ? Uni.accent.withValues(alpha: 0.6) : Uni.line),
           ),
           child: Text(label,
               style: Uni.num(9.5,
-                  color: active ? Uni.lime : Uni.dim)),
+                  color: active ? Uni.accent : Uni.dim)),
         ),
       ),
     );
@@ -587,8 +587,8 @@ class _StatsDialogState extends State<_StatsDialog> {
               contentPadding: EdgeInsets.zero,
               value: _cleanSheet,
               onChanged: (v) => setState(() => _cleanSheet = v),
-              activeTrackColor: Uni.lime.withValues(alpha: 0.35),
-              activeThumbColor: Uni.lime,
+              activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+              activeThumbColor: Uni.accent,
               title: Text('Clean sheet', style: Uni.body(12.5)),
             ),
             Text(
@@ -597,7 +597,7 @@ class _StatsDialogState extends State<_StatsDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 9),
-              Text(_error!, style: Uni.body(10.5, color: Uni.red)),
+              Text(_error!, style: Uni.body(10.5, color: Uni.warn)),
             ],
           ],
         ),

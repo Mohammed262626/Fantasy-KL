@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'replacement_screen.dart';
 import 'uni_pitch.dart';
 
@@ -25,7 +26,6 @@ class TransfersTab extends ConsumerStatefulWidget {
 class _TransfersTabState extends ConsumerState<TransfersTab> {
   final List<_Pending> _pending = [];
   bool _saving = false;
-  String? _error;
 
   double get _netSpend => _pending.fold<double>(
       0, (s, p) => s + p.inPlayer.price - p.out.purchasePrice);
@@ -37,7 +37,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
 
     return squadAsync.when(
       loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.lime),
+        child: CircularProgressIndicator(color: Uni.accent),
       ),
       error: (e, _) => Center(
         child: TextButton(
@@ -179,7 +179,6 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     if (choice == null || !mounted) return;
     setState(() {
       _pending.add(_Pending(out, choice));
-      _error = null;
     });
   }
 
@@ -201,11 +200,11 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.swap_horiz, size: 16, color: Uni.lime),
+                  Icon(Icons.swap_horiz, size: 16, color: Uni.accent),
                   const SizedBox(width: 6),
                   Text('Pending transfers', style: Uni.title(12.5)),
                   const Spacer(),
-                  Text('${_pending.length}', style: Uni.num(12, color: Uni.lime)),
+                  Text('${_pending.length}', style: Uni.num(12, color: Uni.accent)),
                 ],
               ),
             ),
@@ -231,7 +230,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                 Row(
                   children: [
                     Icon(Icons.arrow_downward,
-                        size: 12, color: Uni.red),
+                        size: 12, color: Uni.warn),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(p.out.player.name,
@@ -252,10 +251,10 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                       child: Text(p.inPlayer.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Uni.body(11.5, color: Uni.lime)),
+                          style: Uni.body(11.5, color: Uni.accent)),
                     ),
                     Text('£${p.inPlayer.price.toStringAsFixed(1)}',
-                        style: Uni.num(10.5, color: Uni.lime)),
+                        style: Uni.num(10.5, color: Uni.accent)),
                   ],
                 ),
               ],
@@ -294,24 +293,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_error != null) ...[
-              Row(
-                children: [
-                  Icon(Icons.error_outline, size: 14, color: Uni.red),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(_error!, style: Uni.body(10.5, color: Uni.red)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
             Row(
               children: [
                 _cell('FREE', '$free'),
-                _cell('COST', '-$cost', color: cost > 0 ? Uni.red : Uni.text),
+                _cell('COST', '-$cost', color: cost > 0 ? Uni.warn : Uni.text),
                 _cell('BANK', '£${bank.toStringAsFixed(1)}',
-                    color: bank < 0 ? Uni.red : Uni.lime),
+                    color: bank < 0 ? Uni.warn : Uni.accent),
                 _cell(
                   'DEADLINE',
                   gw == null ? '—' : _deadline(gw.deadline),
@@ -375,12 +362,11 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
   Future<void> _confirm(double bank) async {
     if (_saving || _pending.isEmpty) return;
     if (bank < -0.001) {
-      setState(() => _error = 'Pending deals exceed your bank.');
+      showUniToast(context, 'Pending deals exceed your bank.', error: true);
       return;
     }
     setState(() {
       _saving = true;
-      _error = null;
     });
     try {
       // Re-check the clock: the deadline may have passed while the manager
@@ -389,10 +375,10 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       final fresh = await ref.read(uniCurrentGameweekProvider.future);
       if (fresh != null && fresh.isLocked) {
         if (mounted) {
-          setState(() {
-            _error = 'The deadline has passed — these transfers were not saved.';
-            _saving = false;
-          });
+          setState(() => _saving = false);
+          showUniToast(
+              context, 'The deadline has passed — these transfers were not saved.',
+              error: true);
         }
         return;
       }
@@ -409,10 +395,11 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       await ref.read(uniSquadProvider.future);
       if (mounted) _snack('Transfers confirmed.');
     } on PostgrestException catch (e) {
-      if (mounted) setState(() => _error = _friendly(e.message));
+      if (mounted) showUniToast(context, _friendly(e.message), error: true);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not confirm the transfers. Check your connection.');
+        showUniToast(context, 'Could not confirm the transfers. Check your connection.',
+            error: true);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -434,11 +421,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         _ => 'Could not confirm the transfers ($raw).',
       };
 
-  void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
-  }
+  void _snack(String text) => showUniToast(context, text);
 
   static String _deadline(DateTime d) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

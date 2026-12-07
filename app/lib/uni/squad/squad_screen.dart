@@ -261,7 +261,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             Expanded(
               child: playersAsync.when(
                 loading: () => Center(
-                  child: CircularProgressIndicator(color: Uni.lime),
+                  child: CircularProgressIndicator(color: Uni.accent),
                 ),
                 error: (e, _) => Center(
                   child: Padding(
@@ -338,7 +338,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                           children: [
                             Text('£${_bank.toStringAsFixed(1)}m',
                                 style: Uni.num(17,
-                                    color: _bank < 0 ? Uni.red : Uni.lime,
+                                    color: _bank < 0 ? Uni.warn : Uni.accent,
                                     weight: FontWeight.w800)),
                             const SizedBox(width: 6),
                             Text('left', style: Uni.body(10.5, color: Uni.dim)),
@@ -616,7 +616,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                         duration: const Duration(milliseconds: 170),
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _pos == pos ? Uni.lime : Colors.transparent,
+                          color: _pos == pos ? Uni.accent : Colors.transparent,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         alignment: Alignment.center,
@@ -659,14 +659,14 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? Uni.lime.withValues(alpha: 0.14) : Uni.surface2,
+            color: active ? Uni.accent.withValues(alpha: 0.14) : Uni.surface2,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-                color: active ? Uni.lime.withValues(alpha: 0.6) : Uni.line),
+                color: active ? Uni.accent.withValues(alpha: 0.6) : Uni.line),
           ),
           child: Text(label,
               style: Uni.body(10.5,
-                  color: active ? Uni.lime : Uni.dim,
+                  color: active ? Uni.accent : Uni.dim,
                   weight: FontWeight.w600)),
         ),
       ),
@@ -785,7 +785,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         'GK' => Uni.gold,
         'DEF' => Uni.blue,
         'MID' => Uni.green,
-        'FWD' => Uni.red,
+        'FWD' => Uni.warn,
         _ => Uni.dim,
       };
 
@@ -811,7 +811,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                     Text('BANK', style: Uni.num(8, color: Uni.faint)),
                     Text('£${_bank.toStringAsFixed(1)}m',
                         style: Uni.num(15,
-                            color: _bank < 0 ? Uni.red : Uni.lime,
+                            color: _bank < 0 ? Uni.warn : Uni.accent,
                             weight: FontWeight.w800)),
                   ],
                 ),

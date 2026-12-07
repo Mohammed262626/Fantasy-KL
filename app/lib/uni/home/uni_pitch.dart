@@ -553,7 +553,7 @@ class UniPitch extends StatelessWidget {
                     color: delta > 0
                         ? Uni.green
                         : delta < 0
-                            ? Uni.red
+                            ? Uni.warn
                             : Uni.faint),
               ),
             ],

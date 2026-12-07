@@ -93,10 +93,10 @@ class UniLogo extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Uni.surface2,
-        border: Border.all(color: Uni.lime, width: 2),
+        border: Border.all(color: Uni.accent, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Uni.lime.withValues(alpha: 0.18),
+            color: Uni.accent.withValues(alpha: 0.18),
             blurRadius: size * 0.45,
             spreadRadius: 2,
           ),
@@ -255,7 +255,7 @@ class UniStub extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Uni.line),
                 ),
-                child: Icon(icon, color: Uni.lime, size: 26),
+                child: Icon(icon, color: Uni.accent, size: 26),
               ),
               const SizedBox(height: 14),
               Text(title, textAlign: TextAlign.center, style: Uni.title(17)),
@@ -270,12 +270,12 @@ class UniStub extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Uni.lime.withValues(alpha: 0.12),
+                    color: Uni.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Uni.lime.withValues(alpha: 0.35)),
+                    border: Border.all(color: Uni.accent.withValues(alpha: 0.35)),
                   ),
                   child: Text('Build step $step',
-                      style: Uni.num(10, color: Uni.lime)),
+                      style: Uni.num(10, color: Uni.accent)),
                 ),
               ],
             ],
