@@ -613,7 +613,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       onTap: () => setState(() => _pos = pos),
                       behavior: HitTestBehavior.opaque,
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 170),
+                        duration: Uni.motion(context, 170),
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
                           color: _pos == pos ? Uni.accent : Colors.transparent,

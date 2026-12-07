@@ -351,7 +351,9 @@ class UniPitch extends StatelessWidget {
     Widget tile = SizedBox(
       width: tileW,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
+        duration: Uni.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
         switchInCurve: Curves.easeOutBack,
         switchOutCurve: Curves.easeIn,
         transitionBuilder: (child, animation) => FadeTransition(
@@ -384,14 +386,20 @@ class UniPitch extends StatelessWidget {
         builder: (context, candidate, rejected) {
           final hover = candidate.isNotEmpty;
           return AnimatedOpacity(
-            duration: const Duration(milliseconds: 130),
+            duration: Uni.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 130),
             opacity: dim ? 0.34 : 1,
             child: AnimatedScale(
-              duration: const Duration(milliseconds: 150),
+              duration: Uni.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
               curve: Curves.easeOutCubic,
               scale: isTarget && hover ? 1.05 : 1,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
+                duration: Uni.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
                 curve: Curves.easeOut,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),

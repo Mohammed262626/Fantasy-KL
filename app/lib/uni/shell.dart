@@ -110,7 +110,7 @@ class _NavItem extends StatelessWidget {
         splashColor: Uni.accent.withValues(alpha: 0.10),
         highlightColor: Colors.transparent,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Uni.motion(context, 200),
           curve: Curves.easeOut,
           constraints: const BoxConstraints(minHeight: 52),
           decoration: BoxDecoration(

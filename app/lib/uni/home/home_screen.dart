@@ -134,7 +134,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onTap: () => setState(() => _tab = i),
                 behavior: HitTestBehavior.opaque,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: Uni.motion(context, 180),
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(

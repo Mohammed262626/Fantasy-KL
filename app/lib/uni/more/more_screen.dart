@@ -406,7 +406,7 @@ class _ThemeSeg extends StatelessWidget {
                   onTap: onChanged == null ? null : () => onChanged!(o.$1),
                   borderRadius: BorderRadius.circular(Uni.rCardSm),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
+                    duration: Uni.motion(context, 200),
                     height: 44,
                     decoration: BoxDecoration(
                       color: mode == o.$1 ? Uni.accent : Colors.transparent,

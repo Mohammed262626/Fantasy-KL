@@ -72,7 +72,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
             onTap: () => setState(() => _tab = index),
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 170),
+              duration: Uni.motion(context, 170),
               padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: BoxDecoration(
                 color: _tab == index ? Uni.accent : Colors.transparent,

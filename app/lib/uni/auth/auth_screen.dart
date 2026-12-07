@@ -342,7 +342,7 @@ class _AuthScreenState extends State<AuthScreen> {
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: Uni.motion(context, 180),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: active ? Uni.accent : Colors.transparent,

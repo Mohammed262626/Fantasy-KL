@@ -149,6 +149,16 @@ class Uni {
         ),
       ];
 
+  /// Motion helper: the same duration, or zero when the platform asks for
+  /// reduced motion (accessibility). Use for every Animated* widget.
+  static bool get reduceMotion => WidgetsBinding
+      .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+
+  static Duration motion(BuildContext context, [int ms = 220]) =>
+      (MediaQuery.maybeOf(context)?.disableAnimations ?? reduceMotion)
+          ? Duration.zero
+          : Duration(milliseconds: ms);
+
   static const navBarHeight = 66.0;
 }
 
@@ -175,6 +185,7 @@ ThemeData buildUniTheme([Brightness brightness = Brightness.dark]) {
     ),
     fontFamily: 'Cairo',
     splashFactory: InkSparkle.splashFactory,
+    focusColor: Uni.accent.withValues(alpha: 0.22),
   );
 
   return base.copyWith(

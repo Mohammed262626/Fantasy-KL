@@ -120,7 +120,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       child: GestureDetector(
         onTap: () => setState(() => _section = index),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 170),
+          duration: Uni.motion(context, 170),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             color: active ? Uni.accent : Uni.surface2,
