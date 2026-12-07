@@ -47,7 +47,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
         IconButton(
           tooltip: 'Refresh',
           onPressed: () => ref.invalidate(uniFixturesProvider(selected.id)),
-          icon: const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+          icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
         ),
       ],
       child: Column(
@@ -58,7 +58,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
           ),
           Expanded(
             child: fixturesAsync.when(
-              loading: () => const Center(
+              loading: () => Center(
                 child: CircularProgressIndicator(color: Uni.lime),
               ),
               error: (e, _) => Center(
@@ -90,13 +90,13 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
                         padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
                         child: Row(
                           children: [
-                            const Icon(Icons.event_rounded,
+                            Icon(Icons.event_rounded,
                                 size: 14, color: Uni.dim),
                             const SizedBox(width: 6),
                             Text(_dateLabel(day),
                                 style: Uni.title(11.5, color: Uni.dim)),
                             const SizedBox(width: 8),
-                            const Expanded(
+                            Expanded(
                                 child: Divider(color: Uni.line, height: 1)),
                           ],
                         ),

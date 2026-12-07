@@ -1,98 +1,179 @@
-// University Fantasy League — dark theme + design tokens.
+// University Fantasy League — design tokens + themes.
 //
-// A fresh, dark-first identity for the university league app: near-black
-// surfaces, a deep green pitch, and a lime accent for actions. Kept separate
-// from the paper "Kamsa" theme so the released app stays untouched.
+// One source of truth for the app's look, matching the KaMSA design system:
+// a light palette (sage/cream + deep-green accent) and a dark palette
+// (near-black + lime accent). Colours are exposed through static getters on
+// [Uni] so existing call sites keep working; the active palette follows
+// [Uni.brightness], which [UniApp] keeps in sync with the chosen theme mode.
+//
+// A fresh identity for the university league app. Kept separate from the
+// paper "Kamsa" theme so the released app stays untouched.
 
 import 'package:flutter/material.dart';
 
 class Uni {
-  // surfaces
-  static const bg = Color(0xFF080C0A);
-  static const surface = Color(0xFF111713);
-  static const surface2 = Color(0xFF18211C);
-  static const surface3 = Color(0xFF202C25);
-  static const line = Color(0xFF2A3A31);
+  /// Active brightness. Set by [buildUniTheme]; read by the colour getters.
+  static Brightness brightness = Brightness.dark;
 
-  // pitch
-  static const pitch1 = Color(0xFF14532D);
-  static const pitch2 = Color(0xFF17663A);
-  static const pitchLine = Color(0x66FFFFFF);
+  static bool get isDark => brightness == Brightness.dark;
 
-  // accents
-  static const lime = Color(0xFFB9F227);
-  static const green = Color(0xFF34D399);
-  static const gold = Color(0xFFE7C65B);
-  static const red = Color(0xFFF87171);
-  static const amber = Color(0xFFFBBF24);
-  static const blue = Color(0xFF60A5FA);
+  // ---------- surfaces -----------------------------------------------------
+  static Color get bg =>
+      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFF2F5EE);
+  static Color get surface =>
+      isDark ? const Color(0xFF17221C) : const Color(0xFFDCE3D5);
+  static Color get surface2 =>
+      isDark ? const Color(0xFF1E2B23) : const Color(0xFFD2DBC9);
+  static Color get surface3 =>
+      isDark ? const Color(0xFF26352C) : const Color(0xFFC6D1BC);
+  static Color get line => text.withValues(alpha: 0.16);
 
-  // text
-  static const text = Color(0xFFF3F7F4);
-  static const dim = Color(0xFF93A79C);
-  static const faint = Color(0xFF5E7268);
+  // ---------- accent -------------------------------------------------------
+  static Color get accent =>
+      isDark ? const Color(0xFFB8F52A) : const Color(0xFF2D5A00);
+  static Color get onAccent =>
+      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFF2F5EE);
+
+  /// Back-compat alias for [accent] used across the screens.
+  static Color get lime => accent;
+
+  // ---------- text ---------------------------------------------------------
+  static Color get text =>
+      isDark ? const Color(0xFFEEF3EA) : const Color(0xFF10170F);
+  static Color get dim => text.withValues(alpha: 0.62);
+  static Color get faint => text.withValues(alpha: 0.42);
+
+  // ---------- status -------------------------------------------------------
+  static Color get warn =>
+      isDark ? const Color(0xFFFF8A80) : const Color(0xFFB42318);
+  static Color get warnDot => const Color(0xFFD92D20);
+  static Color get green =>
+      isDark ? const Color(0xFF34D399) : const Color(0xFF1F7A4D);
+  static Color get gold =>
+      isDark ? const Color(0xFFE7C65B) : const Color(0xFF8A6D00);
+  static Color get red =>
+      isDark ? const Color(0xFFF87171) : const Color(0xFFB42318);
+  static Color get amber =>
+      isDark ? const Color(0xFFFBBF24) : const Color(0xFF9A6700);
+  static Color get blue =>
+      isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+
+  // ---------- pitch --------------------------------------------------------
+  // The pitch is a neutral surface (stripes drawn in code), not green.
+  static Color get pitch1 => surface;
+  static Color get pitch2 => surface2;
+  static Color get pitchLine => line;
+
+  // ---------- batch kits (Ligue 1 inspired) --------------------------------
+  static const kit30Body = Color(0xFFF5C400);
+  static const kit30Sleeve = Color(0xFFD1001F);
+  static const kit30Text = Color(0xFF1A1405);
+  static const kit33Body = Color(0xFFFFFFFF);
+  static const kit33Sleeve = Color(0xFF2FB4E9);
+  static const kit33Text = Color(0xFF0B4F7A);
+  static const kit34Body = Color(0xFFE30613);
+  static const kit34Sleeve = Color(0xFFFFFFFF);
+  static const kit34Text = Color(0xFFFFFFFF);
+  static const kit35Body = Color(0xFF0A2A66);
+  static const kit35Sleeve = Color(0xFFD0021B);
+  static const kit35Text = Color(0xFFFFFFFF);
+
+  /// (body, sleeve, number) colours for a batch number.
+  static (Color, Color, Color) kit(int batch) => switch (batch) {
+        30 => (kit30Body, kit30Sleeve, kit30Text),
+        33 => (kit33Body, kit33Sleeve, kit33Text),
+        34 => (kit34Body, kit34Sleeve, kit34Text),
+        35 => (kit35Body, kit35Sleeve, kit35Text),
+        _ => (surface2, surface3, text),
+      };
+
+  // ---------- type ---------------------------------------------------------
+  static const _family = 'Cairo';
 
   static TextStyle title(double size,
-          {Color color = text, FontWeight weight = FontWeight.w700}) =>
+          {Color? color, FontWeight weight = FontWeight.w800}) =>
       TextStyle(
-        fontFamily: 'SpaceGrotesk',
+        fontFamily: _family,
         fontSize: size,
         fontWeight: weight,
-        color: color,
+        color: color ?? text,
         height: 1.15,
       );
 
   static TextStyle body(double size,
-          {Color color = text, FontWeight weight = FontWeight.w400}) =>
+          {Color? color, FontWeight weight = FontWeight.w400}) =>
       TextStyle(
-        fontFamily: 'SpaceGrotesk',
+        fontFamily: _family,
         fontSize: size,
         fontWeight: weight,
-        color: color,
+        color: color ?? text,
         height: 1.45,
       );
 
   static TextStyle num(double size,
-          {Color color = text, FontWeight weight = FontWeight.w700}) =>
+          {Color? color, FontWeight weight = FontWeight.w800}) =>
       TextStyle(
-        fontFamily: 'JetBrainsMono',
+        fontFamily: _family,
         fontSize: size,
         fontWeight: weight,
-        color: color,
+        color: color ?? text,
         height: 1.05,
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
 
+  // ---------- shapes -------------------------------------------------------
+  static const rCard = 16.0;
+  static const rCardSm = 14.0;
+  static const rPitch = 22.0;
+  static const rBtn = 18.0;
+  static const rSheet = 26.0;
+
   static BoxDecoration card({
-    Color color = surface,
+    Color? color,
     BorderRadius? radius,
-    Color border = line,
+    Color? border,
     double width = 1,
   }) =>
       BoxDecoration(
-        color: color,
-        borderRadius: radius ?? BorderRadius.circular(14),
-        border: Border.all(color: border, width: width),
+        color: color ?? surface,
+        borderRadius: radius ?? BorderRadius.circular(rCard),
+        border: Border.all(color: border ?? line, width: width),
       );
+
+  /// Shadow reserved for floating elements (bottom bar, sheets).
+  static List<BoxShadow> get floatShadow => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.18),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+        ),
+      ];
 
   static const navBarHeight = 66.0;
 }
 
-ThemeData buildUniTheme() {
+ThemeData buildUniTheme([Brightness brightness = Brightness.dark]) {
+  Uni.brightness = brightness;
+  final dark = brightness == Brightness.dark;
+
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: brightness,
     scaffoldBackgroundColor: Uni.bg,
-    colorScheme: const ColorScheme.dark(
-      primary: Uni.lime,
-      onPrimary: Color(0xFF10170D),
+    colorScheme: ColorScheme(
+      brightness: brightness,
+      primary: Uni.accent,
+      onPrimary: Uni.onAccent,
       secondary: Uni.green,
-      onSecondary: Color(0xFF06120C),
+      onSecondary: Uni.onAccent,
+      error: Uni.warn,
+      onError: dark ? const Color(0xFF2B0A08) : Colors.white,
       surface: Uni.surface,
       onSurface: Uni.text,
-      error: Uni.red,
+      surfaceContainerHighest: Uni.surface2,
       outline: Uni.line,
     ),
-    fontFamily: 'SpaceGrotesk',
+    fontFamily: 'Cairo',
     splashFactory: InkSparkle.splashFactory,
   );
 
@@ -100,7 +181,7 @@ ThemeData buildUniTheme() {
     textTheme: base.textTheme.apply(
       bodyColor: Uni.text,
       displayColor: Uni.text,
-      fontFamily: 'SpaceGrotesk',
+      fontFamily: 'Cairo',
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Uni.bg,
@@ -117,47 +198,49 @@ ThemeData buildUniTheme() {
       labelStyle: Uni.body(13, color: Uni.dim),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Uni.line),
+        borderRadius: BorderRadius.circular(Uni.rCardSm),
+        borderSide: BorderSide(color: Uni.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Uni.line),
+        borderRadius: BorderRadius.circular(Uni.rCardSm),
+        borderSide: BorderSide(color: Uni.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Uni.lime, width: 1.4),
+        borderRadius: BorderRadius.circular(Uni.rCardSm),
+        borderSide: BorderSide(color: Uni.accent, width: 1.4),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Uni.red),
+        borderRadius: BorderRadius.circular(Uni.rCardSm),
+        borderSide: BorderSide(color: Uni.warn),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Uni.red, width: 1.4),
+        borderRadius: BorderRadius.circular(Uni.rCardSm),
+        borderSide: BorderSide(color: Uni.warn, width: 1.4),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Uni.lime,
-        foregroundColor: const Color(0xFF10170D),
+        backgroundColor: Uni.accent,
+        foregroundColor: Uni.onAccent,
         textStyle: Uni.title(14),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Uni.rBtn)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Uni.green,
-        textStyle: Uni.body(13, weight: FontWeight.w600),
+        foregroundColor: Uni.accent,
+        textStyle: Uni.body(13, weight: FontWeight.w700),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: Uni.line, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(color: Uni.line, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Uni.surface3,
       contentTextStyle: Uni.body(13),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(Uni.rCardSm)),
     ),
   );
 }

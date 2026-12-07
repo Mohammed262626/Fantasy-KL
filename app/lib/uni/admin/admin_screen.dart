@@ -38,7 +38,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
       body: SafeArea(
         bottom: false,
         child: admin.when(
-          loading: () => const Center(
+          loading: () => Center(
             child: CircularProgressIndicator(color: Uni.lime),
           ),
           error: (e, _) => _gate('Could not verify admin access.', true),
@@ -54,7 +54,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                     children: [
                       IconButton(
                         onPressed: () => context.pop(),
-                        icon: const Icon(Icons.arrow_back_rounded,
+                        icon: Icon(Icons.arrow_back_rounded,
                             size: 21, color: Uni.dim),
                       ),
                       Expanded(
@@ -131,11 +131,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             children: [
               Icon(icon,
                   size: 14,
-                  color: active ? const Color(0xFF10170D) : Uni.dim),
+                  color: active ? Uni.onAccent : Uni.dim),
               const SizedBox(width: 5),
               Text(label,
                   style: Uni.title(11,
-                      color: active ? const Color(0xFF10170D) : Uni.dim)),
+                      color: active ? Uni.onAccent : Uni.dim)),
             ],
           ),
         ),
@@ -150,7 +150,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.admin_panel_settings_outlined,
+            Icon(Icons.admin_panel_settings_outlined,
                 size: 44, color: Uni.gold),
             const SizedBox(height: 12),
             Text('Admins only', style: Uni.title(20)),

@@ -242,7 +242,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
           ),
         ),
         Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: Uni.surface,
             border: Border(top: BorderSide(color: Uni.line)),
           ),
@@ -254,12 +254,12 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
               child: FilledButton.icon(
                 onPressed: _calculating ? null : () => _calculate(selected),
                 icon: _calculating
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF10170D),
+                          color: Uni.onAccent,
                         ),
                       )
                     : const Icon(Icons.calculate_rounded, size: 18),
@@ -320,7 +320,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                       color: s.points > 0 ? Uni.lime : Uni.dim,
                       weight: FontWeight.w800)),
             ],
-            const Icon(Icons.edit_outlined, size: 16, color: Uni.faint),
+            Icon(Icons.edit_outlined, size: 16, color: Uni.faint),
           ],
         ),
       ),

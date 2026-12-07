@@ -254,7 +254,7 @@ class UniPitch extends StatelessWidget {
                     height: badge,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isCaptain ? Uni.gold : const Color(0xFF141414),
+                      color: isCaptain ? Uni.gold : Color(0xFF141414),
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 1),
                     ),
@@ -590,7 +590,7 @@ class _PitchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final bg = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Uni.pitch1, Uni.pitch2],

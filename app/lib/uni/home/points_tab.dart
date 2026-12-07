@@ -34,7 +34,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
     final squadAsync = ref.watch(uniSquadProvider);
 
     return gwsAsync.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: Uni.lime),
       ),
       error: (e, _) => _retry(() => ref.invalidate(uniGameweeksProvider)),
@@ -50,7 +50,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
         final gw = gws[index];
 
         return squadAsync.when(
-          loading: () => const Center(
+          loading: () => Center(
             child: CircularProgressIndicator(color: Uni.lime),
           ),
           error: (e, _) => _retry(() => ref.invalidate(uniSquadProvider)),
@@ -116,7 +116,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.hourglass_top_rounded,
+                          Icon(Icons.hourglass_top_rounded,
                               size: 16, color: Uni.dim),
                           const SizedBox(width: 7),
                           Expanded(

@@ -150,7 +150,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         },
                   activeTrackColor: Uni.lime.withValues(alpha: 0.35),
                   activeThumbColor: Uni.lime,
-                  secondary: const Icon(Icons.system_update_alt_rounded,
+                  secondary: Icon(Icons.system_update_alt_rounded,
                       size: 19, color: Uni.dim),
                   title: Text('Automatic updates', style: Uni.body(13.5)),
                   subtitle: Text(
@@ -171,11 +171,37 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   activeTrackColor: Uni.lime.withValues(alpha: 0.35),
                   activeThumbColor: Uni.lime,
                   secondary:
-                      const Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
+                      Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
                   title: Text('Keep me signed in', style: Uni.body(13.5)),
                   subtitle: Text(
                     'Takes effect the next time the app starts.',
                     style: Uni.body(9.5, color: Uni.faint),
+                  ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.brightness_6_rounded,
+                              size: 19, color: Uni.dim),
+                          const SizedBox(width: 12),
+                          Text('Appearance', style: Uni.body(13.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      _ThemeSeg(
+                        mode: settings?.themeMode ?? ThemeMode.system,
+                        onChanged: settings == null
+                            ? null
+                            : (m) => ref
+                                .read(uniSettingsProvider.notifier)
+                                .setThemeMode(m),
+                      ),
+                    ],
                   ),
                 ),
                 const Divider(),
@@ -270,7 +296,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               ),
               trailing ??
                   (onTap != null
-                      ? const Icon(Icons.chevron_right, size: 18, color: Uni.faint)
+                      ? Icon(Icons.chevron_right, size: 18, color: Uni.faint)
                       : const SizedBox.shrink()),
             ],
           ),
@@ -320,7 +346,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         width: 6,
                         height: 6,
                         margin: const EdgeInsets.only(top: 5, right: 8),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                             color: Uni.lime, shape: BoxShape.circle),
                       ),
                       Expanded(
@@ -351,5 +377,69 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     if (words.isEmpty) return 'U';
     if (words.length == 1) return words.first.substring(0, 1).toUpperCase();
     return '${words[0][0]}${words[1][0]}'.toUpperCase();
+  }
+}
+
+/// System / Light / Dark segmented control (44px targets).
+class _ThemeSeg extends StatelessWidget {
+  const _ThemeSeg({required this.mode, required this.onChanged});
+
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode>? onChanged;
+
+  static const _opts = [
+    (ThemeMode.system, 'System', Icons.brightness_auto_rounded),
+    (ThemeMode.light, 'Light', Icons.light_mode_rounded),
+    (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Uni.surface2,
+        borderRadius: BorderRadius.circular(Uni.rBtn),
+      ),
+      child: Row(
+        children: [
+          for (final o in _opts)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: mode == o.$1,
+                label: '${o.$2} theme',
+                child: InkWell(
+                  onTap: onChanged == null ? null : () => onChanged!(o.$1),
+                  borderRadius: BorderRadius.circular(Uni.rCardSm),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: mode == o.$1 ? Uni.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Uni.rCardSm),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(o.$3,
+                            size: 16,
+                            color: mode == o.$1 ? Uni.onAccent : Uni.dim),
+                        const SizedBox(width: 6),
+                        Text(
+                          o.$2,
+                          style: Uni.body(12,
+                              weight: FontWeight.w700,
+                              color: mode == o.$1 ? Uni.onAccent : Uni.dim),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

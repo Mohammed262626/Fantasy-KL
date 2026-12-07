@@ -296,12 +296,12 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: FilledButton(
                               onPressed: _loading ? null : _submit,
                               child: _loading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Color(0xFF10170D),
+                                        color: Uni.onAccent,
                                       ),
                                     )
                                   : Text(_isLogin ? 'Sign in' : 'Create account'),
@@ -357,7 +357,7 @@ class _AuthScreenState extends State<AuthScreen> {
             child: Text(
               label,
               style: Uni.title(12.5,
-                  color: active ? const Color(0xFF10170D) : Uni.dim),
+                  color: active ? Uni.onAccent : Uni.dim),
             ),
           ),
         ),
@@ -396,7 +396,7 @@ class _AuthScreenState extends State<AuthScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, size: 16, color: Uni.red),
+          Icon(Icons.error_outline, size: 16, color: Uni.red),
           const SizedBox(width: 7),
           Expanded(child: Text(text, style: Uni.body(11.5, color: Uni.red))),
         ],

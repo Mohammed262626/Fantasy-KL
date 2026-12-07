@@ -21,11 +21,11 @@ class FeedScreen extends ConsumerWidget {
         IconButton(
           tooltip: 'Refresh',
           onPressed: () => ref.invalidate(uniPostsProvider),
-          icon: const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+          icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
         ),
       ],
       child: postsAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: Uni.lime),
         ),
         error: (e, _) => Center(
@@ -76,7 +76,7 @@ class _PostCard extends StatelessWidget {
                 errorBuilder: (_, _, _) => Container(
                   color: Uni.surface2,
                   alignment: Alignment.center,
-                  child: const Icon(Icons.image_not_supported_outlined,
+                  child: Icon(Icons.image_not_supported_outlined,
                       size: 26, color: Uni.faint),
                 ),
               ),
@@ -91,7 +91,7 @@ class _PostCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                           color: Uni.lime, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 6),

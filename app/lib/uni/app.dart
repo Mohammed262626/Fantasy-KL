@@ -2,33 +2,72 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router.dart';
+import 'settings.dart';
 import 'theme.dart';
 
-class UniApp extends ConsumerWidget {
+class UniApp extends ConsumerStatefulWidget {
   const UniApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = buildUniTheme();
+  ConsumerState<UniApp> createState() => _UniAppState();
+}
+
+class _UniAppState extends ConsumerState<UniApp> with WidgetsBindingObserver {
+  Brightness _platform =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    setState(() {
+      _platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mode =
+        ref.watch(uniSettingsProvider).value?.themeMode ?? ThemeMode.system;
+    final brightness = switch (mode) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => _platform,
+    };
+    final theme = buildUniTheme(brightness);
+
     return MaterialApp.router(
       title: 'University Fantasy League',
       debugShowCheckedModeBanner: false,
       theme: theme,
       darkTheme: theme,
-      themeMode: ThemeMode.dark,
+      themeMode:
+          brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       routerConfig: ref.watch(uniRouterProvider),
-      // Tablets keep the phone composition, centred, instead of stretching
-      // text and lists across the whole width.
+      // Content column: phones full width, tablets 54rem, large 48rem —
+      // centred so text and lists never stretch edge to edge.
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         return LayoutBuilder(
           builder: (context, constraints) {
-            if (constraints.maxWidth <= 600) return child;
+            final w = constraints.maxWidth;
+            final maxW = w >= 1100 ? 768.0 : (w >= 700 ? 864.0 : 736.0);
+            if (w <= maxW) return child;
             return ColoredBox(
               color: Uni.bg,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 700),
+                  constraints: BoxConstraints(maxWidth: maxW),
                   child: child,
                 ),
               ),

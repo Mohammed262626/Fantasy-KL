@@ -167,7 +167,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             _header(),
             Expanded(
               child: playersAsync.when(
-                loading: () => const Center(
+                loading: () => Center(
                   child: CircularProgressIndicator(color: Uni.lime),
                 ),
                 error: (e, _) => Center(
@@ -176,7 +176,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.cloud_off_rounded,
+                        Icon(Icons.cloud_off_rounded,
                             size: 34, color: Uni.dim),
                         const SizedBox(height: 10),
                         Text('Could not load the player market.',
@@ -223,7 +223,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
               IconButton(
                 tooltip: 'Sign out',
                 onPressed: _logout,
-                icon: const Icon(Icons.logout, size: 20, color: Uni.dim),
+                icon: Icon(Icons.logout, size: 20, color: Uni.dim),
               ),
             ],
           ),
@@ -493,7 +493,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                           pos == 'ALL' ? 'ALL' : pos,
                           style: Uni.title(10.5,
                               color: _pos == pos
-                                  ? const Color(0xFF10170D)
+                                  ? Uni.onAccent
                                   : Uni.dim),
                         ),
                       ),
@@ -640,7 +640,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 ),
                 child: Icon(picked ? Icons.check : Icons.add,
                     size: 15,
-                    color: picked ? const Color(0xFF10170D) : Uni.dim),
+                    color: picked ? Uni.onAccent : Uni.dim),
               ),
             ],
           ),
@@ -661,7 +661,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   Widget _confirmBar() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Uni.surface,
         border: Border(top: BorderSide(color: Uni.line)),
       ),
@@ -674,7 +674,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             if (_error != null) ...[
               Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 15, color: Uni.red),
+                  Icon(Icons.error_outline, size: 15, color: Uni.red),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(_error!,
@@ -704,12 +704,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     child: _saving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFF10170D),
+                              color: Uni.onAccent,
                             ),
                           )
                         : Text(
@@ -735,7 +735,7 @@ class _PitchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final bg = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [Uni.pitch1, Uni.pitch2],

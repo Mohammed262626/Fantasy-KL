@@ -36,7 +36,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     final gw = ref.watch(uniCurrentGameweekProvider).value;
 
     return squadAsync.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: Uni.lime),
       ),
       error: (e, _) => Center(
@@ -94,7 +94,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.lock_clock, size: 16, color: Uni.amber),
+                            Icon(Icons.lock_clock, size: 16, color: Uni.amber),
                             const SizedBox(width: 7),
                             Expanded(
                               child: Text(
@@ -195,13 +195,13 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Uni.surface2,
                 border: Border(bottom: BorderSide(color: Uni.line)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.swap_horiz, size: 16, color: Uni.lime),
+                  Icon(Icons.swap_horiz, size: 16, color: Uni.lime),
                   const SizedBox(width: 6),
                   Text('Pending transfers', style: Uni.title(12.5)),
                   const Spacer(),
@@ -230,7 +230,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.arrow_downward,
+                    Icon(Icons.arrow_downward,
                         size: 12, color: Uni.red),
                     const SizedBox(width: 4),
                     Expanded(
@@ -246,7 +246,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                 const SizedBox(height: 5),
                 Row(
                   children: [
-                    const Icon(Icons.arrow_upward, size: 12, color: Uni.green),
+                    Icon(Icons.arrow_upward, size: 12, color: Uni.green),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(p.inPlayer.name,
@@ -264,7 +264,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
           IconButton(
             tooltip: 'Remove',
             onPressed: () => setState(() => _pending.removeAt(index)),
-            icon: const Icon(Icons.close, size: 17, color: Uni.faint),
+            icon: Icon(Icons.close, size: 17, color: Uni.faint),
           ),
         ],
       ),
@@ -284,7 +284,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         !locked && !_saving && _pending.isNotEmpty && bank >= -0.001;
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Uni.surface,
         border: Border(top: BorderSide(color: Uni.line)),
       ),
@@ -297,7 +297,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
             if (_error != null) ...[
               Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 14, color: Uni.red),
+                  Icon(Icons.error_outline, size: 14, color: Uni.red),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(_error!, style: Uni.body(10.5, color: Uni.red)),
@@ -328,12 +328,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF10170D),
+                          color: Uni.onAccent,
                         ),
                       )
                     : Text(

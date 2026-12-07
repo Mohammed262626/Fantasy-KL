@@ -38,7 +38,7 @@ class AdminFeedTab extends ConsumerWidget {
         ),
         Expanded(
           child: postsAsync.when(
-            loading: () => const Center(
+            loading: () => Center(
               child: CircularProgressIndicator(color: Uni.lime),
             ),
             error: (e, _) => Center(
@@ -131,13 +131,13 @@ class AdminFeedTab extends ConsumerWidget {
             tooltip: 'Edit post',
             visualDensity: VisualDensity.compact,
             onPressed: () => _compose(context, ref, p),
-            icon: const Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
+            icon: Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
           ),
           IconButton(
             tooltip: 'Delete post',
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(context, ref, p),
-            icon: const Icon(Icons.delete_outline, size: 17, color: Uni.red),
+            icon: Icon(Icons.delete_outline, size: 17, color: Uni.red),
           ),
         ],
       ),

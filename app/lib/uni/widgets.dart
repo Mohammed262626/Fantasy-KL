@@ -52,7 +52,7 @@ class PitchBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: Uni.bg),
+        ColoredBox(color: Uni.bg),
         Opacity(opacity: opacity, child: CustomPaint(painter: _StripePainter())),
         Positioned.fill(
           child: DecoratedBox(
@@ -106,10 +106,31 @@ class UniPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: Uni.title(20)),
+                      Text(title, style: Uni.title(21)),
                       if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: Uni.body(11.5, color: Uni.dim)),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              margin: const EdgeInsetsDirectional.only(end: 6),
+                              decoration: BoxDecoration(
+                                color: Uni.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            Flexible(
+                              child: Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Uni.body(11.5,
+                                    color: Uni.dim, weight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ],
                   ),
@@ -237,7 +258,7 @@ class _MiniPitchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final g = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [Uni.pitch1, Uni.pitch2],

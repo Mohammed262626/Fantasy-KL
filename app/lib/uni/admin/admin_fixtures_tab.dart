@@ -105,7 +105,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
         ),
         Expanded(
           child: fixturesAsync.when(
-            loading: () => const Center(
+            loading: () => Center(
               child: CircularProgressIndicator(color: Uni.lime),
             ),
             error: (e, _) => Center(
@@ -217,7 +217,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
             tooltip: 'Enter final score',
             visualDensity: VisualDensity.compact,
             onPressed: () => _score(f),
-            icon: const Icon(Icons.scoreboard_outlined,
+            icon: Icon(Icons.scoreboard_outlined,
                 size: 17, color: Uni.green),
           ),
           IconButton(
@@ -229,13 +229,13 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
               f,
               f.gameweekId,
             ),
-            icon: const Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
+            icon: Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
           ),
           IconButton(
             tooltip: 'Delete fixture',
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(f),
-            icon: const Icon(Icons.delete_outline, size: 17, color: Uni.red),
+            icon: Icon(Icons.delete_outline, size: 17, color: Uni.red),
           ),
         ],
       ),

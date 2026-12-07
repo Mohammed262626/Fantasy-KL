@@ -106,7 +106,7 @@ class AdminGameweeksTab extends ConsumerWidget {
           PopupMenuButton<String>(
             tooltip: 'Gameweek actions',
             color: Uni.surface2,
-            icon: const Icon(Icons.more_vert, size: 19, color: Uni.dim),
+            icon: Icon(Icons.more_vert, size: 19, color: Uni.dim),
             onSelected: (v) => _action(context, ref, gw, v),
             itemBuilder: (context) => [
               _item('edit', Icons.edit_outlined, 'Edit'),

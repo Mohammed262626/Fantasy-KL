@@ -570,7 +570,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         ),
         child: Text(letter,
             style: Uni.num(10,
-                color: bg == Uni.gold ? const Color(0xFF141414) : Colors.white,
+                color: bg == Uni.gold ? Color(0xFF141414) : Colors.white,
                 weight: FontWeight.w800)),
       );
 
@@ -596,7 +596,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     final difficulty = ref.watch(uniClubDifficultyProvider).value ?? const {};
 
     return squadAsync.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: Uni.lime),
       ),
       error: (e, _) => _Message(
@@ -691,7 +691,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
   Widget _saveBar(UniSquad squad, bool locked) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Uni.surface,
         border: Border(top: BorderSide(color: Uni.line)),
       ),
@@ -713,7 +713,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
               tooltip: 'Discard unsaved changes',
               onPressed: _saving ? null : () => _discard(squad),
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.undo_rounded, size: 18, color: Uni.dim),
+              icon: Icon(Icons.undo_rounded, size: 18, color: Uni.dim),
             ),
             FilledButton(
               onPressed: _saving || locked ? null : () => _save(squad),
@@ -722,12 +722,12 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
               ),
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFF10170D),
+                        color: Uni.onAccent,
                       ),
                     )
                   : Text(locked ? 'Locked' : 'Save lineup'),
@@ -821,7 +821,7 @@ class _LockedBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.lock_clock, size: 16, color: Uni.amber),
+          Icon(Icons.lock_clock, size: 16, color: Uni.amber),
           const SizedBox(width: 7),
           Expanded(
             child: Text('Deadline passed — swaps and captain changes are locked.',
@@ -861,7 +861,7 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 10),
         item('Hard', Uni.red),
         const Spacer(),
-        const Icon(Icons.star_rounded, size: 12, color: Uni.gold),
+        Icon(Icons.star_rounded, size: 12, color: Uni.gold),
         const SizedBox(width: 2),
         Flexible(
           child: Text('Star = best value',

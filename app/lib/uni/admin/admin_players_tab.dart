@@ -201,13 +201,13 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
             tooltip: 'Edit player',
             visualDensity: VisualDensity.compact,
             onPressed: () => _edit(clubs, p),
-            icon: const Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
+            icon: Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
           ),
           IconButton(
             tooltip: 'Delete player',
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(p),
-            icon: const Icon(Icons.delete_outline, size: 17, color: Uni.red),
+            icon: Icon(Icons.delete_outline, size: 17, color: Uni.red),
           ),
         ],
       ),
@@ -469,11 +469,11 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         FilledButton(
           onPressed: _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Color(0xFF10170D)),
+                      strokeWidth: 2, color: Uni.onAccent),
                 )
               : Text(widget.player == null ? 'Add' : 'Save'),
         ),

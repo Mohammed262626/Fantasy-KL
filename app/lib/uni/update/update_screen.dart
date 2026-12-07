@@ -56,7 +56,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.system_update_alt_rounded,
+                      Icon(Icons.system_update_alt_rounded,
                           size: 20, color: Uni.lime),
                       const SizedBox(width: 8),
                       Expanded(
@@ -154,7 +154,7 @@ class UniUpdateScreen extends ConsumerWidget {
                     ref.read(updaterProvider.notifier).start(release, apk),
                 icon: const Icon(Icons.download_rounded, size: 18),
                 label: Text('Download ${_mb(apk.size)}',
-                    style: Uni.title(12.5, color: const Color(0xFF10170D))),
+                    style: Uni.title(12.5, color: Uni.onAccent)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -211,7 +211,7 @@ class UniUpdateScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
+                Icon(Icons.check_circle_rounded,
                     size: 17, color: Uni.green),
                 const SizedBox(width: 6),
                 Text('Downloaded and verified',
@@ -225,7 +225,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 onPressed: () => _install(context, state.path),
                 icon: const Icon(Icons.install_mobile_rounded, size: 18),
                 label: Text('Install update',
-                    style: Uni.title(12.5, color: const Color(0xFF10170D))),
+                    style: Uni.title(12.5, color: Uni.onAccent)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),

@@ -87,7 +87,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   tooltip: 'Refresh',
                   onPressed: _refreshing ? null : _refresh,
                   icon: _refreshing
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 17,
                           height: 17,
                           child: CircularProgressIndicator(
@@ -95,7 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             color: Uni.lime,
                           ),
                         )
-                      : const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+                      : Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
                 ),
               ],
             ),
@@ -146,7 +146,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Text(
                     _tabs[i],
                     style: Uni.title(12.5,
-                        color: _tab == i ? const Color(0xFF10170D) : Uni.dim),
+                        color: _tab == i ? Uni.onAccent : Uni.dim),
                   ),
                 ),
               ),

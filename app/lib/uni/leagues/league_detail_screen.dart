@@ -33,7 +33,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                 children: [
                   IconButton(
                     onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back_rounded,
+                    icon: Icon(Icons.arrow_back_rounded,
                         size: 21, color: Uni.dim),
                   ),
                   Expanded(
@@ -60,7 +60,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                       ref.invalidate(uniLeaguesProvider);
                       ref.invalidate(uniMembershipsProvider);
                     },
-                    icon: const Icon(Icons.refresh_rounded,
+                    icon: Icon(Icons.refresh_rounded,
                         size: 20, color: Uni.dim),
                   ),
                 ],
@@ -76,7 +76,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                 },
                 child: standingsAsync.when(
                   loading: () => ListView(
-                    children: const [
+                    children: [
                       SizedBox(height: 180),
                       Center(
                           child: CircularProgressIndicator(color: Uni.lime)),
@@ -110,7 +110,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.info_outline,
+                              Icon(Icons.info_outline,
                                   size: 15, color: Uni.amber),
                               const SizedBox(width: 7),
                               Expanded(
@@ -136,7 +136,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 8),
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   color: Uni.surface2,
                                   border:
                                       Border(bottom: BorderSide(color: Uni.line)),
@@ -192,11 +192,11 @@ class LeagueDetailScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: me ? const Color(0xFF242019) : Uni.surface,
-        border: Border(
-          bottom: const BorderSide(color: Color(0x22F6F1E7)),
-          left: me
-              ? const BorderSide(color: Uni.lime, width: 3)
+        color: me ? Uni.accent.withValues(alpha: 0.14) : Uni.surface,
+        border: BorderDirectional(
+          bottom: BorderSide(color: Uni.line),
+          start: me
+              ? BorderSide(color: Uni.accent, width: 3)
               : BorderSide.none,
         ),
       ),

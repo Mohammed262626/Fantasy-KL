@@ -77,7 +77,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
         ],
       ),
       body: playersAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(color: Uni.lime),
         ),
         error: (e, _) => Center(
@@ -195,7 +195,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
   ) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Uni.line)),
       ),
       child: Column(
@@ -208,11 +208,11 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
             decoration: InputDecoration(
               isDense: true,
               hintText: 'Search by name',
-              prefixIcon: const Icon(Icons.search, size: 18, color: Uni.faint),
+              prefixIcon: Icon(Icons.search, size: 18, color: Uni.faint),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: Uni.faint),
+                      icon: Icon(Icons.close, size: 16, color: Uni.faint),
                       onPressed: () => setState(_search.clear),
                     ),
             ),

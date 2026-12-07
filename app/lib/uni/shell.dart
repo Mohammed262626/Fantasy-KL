@@ -8,6 +8,9 @@ import 'update/update_banner.dart';
 /// Bottom-nav shell: Home, Leagues, Fixtures, Feed, More.
 /// Branches are kept alive (IndexedStack) so staged changes and scroll
 /// positions survive tab switches. A pinned update banner sits above them.
+///
+/// The nav is a floating capsule (0.75rem from the edges) with a soft shadow,
+/// the active tab tinted with the accent at 16%.
 class UniShell extends ConsumerWidget {
   const UniShell({super.key, required this.navigationShell});
 
@@ -46,15 +49,18 @@ class UniShell extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Uni.surface,
-          border: Border(top: BorderSide(color: Uni.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: Uni.navBarHeight,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: Uni.surface,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: Uni.line),
+              boxShadow: Uni.floatShadow,
+            ),
             child: Row(
               children: [
                 for (var i = 0; i < _items.length; i++)
@@ -93,32 +99,42 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? Uni.lime : Uni.faint;
-    return InkWell(
-      onTap: onTap,
-      splashColor: Uni.lime.withValues(alpha: 0.08),
-      highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 21, color: color),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: Uni.body(9.5,
-                color: color, weight: active ? FontWeight.w700 : FontWeight.w500),
+    final color = active ? Uni.accent : Uni.dim;
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        splashColor: Uni.accent.withValues(alpha: 0.10),
+        highlightColor: Colors.transparent,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          constraints: const BoxConstraints(minHeight: 52),
+          decoration: BoxDecoration(
+            color: active
+                ? Uni.accent.withValues(alpha: 0.16)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(height: 3),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: active ? 16 : 0,
-            height: 2.5,
-            decoration: BoxDecoration(
-              color: Uni.lime,
-              borderRadius: BorderRadius.circular(2),
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Uni.body(10.5,
+                    color: color,
+                    weight: active ? FontWeight.w800 : FontWeight.w600),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -31,7 +31,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
         IconButton(
           tooltip: 'Refresh',
           onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+          icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
         ),
       ],
       child: Column(
@@ -85,7 +85,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: Uni.title(12,
                     color: _tab == index
-                        ? const Color(0xFF10170D)
+                        ? Uni.onAccent
                         : Uni.dim),
               ),
             ),
@@ -114,7 +114,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     required String empty,
   }) {
     return async.when(
-      loading: () => const Center(
+      loading: () => Center(
         child: CircularProgressIndicator(color: Uni.lime),
       ),
       error: (e, _) => _message(
@@ -246,7 +246,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
           padding: const EdgeInsets.fromLTRB(28, 60, 28, 20),
           child: Column(
             children: [
-              const Icon(Icons.emoji_events_outlined, size: 34, color: Uni.dim),
+              Icon(Icons.emoji_events_outlined, size: 34, color: Uni.dim),
               const SizedBox(height: 10),
               Text(text, textAlign: TextAlign.center,
                   style: Uni.body(12, color: Uni.dim)),
