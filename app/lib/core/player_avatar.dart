@@ -119,9 +119,19 @@ class _Fallback extends StatelessWidget {
 
 /// Painted football shirt, shared by the pitch chips and the avatars.
 class JerseyPainter extends CustomPainter {
-  const JerseyPainter({required this.color, this.number, this.numberColor});
+  const JerseyPainter({
+    required this.color,
+    this.sleeveColor,
+    this.number,
+    this.numberColor,
+  });
 
   final Color color;
+
+  /// Sleeve colour (batch kit). When set the shirt is drawn with the body in
+  /// [color] and the sleeves in this colour, matching the design system's
+  /// horizontal kit gradient.
+  final Color? sleeveColor;
 
   /// Batch number printed on the chest (e.g. `29`).
   final String? number;
@@ -147,7 +157,25 @@ class JerseyPainter extends CustomPainter {
       ..lineTo(6 * sx, 16 * sy)
       ..close();
 
-    canvas.drawPath(body, Paint()..color = color);
+    final bodyPaint = Paint();
+    if (sleeveColor != null) {
+      bodyPaint.shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          sleeveColor!,
+          sleeveColor!,
+          color,
+          color,
+          sleeveColor!,
+          sleeveColor!,
+        ],
+        stops: const [0, 0.23, 0.23, 0.77, 0.77, 1],
+      ).createShader(Offset.zero & size);
+    } else {
+      bodyPaint.color = color;
+    }
+    canvas.drawPath(body, bodyPaint);
     canvas.drawPath(
       body,
       Paint()

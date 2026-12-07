@@ -194,7 +194,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('captain change is staged until Save lineup', (tester) async {
+  testWidgets('captain change is staged until Save team', (tester) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -203,7 +203,7 @@ void main() {
     await tester.pumpWidget(_scope(const MyTeamTab()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Save lineup'), findsNothing);
+    expect(find.text('Save team'), findsNothing);
 
     await tester.tap(find.text('(GK) Alpha Keeper'));
     await tester.pumpAndSettle();
@@ -211,7 +211,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unsaved changes'), findsOneWidget);
-    expect(find.text('Save lineup'), findsOneWidget);
+    expect(find.text('Save team'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -235,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Unsaved changes'), findsOneWidget);
-    expect(find.text('Save lineup'), findsOneWidget);
+    expect(find.text('Save team'), findsOneWidget);
     // Lima moved up to the GK row, Alpha moved down to the bench.
     expect(
       tester.getTopLeft(find.text('(GK) Lima Keeper')).dy,

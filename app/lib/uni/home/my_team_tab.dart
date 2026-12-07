@@ -630,8 +630,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                 builder: (context, box) {
                   final pitchHeight = box.maxHeight -
                       18 - // list padding
-                      (locked ? 58 : 0) - // locked banner
-                      46; // legend + gap
+                      (locked ? 58 : 0); // locked banner
                   return ListView(
                     padding: const EdgeInsets.only(top: 4, bottom: 18),
                     children: [
@@ -655,11 +654,6 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                         onDragEnded: _endDrag,
                         onSwap: (from, to) => _swap(squad, from, to),
                         onTap: (sp) => _openActions(squad, sp, locked),
-                      ),
-                      const SizedBox(height: 10),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 18),
-                        child: _Legend(),
                       ),
                     ],
                   );
@@ -710,7 +704,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                       color: locked ? Uni.red : Uni.amber)),
             ),
             IconButton(
-              tooltip: 'Discard unsaved changes',
+              tooltip: 'Reset unsaved changes',
               onPressed: _saving ? null : () => _discard(squad),
               visualDensity: VisualDensity.compact,
               icon: Icon(Icons.undo_rounded, size: 18, color: Uni.dim),
@@ -730,7 +724,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                         color: Uni.onAccent,
                       ),
                     )
-                  : Text(locked ? 'Locked' : 'Save lineup'),
+                  : Text(locked ? 'Locked' : 'Save team'),
             ),
           ],
         ),
@@ -829,47 +823,6 @@ class _LockedBanner extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget seg(Color c) => Container(
-          width: 12,
-          height: 3,
-          margin: const EdgeInsets.only(right: 3),
-          decoration: BoxDecoration(
-            color: c,
-            borderRadius: BorderRadius.circular(1),
-          ),
-        );
-    Widget item(String label, Color c) => Row(
-          children: [
-            seg(c),
-            Text(label, style: Uni.body(9, color: Uni.faint)),
-          ],
-        );
-    return Row(
-      children: [
-        item('Easy', Uni.green),
-        const SizedBox(width: 10),
-        item('Medium', Uni.amber),
-        const SizedBox(width: 10),
-        item('Hard', Uni.red),
-        const Spacer(),
-        Icon(Icons.star_rounded, size: 12, color: Uni.gold),
-        const SizedBox(width: 2),
-        Flexible(
-          child: Text('Star = best value',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Uni.body(9, color: Uni.faint)),
-        ),
-      ],
     );
   }
 }
