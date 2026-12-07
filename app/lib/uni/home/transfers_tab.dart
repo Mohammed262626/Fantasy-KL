@@ -26,6 +26,7 @@ class TransfersTab extends ConsumerStatefulWidget {
 class _TransfersTabState extends ConsumerState<TransfersTab> {
   final List<_Pending> _pending = [];
   bool _saving = false;
+  String? _squadId;
 
   double get _netSpend => _pending.fold<double>(
       0, (s, p) => s + p.inPlayer.price - p.out.purchasePrice);
@@ -47,6 +48,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       ),
       data: (squad) {
         if (squad == null) return const Center(child: Text('No squad yet.'));
+        // A different manager's squad: drop any staged deals from the previous
+        // account so they can never appear under the new one.
+        if (_squadId != null && _squadId != squad.id) {
+          _pending.clear();
+        }
+        _squadId = squad.id;
         final locked = gw?.isLocked ?? false;
         final pendingOut = _pending.map((p) => p.out.player.id).toSet();
         final bank = squad.bank - _netSpend;

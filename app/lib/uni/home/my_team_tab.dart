@@ -54,6 +54,16 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
   void _syncFromSquad(UniSquad s) {
     final sig = _signature(s);
+    // Switching accounts must never carry the previous manager's staged
+    // lineup: drop local edits the moment the squad belongs to another user.
+    if (_userId != null && _userId != s.userId) {
+      _starters = null;
+      _bench = null;
+      _captain = null;
+      _vice = null;
+      _synced = null;
+      _draftTried = false;
+    }
     _squadId = s.id;
     _userId = s.userId;
     if (_starters != null && _isDirty(s)) return; // keep unsaved edits

@@ -21,9 +21,9 @@ import 'update/update_screen.dart';
 final uniRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   final sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
-    // A different user (or a sign-out) must not inherit the previous squad.
-    ref.invalidate(uniSquadProvider);
-    ref.invalidate(uniMembershipsProvider);
+    // A different user (or a sign-out) must not inherit any of the previous
+    // account's cached data — squad, profile, admin flag, staged transfers…
+    invalidateUniUserData(ref.invalidate);
     refresh.value++;
   });
 

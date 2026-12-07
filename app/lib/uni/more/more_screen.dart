@@ -24,6 +24,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
     await Supabase.instance.client.auth.signOut();
+    // The router's auth listener also clears these; doing it here as well keeps
+    // the admin flag/profile from flashing on the login screen.
+    invalidateUniUserData(ref.invalidate);
     // The router's auth listener returns to /login.
   }
 

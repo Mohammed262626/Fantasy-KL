@@ -1,6 +1,7 @@
 // Riverpod providers for the University Fantasy League app.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -342,11 +343,20 @@ final uniIsAdminProvider = FutureProvider<bool>((ref) async {
   return value == true;
 });
 
-/// Invalidate all user-scoped caches (called on auth changes / after writes).
-void invalidateUniUserData(WidgetRef ref) {
-  ref.invalidate(uniSquadProvider);
-  ref.invalidate(uniMembershipsProvider);
-  ref.invalidate(uniTransfersProvider);
+/// Invalidate every cache that belongs to the signed-in manager.
+///
+/// Call with `ref.invalidate` from a provider or a widget. It runs on auth
+/// changes so that signing out of one account and into another can never
+/// surface the previous account's squad, profile, admin flag or staged deals.
+/// Keep this list in sync with the user-scoped providers.
+void invalidateUniUserData(void Function(ProviderOrFamily) invalidate) {
+  invalidate(uniEmailProvider);
+  invalidate(uniTeamNameProvider);
+  invalidate(uniProfileProvider);
+  invalidate(uniIsAdminProvider);
+  invalidate(uniSquadProvider);
+  invalidate(uniMembershipsProvider);
+  invalidate(uniTransfersProvider);
 }
 class _TotalsBuilder {
   int points = 0;
