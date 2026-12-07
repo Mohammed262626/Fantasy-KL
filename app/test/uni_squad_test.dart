@@ -76,7 +76,7 @@ void main() {
     expect(find.text('£100.0m'), findsWidgets);
     expect(find.text('0/15'), findsOneWidget);
     expect(find.text('Player market'), findsOneWidget);
-    expect(find.text('15 players to go'), findsOneWidget);
+    expect(find.text('Pick 15 more players'), findsOneWidget);
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('1/15'), findsOneWidget);
     expect(find.text('£96.0m'), findsWidgets);
     expect(find.text('PICKED'), findsOneWidget);
-    expect(find.text('14 players to go'), findsOneWidget);
+    expect(find.text('Pick 14 more players'), findsOneWidget);
 
     await _tapRow(tester, 'Alpha GK');
     expect(find.text('0/15'), findsOneWidget);

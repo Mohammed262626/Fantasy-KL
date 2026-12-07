@@ -4,6 +4,81 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
+/// Shows [message] as a floating toast in the bottom corner: an icon, the
+/// message and a dismiss button. Errors use the warn colour and are surfaced
+/// here rather than inline. Auto-dismisses after 4 seconds.
+void showUniToast(BuildContext context, String message, {bool error = false}) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.clearSnackBars();
+  messenger.showSnackBar(
+    SnackBar(
+      width: 256,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      content: Row(
+        children: [
+          Icon(
+            error
+                ? Icons.error_outline_rounded
+                : Icons.check_circle_outline_rounded,
+            size: 17,
+            color: error ? Uni.warn : Uni.accent,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: Uni.body(12.5))),
+          InkWell(
+            onTap: messenger.hideCurrentSnackBar,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(Icons.close_rounded, size: 15, color: Uni.faint),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A modal sheet that becomes a centred card on wide screens (≥700px).
+///
+/// Below 700px it is a normal bottom sheet; at or above it renders a floating
+/// card capped at 560px so the same content reads well on tablets. The route
+/// is modal, so focus is trapped and Esc/backdrop dismissal still works.
+Future<T?> showUniSheet<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext context) builder,
+}) {
+  final wide = MediaQuery.sizeOf(context).width >= 700;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: wide ? Colors.transparent : Uni.surface,
+    barrierColor: Colors.black.withValues(alpha: 0.5),
+    constraints: wide ? const BoxConstraints(maxWidth: 560) : null,
+    shape: wide
+        ? null
+        : const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
+          ),
+    builder: (ctx) {
+      if (!wide) return builder(ctx);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Material(
+            color: Uni.surface,
+            borderRadius: BorderRadius.circular(Uni.rSheet),
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(child: builder(ctx)),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// Brand mark: a lime ring with a pitch inside.
 class UniLogo extends StatelessWidget {
   const UniLogo({super.key, this.size = 72});
@@ -227,7 +302,7 @@ class _StripePainter extends CustomPainter {
     }
 
     final line = Paint()
-      ..color = Colors.white.withValues(alpha: 0.16)
+      ..color = Uni.text.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     final s = size.width / 360.0;
@@ -265,7 +340,7 @@ class _MiniPitchPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRect(rect, g);
     final line = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
+      ..color = Uni.text.withValues(alpha: 0.22)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawLine(

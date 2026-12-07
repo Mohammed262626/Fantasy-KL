@@ -7,6 +7,7 @@ import '../../core/player_avatar.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Screen 1 — first-time Squad Selection.
 ///
@@ -33,7 +34,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   String _pos = 'ALL';
   String? _club;
   bool _saving = false;
-  String? _error;
 
   int _count(String pos) => _picked.where((p) => p.position == pos).length;
 
@@ -57,18 +57,13 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   String get _teamName => ref.read(uniTeamNameProvider);
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
-    );
-  }
+  void _toast(String message) => showUniToast(context, message);
 
   void _toggle(UniPlayer p) {
     final existing = _picked.indexWhere((e) => e.id == p.id);
     if (existing >= 0) {
       setState(() {
         _picked.removeAt(existing);
-        _error = null;
       });
       return;
     }
@@ -87,14 +82,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
     setState(() {
       _picked.add(p);
-      _error = null;
     });
   }
 
   void _clear() {
     setState(() {
       _picked.clear();
-      _error = null;
     });
   }
 
@@ -128,7 +121,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       _picked
         ..clear()
         ..addAll(picked);
-      _error = null;
     });
     if (picked.length < 15) {
       _toast('Auto-pick filled ${picked.length}/15 — finish the rest manually.');
@@ -137,13 +129,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   /// Final look before the one-time squad is written.
   Future<void> _review() async {
-    final ok = await showModalBottomSheet<bool>(
+    final ok = await showUniSheet<bool>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -203,7 +190,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
     if (!_valid || _saving) return;
     setState(() {
       _saving = true;
-      _error = null;
     });
 
     final starters = [
@@ -224,12 +210,11 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       await ref.read(uniSquadProvider.future);
       if (mounted) context.go('/');
     } on PostgrestException catch (e) {
-      if (mounted) {
-        setState(() => _error = _friendly(e.message));
-      }
+      if (mounted) showUniToast(context, _friendly(e.message), error: true);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not save the squad. Check your connection.');
+        showUniToast(context, 'Could not save the squad. Check your connection.',
+            error: true);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -818,19 +803,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_error != null) ...[
-              Row(
-                children: [
-                  Icon(Icons.error_outline, size: 15, color: Uni.red),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(_error!,
-                        style: Uni.body(10.5, color: Uni.red)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
             Row(
               children: [
                 Column(

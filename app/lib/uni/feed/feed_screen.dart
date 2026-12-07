@@ -204,13 +204,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _openPost(UniPost post, bool isUnread) async {
-    final action = await showModalBottomSheet<String>(
+    final action = await showUniSheet<String>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Column(
@@ -264,13 +259,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   }
 
   Future<void> _openFull(UniPost post) async {
-    await showModalBottomSheet<void>(
+    await showUniSheet<void>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -294,13 +284,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
   Future<void> _openSettings() async {
     final prefs = ref.read(uniFeedPrefsProvider).value ??
         const UniFeedPrefs(push: true, quietHours: false);
-    await showModalBottomSheet<void>(
+    await showUniSheet<void>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Uni.rSheet)),
-      ),
       builder: (ctx) => Consumer(
         builder: (ctx, ref, _) {
           final p = ref.watch(uniFeedPrefsProvider).value ?? prefs;

@@ -215,7 +215,8 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
   }
 
   Widget _side(UniClub? club, {required String fallback, required bool end}) {
-    final color = club?.color ?? Uni.green;
+    final digits = _digits(club?.shortName);
+    final (body, sleeve, numColor) = Uni.kit(int.tryParse(digits ?? '') ?? -1);
     return Row(
       mainAxisAlignment: end ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: [
@@ -225,9 +226,10 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
             height: 28,
             child: CustomPaint(
               painter: JerseyPainter(
-                color: color,
-                number: _digits(club?.shortName),
-                numberColor: Colors.white,
+                color: body,
+                sleeveColor: sleeve,
+                number: digits,
+                numberColor: numColor,
               ),
             ),
           ),
@@ -257,9 +259,10 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
             height: 28,
             child: CustomPaint(
               painter: JerseyPainter(
-                color: color,
-                number: _digits(club?.shortName),
-                numberColor: Colors.white,
+                color: body,
+                sleeveColor: sleeve,
+                number: digits,
+                numberColor: numColor,
               ),
             ),
           ),

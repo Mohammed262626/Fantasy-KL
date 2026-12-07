@@ -308,6 +308,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
     final reason = _reason(p);
     final enabled = reason == null;
     final t = totals ?? UniPlayerTotals.empty;
+    final (body, sleeve, num) = Uni.kit(int.tryParse(p.batch) ?? -1);
 
     return Opacity(
       opacity: enabled ? 1 : 0.5,
@@ -329,9 +330,10 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                   height: 30,
                   child: CustomPaint(
                     painter: JerseyPainter(
-                      color: p.club?.color ?? Uni.green,
+                      color: body,
+                      sleeveColor: sleeve,
                       number: _digits(p.club?.shortName),
-                      numberColor: Colors.white,
+                      numberColor: num,
                     ),
                   ),
                 ),

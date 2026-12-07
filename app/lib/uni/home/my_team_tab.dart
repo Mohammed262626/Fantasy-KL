@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'uni_pitch.dart';
 
 /// Home > My Team — next opponent + difficulty, drag-to-swap, C/V.
@@ -444,13 +445,8 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     final isVice = _vice == sp.player.id;
     final opp = ref.read(uniNextOpponentsProvider).value?[sp.player.clubId];
 
-    final action = await showModalBottomSheet<String>(
+    final action = await showUniSheet<String>(
       context: context,
-      backgroundColor: Uni.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Column(
@@ -493,7 +489,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                     ),
                   ),
                   if (isCaptain)
-                    _badge('C', Uni.gold)
+                    _badge('C', Uni.accent)
                   else if (isVice)
                     _badge('V', Uni.surface3),
                 ],
@@ -570,7 +566,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         ),
         child: Text(letter,
             style: Uni.num(10,
-                color: bg == Uni.gold ? Color(0xFF141414) : Colors.white,
+                color: bg == Uni.gold ? Uni.onAccent : Uni.text,
                 weight: FontWeight.w800)),
       );
 
@@ -735,12 +731,8 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   // ------------------------------------------------------------------- misc
 
   Future<void> _info(UniSquadPlayer sp) async {
-    await showModalBottomSheet<void>(
+    await showUniSheet<void>(
       context: context,
-      backgroundColor: Uni.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => SafeArea(
         top: false,
         child: Padding(
@@ -794,11 +786,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         _ => 'Could not update the squad ($raw).',
       };
 
-  void _snack(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
-    );
-  }
+  void _snack(BuildContext context, String text) => showUniToast(context, text);
 }
 
 class _LockedBanner extends StatelessWidget {
