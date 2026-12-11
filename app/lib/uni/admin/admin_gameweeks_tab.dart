@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 
 /// Admin > GWs: create, edit, delete, set current, finish, lock.
 class AdminGameweeksTab extends ConsumerWidget {
@@ -13,6 +14,7 @@ class AdminGameweeksTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final gws = ref.watch(uniGameweeksProvider).value ?? const <UniGameweek>[];
 
     return Column(
@@ -21,13 +23,13 @@ class AdminGameweeksTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
           child: Row(
             children: [
-              Text('${gws.length} gameweeks',
+              Text('${gws.length} ${s.t('gameweeks')}',
                   style: Uni.num(9, color: Uni.faint)),
               const Spacer(),
               FilledButton.icon(
                 onPressed: () => _create(context, ref, gws),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New GW'),
+                label: Text(s.t('New GW')),
                 style: FilledButton.styleFrom(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -59,6 +61,7 @@ class AdminGameweeksTab extends ConsumerWidget {
   }
 
   Widget _card(BuildContext context, WidgetRef ref, UniGameweek gw) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: Uni.card(
@@ -85,19 +88,19 @@ class AdminGameweeksTab extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Gameweek ${gw.number}', style: Uni.title(12.5)),
+                Text('${s.t('Gameweek')} ${gw.number}', style: Uni.title(12.5)),
                 Text(_deadline(gw.deadline),
                     style: Uni.body(9.5, color: Uni.dim)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    if (gw.isCurrent) _badge('CURRENT', Uni.accent),
-                    if (gw.isFinished) _badge('FINISHED', Uni.green),
+                    if (gw.isCurrent) _badge(s.t('CURRENT'), Uni.accent),
+                    if (gw.isFinished) _badge(s.t('FINISHED'), Uni.green),
                     if (!gw.isCurrent && !gw.isFinished)
-                      _badge('UPCOMING', Uni.dim),
+                      _badge(s.t('UPCOMING'), Uni.dim),
                     if (gw.transfersLocked) ...[
                       const SizedBox(width: 5),
-                      _badge('LOCKED', Uni.amber),
+                      _badge(s.t('LOCKED'), Uni.amber),
                     ],
                   ],
                 ),
@@ -105,25 +108,28 @@ class AdminGameweeksTab extends ConsumerWidget {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Gameweek actions',
+            tooltip: s.t('Gameweek actions'),
             color: Uni.surface2,
             icon: Icon(Icons.more_vert, size: 19, color: Uni.dim),
             onSelected: (v) => _action(context, ref, gw, v),
             itemBuilder: (context) => [
-              _item('edit', Icons.edit_outlined, 'Edit'),
+              _item('edit', Icons.edit_outlined, s.t('Edit')),
               if (!gw.isCurrent && !gw.isFinished)
-                _item('current', Icons.play_circle_outline, 'Set current'),
+                _item('current', Icons.play_circle_outline, s.t('Set current')),
               _item(
                 'finished',
                 gw.isFinished ? Icons.replay : Icons.flag_outlined,
-                gw.isFinished ? 'Reopen' : 'Mark finished',
+                gw.isFinished ? s.t('Reopen') : s.t('Mark finished'),
               ),
               _item(
                 'lock',
                 gw.transfersLocked ? Icons.lock_open : Icons.lock_outline,
-                gw.transfersLocked ? 'Unlock transfers' : 'Lock transfers',
+                gw.transfersLocked
+                    ? s.t('Unlock transfers')
+                    : s.t('Lock transfers'),
               ),
-              _item('delete', Icons.delete_outline, 'Delete', color: Uni.warn),
+              _item('delete', Icons.delete_outline, s.t('Delete'),
+                  color: Uni.warn),
             ],
           ),
         ],
@@ -225,16 +231,19 @@ class AdminGameweeksTab extends ConsumerWidget {
       ref.invalidate(uniGameweeksProvider);
       ref.invalidate(uniCurrentGameweekProvider);
       if (context.mounted) {
-        _snack(context,
-            existing == null ? 'Gameweek created.' : 'Gameweek updated.');
+        _snack(
+            context,
+            existing == null
+                ? AppStrings.of(context).t('Gameweek created.')
+                : AppStrings.of(context).t('Gameweek updated.'));
       }
     } on PostgrestException catch (e) {
       if (context.mounted) {
         _snack(
             context,
             e.message.contains('duplicate') || e.code == '23505'
-                ? 'That gameweek number already exists.'
-                : 'Could not save the gameweek.');
+                ? AppStrings.of(context).t('That gameweek number already exists.')
+                : AppStrings.of(context).t('Could not save the gameweek.'));
       }
     }
   }
@@ -252,10 +261,13 @@ class AdminGameweeksTab extends ConsumerWidget {
       ref.invalidate(uniGameweeksProvider);
       ref.invalidate(uniCurrentGameweekProvider);
       if (context.mounted) {
-        _snack(context, 'Gameweek ${gw.number} is now current.');
+        _snack(context,
+            '${AppStrings.of(context).t('Gameweek')} ${gw.number} ${AppStrings.of(context).t('is now current.')}');
       }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not open that gameweek.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not open that gameweek.'));
+      }
     }
   }
 
@@ -270,10 +282,14 @@ class AdminGameweeksTab extends ConsumerWidget {
       ref.invalidate(uniCurrentGameweekProvider);
       if (context.mounted) {
         _snack(context,
-            value ? 'Gameweek marked finished.' : 'Gameweek reopened.');
+            value
+                ? AppStrings.of(context).t('Gameweek marked finished.')
+                : AppStrings.of(context).t('Gameweek reopened.'));
       }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not update the gameweek.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not update the gameweek.'));
+      }
     }
   }
 
@@ -287,10 +303,14 @@ class AdminGameweeksTab extends ConsumerWidget {
       ref.invalidate(uniCurrentGameweekProvider);
       if (context.mounted) {
         _snack(context,
-            value ? 'Transfers locked.' : 'Transfers unlocked.');
+            value
+                ? AppStrings.of(context).t('Transfers locked.')
+                : AppStrings.of(context).t('Transfers unlocked.'));
       }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not update the lock.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not update the lock.'));
+      }
     }
   }
 
@@ -316,14 +336,15 @@ class AdminGameweeksTab extends ConsumerWidget {
     if (!context.mounted) return;
 
     final hasData = fixtures > 0 || stats > 0;
+    final s = AppStrings.of(context);
     final ok = await showUniConfirm(
       context,
-      title: 'Delete Gameweek ${gw.number}?',
+      title: '${s.t('Delete Gameweek')} ${gw.number}?',
       message: hasData
-          ? 'This gameweek has $fixtures fixture(s) and $stats stat line(s). '
-              'Deleting removes all of that data too.'
-          : 'This gameweek has no fixtures or stats yet.',
-      confirmLabel: hasData ? 'Delete with all data' : 'Delete',
+          ? '${s.t('This gameweek has')} $fixtures ${s.t('fixture(s) and')} $stats ${s.t('stat line(s). Deleting removes all of that data too.')}'
+          : s.t('This gameweek has no fixtures or stats yet.'),
+      confirmLabel:
+          hasData ? s.t('Delete with all data') : s.t('Delete'),
       danger: true,
     );
     if (!ok || !context.mounted) return;
@@ -334,9 +355,13 @@ class AdminGameweeksTab extends ConsumerWidget {
       ref.invalidate(uniCurrentGameweekProvider);
       ref.invalidate(uniFixturesProvider);
       ref.invalidate(uniPlayerStatsProvider);
-      if (context.mounted) _snack(context, 'Gameweek deleted.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Gameweek deleted.'));
+      }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not delete the gameweek.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not delete the gameweek.'));
+      }
     }
   }
 
@@ -403,12 +428,13 @@ class _GwDialogState extends State<_GwDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final editing = widget.existing != null;
     return UniSheetFrame(
-      title: editing ? 'Edit gameweek' : 'Create gameweek',
+      title: editing ? s.t('Edit gameweek') : s.t('Create gameweek'),
       subtitle: editing
-          ? 'Change the number or the deadline.'
-          : 'A new gameweek opens for the squad market.',
+          ? s.t('Change the number or the deadline.')
+          : s.t('A new gameweek opens for the squad market.'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -417,7 +443,7 @@ class _GwDialogState extends State<_GwDialog> {
             keyboardType: TextInputType.number,
             style: Uni.num(14),
             decoration: InputDecoration(
-              labelText: 'Number',
+              labelText: s.t('Number'),
               errorText: _error,
             ),
             onChanged: (_) {
@@ -449,7 +475,7 @@ class _GwDialogState extends State<_GwDialog> {
           const SizedBox(height: 6),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Text('All times are local; stored as UTC.',
+            child: Text(s.t('All times are local; stored as UTC.'),
                 style: Uni.body(9.5, color: Uni.faint)),
           ),
           if (_deadline.isBefore(DateTime.now())) ...[
@@ -457,7 +483,7 @@ class _GwDialogState extends State<_GwDialog> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                'This deadline is in the past — the gameweek will start locked.',
+                s.t('This deadline is in the past — the gameweek will start locked.'),
                 style: Uni.body(9.5, color: Uni.amber),
               ),
             ),
@@ -467,18 +493,19 @@ class _GwDialogState extends State<_GwDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(s.t('Cancel')),
         ),
         FilledButton(
           onPressed: () {
             final n = int.tryParse(_number.text.trim());
             if (n == null || n < 1) {
-              setState(() => _error = 'Enter a whole number of 1 or more.');
+              setState(
+                  () => _error = s.t('Enter a whole number of 1 or more.'));
               return;
             }
             Navigator.of(context).pop((number: n, deadline: _deadline));
           },
-          child: Text(editing ? 'Save' : 'Create'),
+          child: Text(editing ? s.t('Save') : s.t('Create')),
         ),
       ],
     );

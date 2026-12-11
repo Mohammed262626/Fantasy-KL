@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 
 enum _StatsFilter { all, entered, missing }
 
@@ -33,6 +34,8 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
     super.dispose();
   }
 
+  String _t(String key) => AppStrings.of(context).t(key);
+
   @override
   Widget build(BuildContext context) {
     final gws = ref.watch(uniGameweeksProvider).value ?? const <UniGameweek>[];
@@ -45,7 +48,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
 
     if (selected == null) {
       return Center(
-        child: Text('Create a gameweek first.',
+        child: Text(_t('Create a gameweek first.'),
             style: Uni.body(12, color: Uni.dim)),
       );
     }
@@ -111,7 +114,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               children: [
-                _chip('All matches', _fixtureId == null, () {
+                _chip(_t('All matches'), _fixtureId == null, () {
                   setState(() => _fixtureId = null);
                 }),
                 for (final f in fixtures)
@@ -137,17 +140,17 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
                   style: Uni.body(12.5),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Search players…',
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    hintText: _t('Search players…'),
+                    prefixIcon: const Icon(Icons.search, size: 18),
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${stats.length}/${players.length} entered',
+              Text('${stats.length}/${players.length} ${_t('entered')}',
                   style: Uni.num(9, color: Uni.faint)),
             ],
           ),
@@ -158,7 +161,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              _chip('All batches', _clubId == null, () {
+              _chip(_t('All batches'), _clubId == null, () {
                 setState(() => _clubId = null);
               }),
               for (final c in clubs)
@@ -184,7 +187,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
                   child: _chip(
-                    pos == 'All' ? 'All positions' : pos,
+                    pos == 'All' ? _t('All positions') : pos,
                     pos == 'All'
                         ? _positions.isEmpty
                         : _positions.contains(pos),
@@ -202,10 +205,10 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                   padding: const EdgeInsetsDirectional.only(end: 6),
                   child: _chip(
                     f == _StatsFilter.all
-                        ? 'All'
+                        ? _t('All')
                         : f == _StatsFilter.entered
-                            ? 'With stats'
-                            : 'Without stats',
+                            ? _t('With stats')
+                            : _t('Without stats'),
                     _filter == f,
                     () => setState(() => _filter = f),
                   ),
@@ -266,8 +269,8 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
                     : const Icon(Icons.calculate_rounded, size: 18),
                 label: Text(
                   selected.isFinished
-                      ? 'Recalculate GW${selected.number} points'
-                      : 'Calculate GW${selected.number} points',
+                      ? '${_t('Recalculate')} GW${selected.number} ${_t('points')}'
+                      : '${_t('Calculate')} GW${selected.number} ${_t('points')}',
                 ),
               ),
             ),
@@ -306,7 +309,7 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
               ),
             ),
             if (s == null)
-              Text('no stats', style: Uni.body(9.5, color: Uni.faint))
+              Text(_t('no stats'), style: Uni.body(9.5, color: Uni.faint))
             else ...[
               _mini('${s.minutes}\'', Uni.text),
               _mini('G${s.goals}', Uni.accent),
@@ -370,9 +373,9 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
         ...result,
       }, onConflict: 'gameweek_id,player_id');
       ref.invalidate(uniPlayerStatsProvider);
-      _snack('${p.name} stats saved.');
+      _snack('${p.name} ${_t('stats saved.')}');
     } on PostgrestException {
-      _snack('Could not save those stats.');
+      _snack(_t('Could not save those stats.'));
     }
   }
 
@@ -380,11 +383,13 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
     final recalc = gw.isFinished;
     final ok = await showUniConfirm(
       context,
-      title: recalc ? 'Recalculate GW${gw.number}?' : 'Calculate GW${gw.number}?',
-      message: 'Make sure every fixture is marked Played and every player has a '
-          'stat line — missing rows are scored as 0 minutes.\n\n'
-          '${recalc ? 'Results already exist. Recalculation overwrites them with the latest stats; the calendar and free transfers are untouched.' : 'This scores every stat line, applies captain x2 and auto-subs, stores squad results, then opens the next gameweek.'}',
-      confirmLabel: recalc ? 'Recalculate' : 'Calculate',
+      title: recalc
+          ? '${_t('Recalculate')} GW${gw.number}?'
+          : '${_t('Calculate')} GW${gw.number}?',
+      message: '${_t('Make sure every fixture is marked Played and every player has a '
+          'stat line — missing rows are scored as 0 minutes.')}\n\n'
+          '${recalc ? _t('Results already exist. Recalculation overwrites them with the latest stats; the calendar and free transfers are untouched.') : _t('This scores every stat line, applies captain x2 and auto-subs, stores squad results, then opens the next gameweek.')}',
+      confirmLabel: recalc ? _t('Recalculate') : _t('Calculate'),
     );
     if (!ok || !mounted) return;
 
@@ -401,15 +406,15 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
       ref.invalidate(uniGwSummaryProvider);
       if (!mounted) return;
       setState(() => _calculating = false);
-      _snack('GW${gw.number} calculated — results stored for '
-          '${count ?? 0} squad(s).');
+      _snack('${_t('GW')}${gw.number} ${_t('calculated — results stored for')} '
+          '${count ?? 0} ${_t('squad(s).')}');
     } on PostgrestException catch (e) {
       if (mounted) {
         setState(() => _calculating = false);
         _snack(switch (e.message) {
-          'not_admin' => 'Admins only.',
-          'gw_not_found' => 'That gameweek no longer exists.',
-          _ => 'Could not calculate the gameweek.',
+          'not_admin' => _t('Admins only.'),
+          'gw_not_found' => _t('That gameweek no longer exists.'),
+          _ => _t('Could not calculate the gameweek.'),
         });
       }
     }
@@ -482,6 +487,7 @@ class _StatsDialogState extends State<_StatsDialog> {
   }
 
   void _save() {
+    final t = AppStrings.of(context).t;
     final minutes = _read(_minutes);
     final goals = _read(_goals);
     final assists = _read(_assists);
@@ -493,17 +499,17 @@ class _StatsDialogState extends State<_StatsDialog> {
         assists == null ||
         yellow == null ||
         red == null) {
-      error = 'Use whole numbers only (0 or more).';
+      error = t('Use whole numbers only (0 or more).');
     } else if (minutes > 120) {
-      error = 'Minutes cannot exceed 120.';
+      error = t('Minutes cannot exceed 120.');
     } else if (goals > 10 || assists > 10) {
-      error = 'Goals and assists cannot exceed 10 each.';
+      error = t('Goals and assists cannot exceed 10 each.');
     } else if (yellow > 2 || red > 1) {
-      error = 'A player can get at most 2 yellows or 1 red.';
+      error = t('A player can get at most 2 yellows or 1 red.');
     } else if (minutes == 0 && (goals > 0 || assists > 0 || _cleanSheet)) {
-      error = 'A player with 0 minutes cannot score, assist or keep a clean sheet.';
+      error = t('A player with 0 minutes cannot score, assist or keep a clean sheet.');
     } else if (_cleanSheet && minutes < 60) {
-      error = 'A clean sheet needs at least 60 minutes.';
+      error = t('A clean sheet needs at least 60 minutes.');
     }
     if (error != null) {
       setState(() => _error = error);
@@ -521,6 +527,7 @@ class _StatsDialogState extends State<_StatsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return UniSheetFrame(
       title: widget.player.name,
       subtitle: '${widget.player.position} · B${widget.player.batch} · '
@@ -540,9 +547,9 @@ class _StatsDialogState extends State<_StatsDialog> {
           const SizedBox(height: 10),
           Row(
             children: [
-              _numField(_yellow, 'Yellow'),
+              _numField(_yellow, s.t('Yellow')),
               const SizedBox(width: 6),
-              _numField(_red, 'Red'),
+              _numField(_red, s.t('Red')),
             ],
           ),
           const SizedBox(height: 4),
@@ -552,12 +559,12 @@ class _StatsDialogState extends State<_StatsDialog> {
             onChanged: (v) => setState(() => _cleanSheet = v),
             activeTrackColor: Uni.accent.withValues(alpha: 0.35),
             activeThumbColor: Uni.accent,
-            title: Text('Clean sheet', style: Uni.body(12.5)),
+            title: Text(s.t('Clean sheet'), style: Uni.body(12.5)),
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(
-              'Points are calculated by the gameweek button, not here.',
+              s.t('Points are calculated by the gameweek button, not here.'),
               style: Uni.body(9.5, color: Uni.faint),
             ),
           ),
@@ -573,11 +580,11 @@ class _StatsDialogState extends State<_StatsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(s.t('Cancel')),
         ),
         FilledButton(
           onPressed: _save,
-          child: const Text('Save'),
+          child: Text(s.t('Save')),
         ),
       ],
     );

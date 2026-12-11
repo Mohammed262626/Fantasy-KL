@@ -486,6 +486,202 @@ class AppStrings {
         'اسمح بـ"تثبيت التطبيقات غير المعروفة" لهذا التطبيق ثم حاول مجدداً.',
     'Could not open the installer. Try the releases page.':
         'تعذّر فتح المثبّت. جرّب صفحة الإصدارات.',
+
+    // ---- admin panel ----
+    'Manage players, gameweeks and scoring': 'إدارة اللاعبين والجولات والاحتساب',
+    'Could not verify admin access.': 'تعذّر التحقق من صلاحية المشرف.',
+    'This area is for league admins only.': 'هذه المنطقة لمشرفي الدوري فقط.',
+    'GWs': 'الجولات',
+    'Stats': 'الإحصاءات',
+    'Admins only': 'للمشرفين فقط',
+    'gameweeks': 'جولة',
+    'New GW': 'جولة جديدة',
+    'CURRENT': 'الحالية',
+    'FINISHED': 'منتهية',
+    'UPCOMING': 'قادمة',
+    'LOCKED': 'مقفلة',
+    'Gameweek actions': 'إجراءات الجولة',
+    'Edit': 'تعديل',
+    'Set current': 'تعيين كحالية',
+    'Reopen': 'إعادة فتح',
+    'Mark finished': 'تعليم كمنتهية',
+    'Unlock transfers': 'فتح الانتقالات',
+    'Lock transfers': 'قفل الانتقالات',
+    'Delete': 'حذف',
+    'Gameweek created.': 'تم إنشاء الجولة.',
+    'Gameweek updated.': 'تم تحديث الجولة.',
+    'That gameweek number already exists.': 'رقم الجولة هذا موجود بالفعل.',
+    'Could not save the gameweek.': 'تعذّر حفظ الجولة.',
+    'is now current.': 'أصبحت الحالية الآن.',
+    'Could not open that gameweek.': 'تعذّر فتح تلك الجولة.',
+    'Gameweek marked finished.': 'تم تعليم الجولة كمنتهية.',
+    'Gameweek reopened.': 'أُعيد فتح الجولة.',
+    'Could not update the gameweek.': 'تعذّر تحديث الجولة.',
+    'Transfers locked.': 'تم قفل الانتقالات.',
+    'Transfers unlocked.': 'تم فتح الانتقالات.',
+    'Could not update the lock.': 'تعذّر تحديث القفل.',
+    'Delete Gameweek': 'حذف الجولة',
+    'This gameweek has': 'تحتوي هذه الجولة على',
+    'fixture(s) and': 'مباراة و',
+    'stat line(s). Deleting removes all of that data too.':
+        'سطر إحصائي. الحذف يزيل كل هذه البيانات أيضاً.',
+    'This gameweek has no fixtures or stats yet.':
+        'لا مباريات أو إحصاءات في هذه الجولة بعد.',
+    'Delete with all data': 'حذف مع كل البيانات',
+    'Gameweek deleted.': 'تم حذف الجولة.',
+    'Could not delete the gameweek.': 'تعذّر حذف الجولة.',
+    'Edit gameweek': 'تعديل الجولة',
+    'Create gameweek': 'إنشاء جولة',
+    'Change the number or the deadline.': 'غيّر الرقم أو الموعد النهائي.',
+    'A new gameweek opens for the squad market.':
+        'تفتح جولة جديدة لسوق التشكيلات.',
+    'Number': 'الرقم',
+    'All times are local; stored as UTC.':
+        'كل الأوقات محلية؛ وتُخزَّن بتوقيت UTC.',
+    'This deadline is in the past — the gameweek will start locked.':
+        'هذا الموعد في الماضي — ستبدأ الجولة مقفلة.',
+    'Enter a whole number of 1 or more.': 'أدخل عدداً صحيحاً يساوي 1 أو أكثر.',
+    'Create': 'إنشاء',
+
+    // admin feed
+    'New post': 'منشور جديد',
+    'Untitled': 'بدون عنوان',
+    'Unpin post': 'إلغاء تثبيت المنشور',
+    'Pin post': 'تثبيت المنشور',
+    'Edit post': 'تعديل المنشور',
+    'Delete post': 'حذف المنشور',
+    'Post published.': 'تم نشر المنشور.',
+    'Post updated.': 'تم تحديث المنشور.',
+    'Could not save the post.': 'تعذّر حفظ المنشور.',
+    'Post unpinned.': 'تم إلغاء تثبيت المنشور.',
+    'Post pinned.': 'تم تثبيت المنشور.',
+    'Could not update the post.': 'تعذّر تحديث المنشور.',
+    'Delete post?': 'حذف المنشور؟',
+    'Post deleted.': 'تم حذف المنشور.',
+    'Could not delete the post.': 'تعذّر حذف المنشور.',
+    'Update what the league sees.': 'حدّث ما يراه الدوري.',
+    'Publishing notifies every device.': 'النشر يُشعر كل الأجهزة.',
+    'Title (optional)': 'العنوان (اختياري)',
+    'Body': 'المحتوى',
+    'Image URL (optional)': 'رابط الصورة (اختياري)',
+    'Pin to the top': 'تثبيت في الأعلى',
+    'Publish': 'نشر',
+    'No posts yet.': 'لا منشورات بعد.',
+
+    // admin stats
+    'Create a gameweek first.': 'أنشئ جولة أولاً.',
+    'All matches': 'كل المباريات',
+    'Search players…': 'ابحث عن اللاعبين…',
+    'entered': 'مُدخَل',
+    'All positions': 'كل المراكز',
+    'With stats': 'بإحصاءات',
+    'Without stats': 'بدون إحصاءات',
+    'Recalculate': 'إعادة الاحتساب',
+    'Calculate': 'احتساب',
+    'points': 'نقطة',
+    'no stats': 'لا إحصاءات',
+    'stats saved.': 'تم حفظ الإحصاءات.',
+    'Could not save those stats.': 'تعذّر حفظ تلك الإحصاءات.',
+    'Make sure every fixture is marked Played and every player has a '
+            'stat line — missing rows are scored as 0 minutes.':
+        'تأكد من تعليم كل مباراة كمُلعِبة ومن وجود سطر إحصائي لكل لاعب — '
+            'الأسطر الناقصة تُحتسب بصفر دقيقة.',
+    'Results already exist. Recalculation overwrites them with the latest '
+            'stats; the calendar and free transfers are untouched.':
+        'النتائج موجودة بالفعل. إعادة الاحتساب تستبدلها بأحدث الإحصاءات؛ '
+            'دون المساس بالتقويم أو الانتقالات المجانية.',
+    'This scores every stat line, applies captain x2 and auto-subs, stores '
+            'squad results, then opens the next gameweek.':
+        'هذا يحتسب كل سطر إحصائي، ويطبق مضاعفة القائد والتبديلات التلقائية، '
+            'ويخزّن نتائج التشكيلات، ثم يفتح الجولة التالية.',
+    'calculated — results stored for': 'تم احتسابها — خُزّنت النتائج لـ',
+    'squad(s).': 'تشكيلة.',
+    'Admins only.': 'للمشرفين فقط.',
+    'That gameweek no longer exists.': 'تلك الجولة لم تعد موجودة.',
+    'Could not calculate the gameweek.': 'تعذّر احتساب الجولة.',
+    'Use whole numbers only (0 or more).': 'استخدم أعداداً صحيحة فقط (0 أو أكثر).',
+    'Minutes cannot exceed 120.': 'الدقائق لا تتجاوز 120.',
+    'Goals and assists cannot exceed 10 each.':
+        'الأهداف والتمريرات الحاسمة لا تتجاوز 10 لكل منها.',
+    'A player can get at most 2 yellows or 1 red.':
+        'اللاعب يمكن أن ينال بطاقتين صفراوين أو حمراء واحدة كحد أقصى.',
+    'A player with 0 minutes cannot score, assist or keep a clean sheet.':
+        'اللاعب بصفر دقيقة لا يمكنه التسجيل أو التمرير أو الحفاظ على '
+            'نظافة الشباك.',
+    'A clean sheet needs at least 60 minutes.':
+        'نظافة الشباك تتطلب 60 دقيقة على الأقل.',
+    'Yellow': 'أصفر',
+    'Red': 'أحمر',
+    'Points are calculated by the gameweek button, not here.':
+        'تُحتسب النقاط بزر الجولة، وليس هنا.',
+
+    // admin players
+    'Add': 'إضافة',
+    'OFF': 'موقوف',
+    'Edit player': 'تعديل اللاعب',
+    'Delete player': 'حذف اللاعب',
+    'Player added.': 'تمت إضافة اللاعب.',
+    'Player updated.': 'تم تحديث اللاعب.',
+    'Price must be between 2.0 and 15.0.': 'يجب أن يكون السعر بين 2.0 و15.0.',
+    'Could not save the player.': 'تعذّر حفظ اللاعب.',
+    'This removes the player from the market permanently.':
+        'يزيل هذا اللاعب من السوق نهائياً.',
+    'Player deleted.': 'تم حذف اللاعب.',
+    'That player is in a squad; remove them there first.':
+        'هذا اللاعب في تشكيلة؛ أزله من هناك أولاً.',
+    'Could not delete the player.': 'تعذّر حذف اللاعب.',
+    'Name is too short.': 'الاسم قصير جداً.',
+    'That name already exists in this batch and position.':
+        'هذا الاسم موجود بالفعل في هذه الدفعة والمركز.',
+    'Could not check for duplicates. Try again.':
+        'تعذّر التحقق من التكرار. حاول مجدداً.',
+    'Add player': 'إضافة لاعب',
+    'Add a player to the market.': 'أضف لاعباً إلى السوق.',
+    'Update this player.': 'حدّث هذا اللاعب.',
+    'Name': 'الاسم',
+    'Price (£m)': 'السعر (£م)',
+    'e.g. 7.5': 'مثال: 7.5',
+    'Selectable': 'قابل للاختيار',
+
+    // admin fixtures
+    'Add fixture': 'إضافة مباراة',
+    'No fixtures for this filter.': 'لا مباريات في هذا الفلتر.',
+    'Enter final score': 'إدخال النتيجة النهائية',
+    'Edit fixture': 'تعديل المباراة',
+    'Delete fixture': 'حذف المباراة',
+    'Home team': 'الفريق المضيف',
+    'Away team': 'الفريق الضيف',
+    'Enter the final score.': 'أدخل النتيجة النهائية.',
+    'Save score': 'حفظ النتيجة',
+    'Final score saved.': 'تم حفظ النتيجة النهائية.',
+    'Could not save the score.': 'تعذّر حفظ النتيجة.',
+    'Delete fixture?': 'حذف المباراة؟',
+    'will be removed.': 'سيُزال.',
+    'Fixture added.': 'تمت إضافة المباراة.',
+    'Fixture updated.': 'تم تحديث المباراة.',
+    'Could not save the fixture.': 'تعذّر حفظ المباراة.',
+    'Fixture deleted.': 'تم حذف المباراة.',
+    'Could not delete the fixture.': 'تعذّر حذف المباراة.',
+    'Update the details or the result.': 'حدّث التفاصيل أو النتيجة.',
+    'Schedule a match in a gameweek.': 'جدوِل مباراة في جولة.',
+    'Home batch': 'الدفعة المضيفة',
+    'Away batch': 'الدفعة الضيفة',
+    'Venue': 'الملعب',
+    'Scheduled': 'مجدولة',
+    'Played': 'مُلعِبة',
+    'Postponed': 'مؤجلة',
+    'Cancelled': 'ملغاة',
+    'Home goals': 'أهداف المضيف',
+    'Away goals': 'أهداف الضيف',
+    'Home and away must differ.': 'يجب أن يختلف المضيف عن الضيف.',
+    'Kickoff must be after the GW': 'يجب أن يكون الانطلاق بعد الجولة',
+    'deadline.': 'الموعد النهائي.',
+    'Enter both scores as whole numbers between 0 and 99.':
+        'أدخل النتيجتين كأعداد صحيحة بين 0 و99.',
+    'SCHEDULED': 'مجدولة',
+    'PLAYED': 'مُلعِبة',
+    'POSTPONED': 'مؤجلة',
+    'CANCELLED': 'ملغاة',
   };
 }
 

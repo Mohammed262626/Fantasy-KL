@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../providers.dart';
 import '../theme.dart';
+import '../../l10n/app_strings.dart';
 import 'admin_feed_tab.dart';
 import 'admin_fixtures_tab.dart';
 import 'admin_gameweeks_tab.dart';
@@ -29,6 +30,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     ('Feed', Icons.dynamic_feed_rounded),
   ];
 
+  String _t(String key) => AppStrings.of(context).t(key);
+
   @override
   Widget build(BuildContext context) {
     final admin = ref.watch(uniIsAdminProvider);
@@ -41,10 +44,10 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
           loading: () => Center(
             child: CircularProgressIndicator(color: Uni.accent),
           ),
-          error: (e, _) => _gate('Could not verify admin access.', true),
+          error: (e, _) => _gate(_t('Could not verify admin access.'), true),
           data: (ok) {
             if (!ok) {
-              return _gate('This area is for league admins only.', false);
+              return _gate(_t('This area is for league admins only.'), false);
             }
             return Column(
               children: [
@@ -61,8 +64,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Admin Panel', style: Uni.title(18)),
-                            Text('Manage players, gameweeks and scoring',
+                            Text(_t('Admin Panel'), style: Uni.title(18)),
+                            Text(_t('Manage players, gameweeks and scoring'),
                                 style: Uni.body(10, color: Uni.dim)),
                           ],
                         ),
@@ -89,7 +92,8 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     children: [
                       for (var i = 0; i < _sections.length; i++)
-                        _sectionChip(i, _sections[i].$1, _sections[i].$2),
+                        _sectionChip(
+                            i, _t(_sections[i].$1), _sections[i].$2),
                     ],
                   ),
                 ),
@@ -154,7 +158,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             Icon(Icons.admin_panel_settings_outlined,
                 size: 44, color: Uni.accent),
             const SizedBox(height: 12),
-            Text('Admins only', style: Uni.title(20)),
+            Text(_t('Admins only'), style: Uni.title(20)),
             const SizedBox(height: 6),
             Text(message,
                 textAlign: TextAlign.center,
@@ -163,11 +167,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             if (retry)
               TextButton(
                 onPressed: () => ref.invalidate(uniIsAdminProvider),
-                child: const Text('Retry'),
+                child: Text(_t('Retry')),
               ),
             TextButton(
               onPressed: () => context.pop(),
-              child: const Text('Back'),
+              child: Text(_t('Back')),
             ),
           ],
         ),

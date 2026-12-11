@@ -8,6 +8,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 
 /// Admin > Feed: publish, edit, pin/unpin, delete.
 class AdminFeedTab extends ConsumerWidget {
@@ -15,6 +16,7 @@ class AdminFeedTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final postsAsync = ref.watch(uniPostsProvider);
     final posts = postsAsync.value ?? const <UniPost>[];
 
@@ -24,13 +26,13 @@ class AdminFeedTab extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
           child: Row(
             children: [
-              Text('${posts.length} posts',
+              Text('${posts.length} ${s.t('posts')}',
                   style: Uni.num(9, color: Uni.faint)),
               const Spacer(),
               FilledButton.icon(
                 onPressed: () => _compose(context, ref, null),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New post'),
+                label: Text(s.t('New post')),
                 style: FilledButton.styleFrom(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -47,13 +49,13 @@ class AdminFeedTab extends ConsumerWidget {
             error: (e, _) => Center(
               child: TextButton(
                 onPressed: () => ref.invalidate(uniPostsProvider),
-                child: const Text('Retry'),
+                child: Text(s.t('Retry')),
               ),
             ),
             data: (list) {
               if (list.isEmpty) {
                 return Center(
-                  child: Text('No posts yet.',
+                  child: Text(s.t('No posts yet.'),
                       style: Uni.body(12, color: Uni.dim)),
                 );
               }
@@ -86,6 +88,7 @@ class AdminFeedTab extends ConsumerWidget {
   }
 
   Widget _card(BuildContext context, WidgetRef ref, UniPost p) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(11, 9, 2, 9),
       decoration: Uni.card(
@@ -102,14 +105,15 @@ class AdminFeedTab extends ConsumerWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(p.title ?? 'Untitled',
+                      child: Text(p.title ?? s.t('Untitled'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Uni.title(11.5)),
                     ),
                     if (p.isPinned) ...[
                       const SizedBox(width: 5),
-                      Text('PINNED', style: Uni.num(7, color: Uni.accent)),
+                      Text(s.t('PINNED'),
+                          style: Uni.num(7, color: Uni.accent)),
                     ],
                   ],
                 ),
@@ -121,7 +125,7 @@ class AdminFeedTab extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: p.isPinned ? 'Unpin post' : 'Pin post',
+            tooltip: p.isPinned ? s.t('Unpin post') : s.t('Pin post'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _togglePin(context, ref, p),
             icon: Icon(
@@ -131,13 +135,13 @@ class AdminFeedTab extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Edit post',
+            tooltip: s.t('Edit post'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _compose(context, ref, p),
             icon: Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
           ),
           IconButton(
-            tooltip: 'Delete post',
+            tooltip: s.t('Delete post'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(context, ref, p),
             icon: Icon(Icons.delete_outline, size: 17, color: Uni.warn),
@@ -166,11 +170,16 @@ class AdminFeedTab extends ConsumerWidget {
       }
       ref.invalidate(uniPostsProvider);
       if (context.mounted) {
-        _snack(context,
-            existing == null ? 'Post published.' : 'Post updated.');
+        _snack(
+            context,
+            existing == null
+                ? AppStrings.of(context).t('Post published.')
+                : AppStrings.of(context).t('Post updated.'));
       }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not save the post.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not save the post.'));
+      }
     }
   }
 
@@ -198,28 +207,37 @@ class AdminFeedTab extends ConsumerWidget {
           .update({'is_pinned': !p.isPinned}).eq('id', p.id);
       ref.invalidate(uniPostsProvider);
       if (context.mounted) {
-        _snack(context, p.isPinned ? 'Post unpinned.' : 'Post pinned.');
+        _snack(context,
+            p.isPinned
+                ? AppStrings.of(context).t('Post unpinned.')
+                : AppStrings.of(context).t('Post pinned.'));
       }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not update the post.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not update the post.'));
+      }
     }
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, UniPost p) async {
     final ok = await showUniConfirm(
       context,
-      title: 'Delete post?',
+      title: AppStrings.of(context).t('Delete post?'),
       message: p.title ?? p.body,
-      confirmLabel: 'Delete',
+      confirmLabel: AppStrings.of(context).t('Delete'),
       danger: true,
     );
     if (!ok || !context.mounted) return;
     try {
       await Supabase.instance.client.from('uni_posts').delete().eq('id', p.id);
       ref.invalidate(uniPostsProvider);
-      if (context.mounted) _snack(context, 'Post deleted.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Post deleted.'));
+      }
     } on PostgrestException {
-      if (context.mounted) _snack(context, 'Could not delete the post.');
+      if (context.mounted) {
+        _snack(context, AppStrings.of(context).t('Could not delete the post.'));
+      }
     }
   }
 
@@ -263,12 +281,13 @@ class _PostDialogState extends State<_PostDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final editing = widget.existing != null;
     return UniSheetFrame(
-      title: editing ? 'Edit post' : 'New post',
+      title: editing ? s.t('Edit post') : s.t('New post'),
       subtitle: editing
-          ? 'Update what the league sees.'
-          : 'Publishing notifies every device.',
+          ? s.t('Update what the league sees.')
+          : s.t('Publishing notifies every device.'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -276,8 +295,8 @@ class _PostDialogState extends State<_PostDialog> {
             controller: _title,
             maxLength: 60,
             style: Uni.body(13),
-            decoration: const InputDecoration(
-                labelText: 'Title (optional)', counterText: ''),
+            decoration: InputDecoration(
+                labelText: s.t('Title (optional)'), counterText: ''),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -286,14 +305,14 @@ class _PostDialogState extends State<_PostDialog> {
             maxLength: 600,
             style: Uni.body(12.5),
             decoration:
-                const InputDecoration(labelText: 'Body', counterText: ''),
+                InputDecoration(labelText: s.t('Body'), counterText: ''),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _image,
             style: Uni.body(12),
             decoration:
-                const InputDecoration(labelText: 'Image URL (optional)'),
+                InputDecoration(labelText: s.t('Image URL (optional)')),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -301,14 +320,14 @@ class _PostDialogState extends State<_PostDialog> {
             onChanged: (v) => setState(() => _pinned = v),
             activeTrackColor: Uni.accent.withValues(alpha: 0.35),
             activeThumbColor: Uni.accent,
-            title: Text('Pin to the top', style: Uni.body(12.5)),
+            title: Text(s.t('Pin to the top'), style: Uni.body(12.5)),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(s.t('Cancel')),
         ),
         FilledButton(
           onPressed: () {
@@ -322,7 +341,7 @@ class _PostDialogState extends State<_PostDialog> {
               'is_pinned': _pinned,
             });
           },
-          child: Text(editing ? 'Save' : 'Publish'),
+          child: Text(editing ? s.t('Save') : s.t('Publish')),
         ),
       ],
     );

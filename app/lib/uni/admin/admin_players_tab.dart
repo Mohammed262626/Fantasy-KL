@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 
 /// Admin > Players: filter, add, edit, delete, duplicate guard.
 class AdminPlayersTab extends ConsumerStatefulWidget {
@@ -26,6 +27,8 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
     _search.dispose();
     super.dispose();
   }
+
+  String _t(String key) => AppStrings.of(context).t(key);
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +59,12 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
                   style: Uni.body(12.5),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Search players…',
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    hintText: _t('Search players…'),
+                    prefixIcon: const Icon(Icons.search, size: 18),
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   ),
                 ),
               ),
@@ -69,7 +72,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
               FilledButton.icon(
                 onPressed: clubs.isEmpty ? null : () => _edit(clubs, null),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add'),
+                label: Text(_t('Add')),
                 style: FilledButton.styleFrom(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -84,7 +87,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              _chip('All positions', _positions.isEmpty, () {
+              _chip(_t('All positions'), _positions.isEmpty, () {
                 setState(() => _positions.clear());
               }),
               for (final pos in const ['GK', 'DEF', 'MID', 'FWD'])
@@ -102,7 +105,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             children: [
-              _chip('All batches', _batchIds.isEmpty, () {
+              _chip(_t('All batches'), _batchIds.isEmpty, () {
                 setState(() => _batchIds.clear());
               }),
               for (final c in clubs)
@@ -118,10 +121,11 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
           child: Row(
             children: [
-              Text('${list.length} of ${players.length}',
+              Text('${list.length} ${_t('of')} ${players.length}',
                   style: Uni.num(9, color: Uni.faint)),
               const Spacer(),
-              Text('Price 2.0 – 15.0', style: Uni.body(9, color: Uni.faint)),
+              Text('${_t('Price')} 2.0 – 15.0',
+                  style: Uni.body(9, color: Uni.faint)),
             ],
           ),
         ),
@@ -187,7 +191,7 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
                     ),
                     if (!p.isActive) ...[
                       const SizedBox(width: 4),
-                      Text('OFF', style: Uni.num(7, color: Uni.warn)),
+                      Text(_t('OFF'), style: Uni.num(7, color: Uni.warn)),
                     ],
                   ],
                 ),
@@ -199,13 +203,13 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
             ),
           ),
           IconButton(
-            tooltip: 'Edit player',
+            tooltip: _t('Edit player'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _edit(clubs, p),
             icon: Icon(Icons.edit_outlined, size: 17, color: Uni.dim),
           ),
           IconButton(
-            tooltip: 'Delete player',
+            tooltip: _t('Delete player'),
             visualDensity: VisualDensity.compact,
             onPressed: () => _delete(p),
             icon: Icon(Icons.delete_outline, size: 17, color: Uni.warn),
@@ -254,20 +258,20 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
         await db.from('uni_players').update(result).eq('id', player.id);
       }
       ref.invalidate(uniPlayersProvider);
-      _snack(player == null ? 'Player added.' : 'Player updated.');
+      _snack(player == null ? _t('Player added.') : _t('Player updated.'));
     } on PostgrestException catch (e) {
       _snack(e.message.contains('price')
-          ? 'Price must be between 2.0 and 15.0.'
-          : 'Could not save the player.');
+          ? _t('Price must be between 2.0 and 15.0.')
+          : _t('Could not save the player.'));
     }
   }
 
   Future<void> _delete(UniPlayer p) async {
     final ok = await showUniConfirm(
       context,
-      title: 'Delete ${p.name}?',
-      message: 'This removes the player from the market permanently.',
-      confirmLabel: 'Delete',
+      title: '${_t('Delete')} ${p.name}?',
+      message: _t('This removes the player from the market permanently.'),
+      confirmLabel: _t('Delete'),
       danger: true,
     );
     if (!ok || !mounted) return;
@@ -277,11 +281,11 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
           .delete()
           .eq('id', p.id);
       ref.invalidate(uniPlayersProvider);
-      _snack('Player deleted.');
+      _snack(_t('Player deleted.'));
     } on PostgrestException catch (e) {
       _snack(e.code == '23503'
-          ? 'That player is in a squad; remove them there first.'
-          : 'Could not delete the player.');
+          ? _t('That player is in a squad; remove them there first.')
+          : _t('Could not delete the player.'));
     }
   }
 
@@ -330,14 +334,15 @@ class _PlayerDialogState extends State<_PlayerDialog> {
 
   Future<void> _submit() async {
     if (_saving) return;
+    final t = AppStrings.of(context).t;
     final name = _name.text.trim();
     final price = double.tryParse(_price.text.trim());
     if (name.length < 2) {
-      setState(() => _error = 'Name is too short.');
+      setState(() => _error = t('Name is too short.'));
       return;
     }
     if (price == null || price < 2.0 || price > 15.0) {
-      setState(() => _error = 'Price must be between 2.0 and 15.0.');
+      setState(() => _error = t('Price must be between 2.0 and 15.0.'));
       return;
     }
     setState(() {
@@ -358,7 +363,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       if (rows.isNotEmpty) {
         setState(() {
           _saving = false;
-          _error = 'That name already exists in this batch and position.';
+          _error = t('That name already exists in this batch and position.');
         });
         return;
       }
@@ -373,7 +378,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'Could not check for duplicates. Try again.';
+          _error = t('Could not check for duplicates. Try again.');
         });
       }
     }
@@ -381,11 +386,12 @@ class _PlayerDialogState extends State<_PlayerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return UniSheetFrame(
-      title: widget.player == null ? 'Add player' : 'Edit player',
+      title: widget.player == null ? s.t('Add player') : s.t('Edit player'),
       subtitle: widget.player == null
-          ? 'Add a player to the market.'
-          : 'Update this player.',
+          ? s.t('Add a player to the market.')
+          : s.t('Update this player.'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -394,13 +400,13 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             autofocus: true,
             maxLength: 40,
             style: Uni.body(13),
-            decoration: const InputDecoration(
-                labelText: 'Name', counterText: ''),
+            decoration: InputDecoration(
+                labelText: s.t('Name'), counterText: ''),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: _clubId,
-            decoration: const InputDecoration(labelText: 'Batch'),
+            decoration: InputDecoration(labelText: s.t('Batch')),
             dropdownColor: Uni.surface2,
             items: [
               for (final c in widget.clubs)
@@ -414,7 +420,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: _position,
-            decoration: const InputDecoration(labelText: 'Position'),
+            decoration: InputDecoration(labelText: s.t('Position')),
             dropdownColor: Uni.surface2,
             items: const [
               DropdownMenuItem(value: 'GK', child: Text('GK')),
@@ -430,8 +436,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             keyboardType:
                 const TextInputType.numberWithOptions(decimal: true),
             style: Uni.body(13),
-            decoration: const InputDecoration(
-                labelText: 'Price (£m)', hintText: 'e.g. 7.5'),
+            decoration: InputDecoration(
+                labelText: s.t('Price (£m)'), hintText: s.t('e.g. 7.5')),
           ),
           const SizedBox(height: 4),
           SwitchListTile(
@@ -440,7 +446,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             onChanged: (v) => setState(() => _active = v),
             activeTrackColor: Uni.accent.withValues(alpha: 0.35),
             activeThumbColor: Uni.accent,
-            title: Text('Selectable', style: Uni.body(12.5)),
+            title: Text(s.t('Selectable'), style: Uni.body(12.5)),
           ),
           if (_error != null)
             Align(
@@ -452,7 +458,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(s.t('Cancel')),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
@@ -463,7 +469,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: Uni.onAccent),
                 )
-              : Text(widget.player == null ? 'Add' : 'Save'),
+              : Text(widget.player == null ? s.t('Add') : s.t('Save')),
         ),
       ],
     );
