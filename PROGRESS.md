@@ -2,12 +2,33 @@
 
 ## الهدف الحالي
 
-**v2.3.0 صدرت ونُشرت** (`uni-v2.3.0-arm64.apk`، latest، 22.5MB). وأُضيفت **الدفعة 31**
-و**الدفعة 12 (مختبرات)**، وصُفّرت **الحسابات والنتائج**، ثم **الجولات** إلى جولة واحدة
-مفتوحة (GW1 بنظام المجموعتين). لا مهام مفتوحة على التطبيق. المتبقي الاختياري: جلسة
-`flutter run` الحيّة عبر الشبكة (متوقفة). التطبيق القديم (KaMSA) كما هو على `lib/main.dart`.
+**v2.3.2 هي المُصدرة (Latest)**. الجاري الآن **تعريب تطبيق الجامعة (`uni_main.dart`)**: تمّت
+إعادة صقل ألوان الوضع الفاتح، وإضافة اختيار اللغة (عربي RTL / إنجليزي LTR)، واختيار
+الدفعة عند التسجيل، وتصفير كل الحسابات عدا المدير، وتعريب كل الشاشات — بما فيها **لوحة
+الإدارة** الآن. المتبقي: بناء ونشر إصدار جديد يحمل التعريب. التطبيق القديم (KaMSA) كما
+هو على `lib/main.dart`.
 
 ## ما تم
+
+- **تعريب تطبيق الجامعة — لوحة الإدارة (2026-12-11)**: عُرّبت تبويبات الإدارة كلها:
+  `admin_screen.dart` (الأقسام + درع ADMIN)، `admin_gameweeks_tab.dart` (+ `_GwDialog`)،
+  `admin_feed_tab.dart` (+ `_PostDialog`)، `admin_players_tab.dart` (+ حوار اللاعب)،
+  `admin_fixtures_tab.dart` (+ حوار المباراة وحوار النتيجة)، `admin_stats_tab.dart`
+  (+ حوار الإحصاءات). النمط: `AppStrings.of(context).t('English')` مع خريطة `_ar` الإنجليزية
+  كمفتاح، و`_t()` محلي في الويدجت. أُضيفت نحو 190 مفتاحاً عربياً جديداً. تُركت رموز
+  غير قابلة للترجمة بالإنجليزية عمداً: `GK/DEF/MID/FWD`، `B<رقم>`، `GW<رقم>`، شعار `ADMIN`.
+  تنظيف مفاتيح مكرّرة (`Admin Panel`·`Clean sheet`·`of`). `flutter analyze` نظيف و
+  **157 Flutter** خضراء. Commit `a329b98`.
+
+- **تعريب تطبيق الجامعة — الشاشات الطلابية (2026-12-11)**: أُضيفت طبقة `AppStrings`
+  (`app/lib/l10n/app_strings.dart`) + مزوّدو اللغة (`uniLocaleProvider`، `setLanguageCode`)
+  في `settings.dart`، ومندوبو MaterialApp في `app.dart` (الإنجليزي يبقى LTR، والعربي وحده
+  RTL). عُرّبت: `shell.dart` (التاب السفلي)، `more_screen.dart` (منتقيا اللغة والمظهر)،
+  `auth`، ثم `home/*` (`home_screen`، `my_team_tab`، `points_tab`، `uni_pitch`،
+  `transfers_tab`، `replacement_screen`)، `leagues/*`، `fixtures`، `feed`، `splash`،
+  `update/*`. تُركت أسماء العلامة بالإنجليزية (`University Fantasy League`، `UNIVERSITY`).
+  اختبار جديد `test/uni_settings_test.dart`. Commits: `0e8624b`، `953c065`، ثم commits
+  الإدارة/الجولات/الأخبار/الانطلاق.
 
 - **إصلاح شريط التاب السفلي على الأجهزة اللوحية (2026-12-11، v2.3.2)**: السبب الحقيقي
   (من الاسكرين) أن `Scaffold` يمرّر لـ`bottomNavigationBar` قيد ارتفاع = **كامل الشاشة**،
@@ -638,12 +659,13 @@
 
 ## المهمة التالية
 
-- **v2.3.0 — بناء ونشر (بانتظار الإذن)**: بناء arm64 واحد بالأمر
+- **v2.4.0 — بناء ونشر (بانتظار الإذن)**: بناء arm64 واحد بالأمر
   `flutter build apk --release --split-per-abi --target-platform android-arm64
-  -t lib/uni_main.dart --build-name=2.3.0 --build-number=37`
-  ثم نسخ الـAPK إلى `app/build/uni-v2.3.0-arm64.apk` + `.sha256`،
-  `git tag v2.3.0`، و`gh release create v2.3.0 --target main ...` مع الأصول.
-  (بُذلت `app/android/local.properties` إلى 2.3.0/37.) لا بناء بدون موافقة صريحة.
+  -t lib/uni_main.dart --build-name=2.4.0 --build-number=40`
+  ثم نسخ الـAPK إلى `app/build/uni-v2.4.0-arm64.apk` + `.sha256`، حذف `v2.3.2`،
+  و`gh release create v2.4.0 --target main ...` مع الأصول. يحمل الإصدار: الوضع الفاتح
+  المصقول، دعم العربية (RTL)، تعريب كل الشاشات ولوحة الإدارة، واختيار الدفعة عند التسجيل.
+  لا بناء بدون موافقة صريحة.
 - **مراجعة v2.3.0 على الجهاز**: (1) تبديل حسابين والتأكد أن البيانات تُبدَّل بالكامل،
   (2) push حقيقي: منشور جديد + نتيجة جولة + تذكير موعد نهائي (مؤقّت systemd مفعّل)،
   (3) لوحة الإدارة على 320/390/768/1024 × فاتح/داكن × RTL بلا تمرير أفقي.
