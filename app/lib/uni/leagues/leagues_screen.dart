@@ -5,6 +5,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 
 /// Screen 5 — two automatic leagues: General and my batch.
 /// Standings only: rank, movement, team, GW points, total points.
@@ -20,16 +21,17 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final profile = ref.watch(uniProfileProvider).value;
     final batch = (profile?.batch ?? '').trim();
     final mySquad = ref.watch(uniSquadProvider).value?.id;
 
     return UniPage(
-      title: 'Leagues',
-      subtitle: 'General & batch standings',
+      title: s.t('Leagues'),
+      subtitle: s.t('General & batch standings'),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: s.t('Refresh'),
           onPressed: _refresh,
           icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
         ),
@@ -38,7 +40,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: _tabs(batch),
+            child: _tabs(s, batch),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -49,15 +51,15 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
                   ? _standings(
                       ref.watch(uniGeneralStandingsProvider),
                       mySquad,
-                      empty: 'No results yet — standings appear after the first '
-                          'gameweek is scored.',
+                      empty: s.t('No results yet — standings appear after the '
+                          'first gameweek is scored.'),
                     )
                   : batch.isEmpty
-                      ? _message('Your batch is not set in your profile.')
+                      ? _message(s.t('Your batch is not set in your profile.'))
                       : _standings(
                           ref.watch(uniBatchStandingsProvider(batch)),
                           mySquad,
-                          empty: 'No results in Batch $batch yet.',
+                          empty: '${s.t('No results in')} ${s.t('Batch')} $batch ${s.t('yet.')}',
                         ),
             ),
           ),
@@ -66,7 +68,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     );
   }
 
-  Widget _tabs(String batch) {
+  Widget _tabs(AppStrings s, String batch) {
     Widget tab(String label, int index) => Expanded(
           child: GestureDetector(
             onTap: () => setState(() => _tab = index),
@@ -101,8 +103,8 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
       ),
       child: Row(
         children: [
-          tab('General', 0),
-          tab('My Batch', 1),
+          tab(s.t('General'), 0),
+          tab(s.t('My Batch'), 1),
         ],
       ),
     );
@@ -118,7 +120,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
         child: CircularProgressIndicator(color: Uni.accent),
       ),
       error: (e, _) => _message(
-        'Could not load the standings.',
+        _t('Could not load the standings.'),
         onRetry: () {
           ref.invalidate(uniGeneralStandingsProvider);
           final batch = (ref.read(uniProfileProvider).value?.batch ?? '').trim();
@@ -154,18 +156,18 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
           const SizedBox(width: 34, child: Text('#')),
           const SizedBox(width: 22),
           Expanded(
-            child: Text('TEAM',
+            child: Text(_t('TEAM'),
                 style: Uni.num(8, color: Uni.faint)),
           ),
           SizedBox(
             width: 40,
-            child: Text('GW',
+            child: Text(_t('GW'),
                 textAlign: TextAlign.right,
                 style: Uni.num(8, color: Uni.faint)),
           ),
           SizedBox(
             width: 52,
-            child: Text('TOTAL',
+            child: Text(_t('TOTAL'),
                 textAlign: TextAlign.right,
                 style: Uni.num(8, color: Uni.faint)),
           ),
@@ -252,7 +254,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
                   style: Uni.body(12, color: Uni.dim)),
               if (onRetry != null) ...[
                 const SizedBox(height: 8),
-                TextButton(onPressed: onRetry, child: const Text('Retry')),
+                TextButton(onPressed: onRetry, child: Text(_t('Retry'))),
               ],
             ],
           ),
@@ -260,6 +262,8 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
       ],
     );
   }
+
+  String _t(String key) => AppStrings.of(context).t(key);
 
   Future<void> _refresh() async {
     ref.invalidate(uniProfileProvider);

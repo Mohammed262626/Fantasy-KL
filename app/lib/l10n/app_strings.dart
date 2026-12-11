@@ -392,6 +392,67 @@ class AppStrings {
     'Check positions': 'تحقّق من المراكز',
     'Pick': 'اختر',
     'more players': 'لاعبين آخرين',
+
+    // ---- leagues ----
+    'General & batch standings': 'الترتيب العام وترتيب الدفعة',
+    'No results yet — standings appear after the first gameweek is scored.':
+        'لا نتائج بعد — يظهر الترتيب بعد احتساب الجولة الأولى.',
+    'Your batch is not set in your profile.':
+        'لم تُحدَّد دفعتك في ملفك الشخصي.',
+    'No results in': 'لا نتائج في',
+    'yet.': 'بعد.',
+    'General': 'العام',
+    'My Batch': 'دفعتي',
+    'Could not load the standings.': 'تعذّر تحميل الترتيب.',
+    'TEAM': 'الفريق',
+    'GW': 'الجولة',
+    'TOTAL': 'الإجمالي',
+    'League': 'دوري',
+    'Private': 'خاص',
+    'Public': 'عام',
+    'code': 'الرمز',
+    'You are not in this league.': 'أنت لست في هذا الدوري.',
+    'No teams in this league yet.': 'لا فرق في هذا الدوري بعد.',
+    'Rank': 'المرتبة',
+
+    // ---- fixtures ----
+    'Matches by gameweek': 'المباريات حسب الجولة',
+    'No fixtures yet': 'لا مباريات بعد',
+    'The admin has not published a gameweek schedule.':
+        'لم ينشر المشرف جدول الجولة بعد.',
+    'No matches for gameweek': 'لا مباريات في الجولة',
+    'Results confirmed': 'النتائج مؤكدة',
+    'Deadline open': 'الموعد مفتوح',
+
+    // ---- feed ----
+    'News from the league': 'أخبار الدوري',
+    'All caught up': 'اطّلعت على كل شيء',
+    'posts': 'منشور',
+    'unread': 'غير مقروء',
+    'Mark all as read': 'تعليم الكل كمقروء',
+    'Feed settings': 'إعدادات الأخبار',
+    'No posts yet': 'لا منشورات بعد',
+    'League news and admin announcements will appear here.':
+        'تظهر أخبار الدوري وإعلانات المشرف هنا.',
+    'Pinned': 'مثبّت',
+    'News': 'أخبار',
+    'No unread posts.': 'لا منشورات غير مقروءة.',
+    'Nothing in this filter.': 'لا شيء في هذا الفلتر.',
+    'TODAY': 'اليوم',
+    'YESTERDAY': 'أمس',
+    'EARLIER': 'أقدم',
+    'Unread only': 'غير المقروء فقط',
+    'Post': 'منشور',
+    'Open': 'فتح',
+    'Mark as read': 'تعليم كمقروء',
+    'Mark as unread': 'تعليم كغير مقروء',
+    'Push notifications': 'الإشعارات الفورية',
+    'Delivered by the league server for new posts.':
+        'يُسلّمها خادم الدوري عند وجود منشورات جديدة.',
+    'Quiet hours': 'ساعات الهدوء',
+    'Silence alerts between 22:00 and 08:00.':
+        'إسكات التنبيهات بين 22:00 و08:00.',
+    'PINNED': 'مثبّت',
   };
 }
 

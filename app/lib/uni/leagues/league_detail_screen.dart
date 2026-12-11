@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../../l10n/app_strings.dart';
 
 /// League standings: rank, team, GW points, total points.
 class LeagueDetailScreen extends ConsumerWidget {
@@ -14,6 +15,7 @@ class LeagueDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final leagues = ref.watch(uniLeaguesProvider).value ?? const <UniLeague>[];
     final league = leagues.where((l) => l.id == leagueId).firstOrNull;
     final standingsAsync = ref.watch(uniLeagueStandingsProvider(leagueId));
@@ -40,21 +42,21 @@ class LeagueDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(league?.name ?? 'League',
+                        Text(league?.name ?? s.t('League'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Uni.title(18)),
                         Text(
                           league == null
                               ? ''
-                              : '${league.isPrivate ? 'Private' : 'Public'} · code ${league.code}',
+                              : '${league.isPrivate ? s.t('Private') : s.t('Public')} · ${s.t('code')} ${league.code}',
                           style: Uni.body(10, color: Uni.dim),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Refresh',
+                    tooltip: s.t('Refresh'),
                     onPressed: () {
                       ref.invalidate(uniLeagueStandingsProvider(leagueId));
                       ref.invalidate(uniLeaguesProvider);
@@ -89,7 +91,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                         child: TextButton(
                           onPressed: () => ref.invalidate(
                               uniLeagueStandingsProvider(leagueId)),
-                          child: const Text('Retry'),
+                          child: Text(s.t('Retry')),
                         ),
                       ),
                     ],
@@ -114,7 +116,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                                   size: 15, color: Uni.amber),
                               const SizedBox(width: 7),
                               Expanded(
-                                child: Text('You are not in this league.',
+                                child: Text(s.t('You are not in this league.'),
                                     style: Uni.body(11, color: Uni.amber)),
                               ),
                             ],
@@ -124,7 +126,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: Uni.card(),
-                          child: Text('No teams in this league yet.',
+                          child: Text(s.t('No teams in this league yet.'),
                               style: Uni.body(12, color: Uni.dim)),
                         )
                       else
@@ -145,25 +147,25 @@ class LeagueDetailScreen extends ConsumerWidget {
                                   children: [
                                     SizedBox(
                                       width: 34,
-                                      child: Text('Rank',
+                                      child: Text(s.t('Rank'),
                                           style: Uni.body(9.5,
                                               color: Uni.dim)),
                                     ),
                                     Expanded(
-                                      child: Text('Team',
+                                      child: Text(s.t('Team'),
                                           style: Uni.body(9.5,
                                               color: Uni.dim)),
                                     ),
                                     SizedBox(
                                       width: 38,
-                                      child: Text('GW',
+                                      child: Text(s.t('GW'),
                                           textAlign: TextAlign.center,
                                           style: Uni.body(9.5,
                                               color: Uni.dim)),
                                     ),
                                     SizedBox(
                                       width: 54,
-                                      child: Text('Total',
+                                      child: Text(s.t('Total'),
                                           textAlign: TextAlign.center,
                                           style: Uni.body(9.5,
                                               color: Uni.accent)),

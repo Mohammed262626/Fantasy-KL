@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/push.dart';
+import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -26,6 +27,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final postsAsync = ref.watch(uniPostsProvider);
     final read = ref.watch(uniReadPostsProvider).value ?? const <String>{};
 
@@ -33,15 +35,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     final unread = posts.where((p) => !read.contains(p.id)).length;
 
     return UniPage(
-      title: 'Feed',
+      title: s.t('Feed'),
       subtitle: posts.isEmpty
-          ? 'News from the league'
+          ? s.t('News from the league')
           : (unread == 0
-              ? 'All caught up · ${posts.length} posts'
-              : '$unread unread · ${posts.length} posts'),
+              ? '${s.t('All caught up')} · ${posts.length} ${s.t('posts')}'
+              : '$unread ${s.t('unread')} · ${posts.length} ${s.t('posts')}'),
       actions: [
         IconButton(
-          tooltip: 'Mark all as read',
+          tooltip: s.t('Mark all as read'),
           onPressed: unread == 0
               ? null
               : () => ref
@@ -51,7 +53,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               size: 21, color: unread == 0 ? Uni.faint : Uni.dim),
         ),
         IconButton(
-          tooltip: 'Feed settings',
+          tooltip: s.t('Feed settings'),
           onPressed: _openSettings,
           icon: Icon(Icons.tune_rounded, size: 21, color: Uni.dim),
         ),
@@ -63,15 +65,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
         error: (e, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(uniPostsProvider),
-            child: const Text('Retry'),
+            child: Text(s.t('Retry')),
           ),
         ),
         data: (all) {
           if (all.isEmpty) {
-            return const UniStub(
+            return UniStub(
               icon: Icons.dynamic_feed_outlined,
-              title: 'No posts yet',
-              message: 'League news and admin announcements will appear here.',
+              title: s.t('No posts yet'),
+              message: s.t('League news and admin announcements will appear here.'),
             );
           }
 
@@ -95,15 +97,15 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
           return Column(
             children: [
-              _chips(counts),
+              _chips(s, counts),
               _unreadRow(all.length),
               Expanded(
                 child: empty
                     ? Center(
                         child: Text(
                           _unreadOnly
-                              ? 'No unread posts.'
-                              : 'Nothing in this filter.',
+                              ? s.t('No unread posts.')
+                              : s.t('Nothing in this filter.'),
                           style: Uni.body(12, color: Uni.dim),
                         ),
                       )
@@ -113,7 +115,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                           for (final g in groups) ...[
                             Padding(
                               padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
-                              child: Text(g.$1,
+                              child: Text(s.t(g.$1),
                                   style: Uni.num(9.5,
                                       color: Uni.faint,
                                       weight: FontWeight.w700)),
@@ -164,8 +166,12 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
     ];
   }
 
-  Widget _chips(Map<String, int> counts) {
-    const labels = {'ALL': 'All', 'PINNED': 'Pinned', 'NEWS': 'News'};
+  Widget _chips(AppStrings s, Map<String, int> counts) {
+    final labels = {
+      'ALL': s.t('All'),
+      'PINNED': s.t('Pinned'),
+      'NEWS': s.t('News')
+    };
     return SizedBox(
       height: 40,
       child: ListView(
@@ -192,7 +198,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       padding: const EdgeInsets.fromLTRB(18, 8, 14, 2),
       child: Row(
         children: [
-          Text('Unread only', style: Uni.body(12, color: Uni.dim)),
+          Text(_t('Unread only'), style: Uni.body(12, color: Uni.dim)),
           const Spacer(),
           Switch.adaptive(
             value: _unreadOnly,
@@ -215,7 +221,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-              child: Text(post.title ?? 'Post', style: Uni.title(16)),
+              child: Text(post.title ?? _t('Post'), style: Uni.title(16)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -225,7 +231,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             const Divider(),
             ListTile(
               leading: Icon(Icons.open_in_full_rounded, size: 20, color: Uni.dim),
-              title: Text('Open', style: Uni.body(13)),
+              title: Text(_t('Open'), style: Uni.body(13)),
               onTap: () => Navigator.of(ctx).pop('open'),
             ),
             ListTile(
@@ -235,7 +241,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                       : Icons.markunread_outlined,
                   size: 20,
                   color: Uni.accent),
-              title: Text(isUnread ? 'Mark as read' : 'Mark as unread',
+              title: Text(isUnread ? _t('Mark as read') : _t('Mark as unread'),
                   style: Uni.body(13)),
               onTap: () => Navigator.of(ctx).pop('toggle'),
             ),
@@ -299,16 +305,16 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-                  child: Text('Feed settings', style: Uni.title(16)),
+                  child: Text(_t('Feed settings'), style: Uni.title(16)),
                 ),
                 SwitchListTile.adaptive(
                   dense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                   value: p.push,
                   activeTrackColor: Uni.accent,
-                  title: Text('Push notifications', style: Uni.body(13.5)),
+                  title: Text(_t('Push notifications'), style: Uni.body(13.5)),
                   subtitle: Text(
-                    'Delivered by the league server for new posts.',
+                    _t('Delivered by the league server for new posts.'),
                     style: Uni.body(9.5, color: Uni.faint),
                   ),
                   onChanged: (v) {
@@ -327,8 +333,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                   value: p.quietHours,
                   activeTrackColor: Uni.accent,
-                  title: Text('Quiet hours', style: Uni.body(13.5)),
-                  subtitle: Text('Silence alerts between 22:00 and 08:00.',
+                  title: Text(_t('Quiet hours'), style: Uni.body(13.5)),
+                  subtitle: Text(_t('Silence alerts between 22:00 and 08:00.'),
                       style: Uni.body(9.5, color: Uni.faint)),
                   onChanged: notifier.setQuietHours,
                 ),
@@ -340,6 +346,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       ),
     );
   }
+
+  String _t(String key) => AppStrings.of(context).t(key);
 }
 
 class _Chip extends StatelessWidget {
@@ -465,7 +473,7 @@ class _PostCard extends StatelessWidget {
                               border: Border.all(
                                   color: Uni.accent.withValues(alpha: 0.4)),
                             ),
-                            child: Text('PINNED',
+                            child: Text(AppStrings.of(context).t('PINNED'),
                                 style: Uni.num(7, color: Uni.accent)),
                           ),
                       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/player_avatar.dart';
+import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -20,17 +21,18 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final gws = ref.watch(uniGameweeksProvider).value ?? const <UniGameweek>[];
     final current = ref.watch(uniCurrentGameweekProvider).value;
 
     if (gws.isEmpty) {
       return UniPage(
-        title: 'Fixtures',
-        subtitle: 'Matches by gameweek',
-        child: const UniStub(
+        title: s.t('Fixtures'),
+        subtitle: s.t('Matches by gameweek'),
+        child: UniStub(
           icon: Icons.calendar_month_outlined,
-          title: 'No fixtures yet',
-          message: 'The admin has not published a gameweek schedule.',
+          title: s.t('No fixtures yet'),
+          message: s.t('The admin has not published a gameweek schedule.'),
         ),
       );
     }
@@ -41,11 +43,11 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
     final fixturesAsync = ref.watch(uniFixturesProvider(selected.id));
 
     return UniPage(
-      title: 'Fixtures',
-      subtitle: 'Matches by gameweek',
+      title: s.t('Fixtures'),
+      subtitle: s.t('Matches by gameweek'),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: s.t('Refresh'),
           onPressed: () => ref.invalidate(uniFixturesProvider(selected.id)),
           icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
         ),
@@ -64,13 +66,14 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
               error: (e, _) => Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(uniFixturesProvider(selected.id)),
-                  child: const Text('Retry'),
+                  child: Text(s.t('Retry')),
                 ),
               ),
               data: (fixtures) {
                 if (fixtures.isEmpty) {
                   return Center(
-                    child: Text('No matches for gameweek ${selected.number}.',
+                    child: Text(
+                        '${s.t('No matches for gameweek')} ${selected.number}.',
                         style: Uni.body(12, color: Uni.dim)),
                   );
                 }
@@ -136,14 +139,14 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
             decoration: Uni.card(color: Uni.surface2),
             child: Column(
               children: [
-                Text('Gameweek ${selected.number}', style: Uni.title(14)),
+                Text('${_t('Gameweek')} ${selected.number}', style: Uni.title(14)),
                 const SizedBox(height: 1),
                 Text(
                   selected.isFinished
-                      ? 'Results confirmed'
+                      ? _t('Results confirmed')
                       : selected.isOpen
-                          ? 'Deadline open'
-                          : 'Locked',
+                          ? _t('Deadline open')
+                          : _t('Locked'),
                   style: Uni.body(9.5,
                       color: selected.isFinished
                           ? Uni.accent
@@ -287,4 +290,6 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
     final m = d.minute.toString().padLeft(2, '0');
     return '$h:$m ${d.hour >= 12 ? 'PM' : 'AM'}';
   }
+
+  String _t(String key) => AppStrings.of(context).t(key);
 }
