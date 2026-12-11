@@ -682,6 +682,10 @@ class AppStrings {
     'PLAYED': 'مُلعِبة',
     'POSTPONED': 'مؤجلة',
     'CANCELLED': 'ملغاة',
+
+    // misc student-facing
+    'Build step': 'خطوة البناء',
+    'Points will appear after the matches.': 'ستظهر النقاط بعد المباريات.',
   };
 }
 
