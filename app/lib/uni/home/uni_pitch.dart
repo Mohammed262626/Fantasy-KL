@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/player_avatar.dart';
+import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -87,6 +88,7 @@ class UniPitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: LayoutBuilder(
@@ -117,7 +119,7 @@ class UniPitch extends StatelessWidget {
                       for (final pos in _positions)
                         Padding(
                           padding: EdgeInsets.only(bottom: compact ? 3 : 6),
-                          child: _rowView(pos, tileW),
+                          child: _rowView(s, pos, tileW),
                         ),
                       if (showBench)
                         Container(
@@ -134,7 +136,7 @@ class UniPitch extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
                               for (final p in squad.bench)
-                                _tile(p, tileW: tileW * 0.9, bench: true),
+                                _tile(s, p, tileW: tileW * 0.9, bench: true),
                             ],
                           ),
                         ),
@@ -158,7 +160,7 @@ class UniPitch extends StatelessWidget {
     return (height - fixed) / slope;
   }
 
-  Widget _rowView(String pos, double tileW) {
+  Widget _rowView(AppStrings s, String pos, double tileW) {
     final players = _row(pos);
     final count = allPlayers
         ? _quota[pos]!
@@ -170,7 +172,7 @@ class UniPitch extends StatelessWidget {
           if (players.elementAtOrNull(i) == null)
             _emptyTile(pos, tileW)
           else
-            _tile(players[i], tileW: tileW, bench: false),
+            _tile(s, players[i], tileW: tileW, bench: false),
       ],
     );
   }
@@ -196,7 +198,8 @@ class UniPitch extends StatelessWidget {
     );
   }
 
-  Widget _tile(UniSquadPlayer sp, {required double tileW, required bool bench}) {
+  Widget _tile(AppStrings s, UniSquadPlayer sp,
+      {required double tileW, required bool bench}) {
     final p = sp.player;
     final isCaptain = sp.isCaptain;
     final isVice = sp.isVice;
@@ -339,7 +342,8 @@ class UniPitch extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
             ),
             alignment: Alignment.center,
-            child: Text(pendingOut.contains(p.id) ? 'OUT' : 'UNAVAILABLE',
+            child: Text(
+                pendingOut.contains(p.id) ? s.t('OUT') : s.t('UNAVAILABLE'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Uni.num((tileW * 0.1).clamp(5.5, 8).toDouble(),

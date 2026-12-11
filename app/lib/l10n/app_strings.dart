@@ -169,6 +169,229 @@ class AppStrings {
     'Confirm': 'تأكيد',
     'You are on the latest version.': 'لديك أحدث إصدار.',
     'My Club': 'ناديي',
+    'Refresh': 'تحديث',
+    'Retry': 'إعادة المحاولة',
+    'Save': 'حفظ',
+    'Close': 'إغلاق',
+    'Yes': 'نعم',
+    'No': 'لا',
+    'Search': 'بحث',
+
+    // ---- home tabs ----
+    'My Team': 'فريقي',
+    'Points': 'النقاط',
+    'Transfers': 'الانتقالات',
+    'No gameweek yet': 'لا توجد جولة بعد',
+    'Gameweek': 'الجولة',
+    'locked': 'مقفلة',
+    'Squad refreshed.': 'تم تحديث التشكيلة.',
+    'No squad yet': 'لا يوجد فريق بعد',
+    'No squad yet.': 'لا يوجد فريق بعد.',
+    'Pick your squad to start scoring points.':
+        'اختر تشكيلتك لبدء جمع النقاط.',
+    'Could not load your squad.': 'تعذّر تحميل تشكيلتك.',
+    'Squad': 'التشكيلة',
+    'Bench': 'البدلاء',
+    'Star = best value': '★ = أفضل قيمة',
+    'Easy': 'سهل',
+    'Medium': 'متوسط',
+    'Hard': 'صعب',
+    'Star': 'الأفضل',
+    'BEST VALUE': 'أفضل قيمة',
+
+    // ---- lineup (My Team) ----
+    'Invalid formation': 'تشكيلة غير صالحة',
+    'Lineup saved.': 'تم حفظ التشكيلة.',
+    'Could not save the lineup. Check your connection.':
+        'تعذّر حفظ التشكيلة. تحقّق من اتصالك.',
+    'Make captain': 'اجعله القائد',
+    'Remove captain': 'إزالة القائد',
+    'Make vice-captain': 'اجعله نائب القائد',
+    'Remove vice-captain': 'إزالة نائب القائد',
+    'Player info': 'معلومات اللاعب',
+    'Only a starter can wear the armband.':
+        'لا يرتدي الشارة إلا لاعب أساسي.',
+    'Locked — deadline passed': 'مقفلة — انتهى الموعد',
+    'Unsaved changes': 'تغييرات غير محفوظة',
+    'Reset unsaved changes': 'إلغاء التغييرات غير المحفوظة',
+    'Save team': 'حفظ الفريق',
+    'Locked': 'مقفلة',
+    'Unsaved changes discarded.': 'تم إلغاء التغييرات غير المحفوظة.',
+    'Deadline passed — swaps and captain changes are locked.':
+        'انتهى الموعد — التبديلات وتغيير القائد مقفلة.',
+    'Position': 'المركز',
+    'Club': 'النادي',
+    'Status': 'الحالة',
+    'Available': 'متاح',
+    'Unavailable': 'غير متاح',
+    'Role': 'الدور',
+    'Starting XI': 'التشكيلة الأساسية',
+    'Substitute': 'بديل',
+    'Points and prices live in the Points and Transfers tabs.':
+        'تظهر النقاط والأسعار في تبويبي النقاط والانتقالات.',
+    'The deadline has passed — your squad is locked.':
+        'انتهى الموعد — تشكيلتك مقفلة.',
+    'No squad found. Reload and try again.':
+        'لم يُعثر على التشكيلة. أعد التحميل وحاول مجدداً.',
+    'The captain must be in the starting XI.':
+        'يجب أن يكون القائد ضمن التشكيلة الأساسية.',
+    'The vice-captain must be in the starting XI.':
+        'يجب أن يكون نائب القائد ضمن التشكيلة الأساسية.',
+    'Captain and vice must be different players.':
+        'يجب أن يكون القائد ونائبه لاعبين مختلفين.',
+    'One of the players is no longer in your squad.':
+        'أحد اللاعبين لم يعد في تشكيلتك.',
+    'The same player appears twice in the lineup.':
+        'اللاعب نفسه مكرر في التشكيلة.',
+    'The starting XI must contain exactly 11 players.':
+        'يجب أن تضم التشكيلة 11 لاعباً بالضبط.',
+    'The bench must contain exactly 4 players.':
+        'يجب أن يضم مقعد البدلاء 4 لاعبين بالضبط.',
+    'A player cannot be both a starter and a substitute.':
+        'لا يمكن أن يكون اللاعب أساسياً وبديلاً في الوقت نفسه.',
+    'Could not update the squad': 'تعذّر تحديث التشكيلة',
+
+    // ---- points (Home) ----
+    'No gameweeks yet': 'لا توجد جولات بعد',
+    'The season schedule appears here once it is published.':
+        'يظهر جدول الموسم هنا بعد نشره.',
+    'Finished': 'انتهت',
+    'In progress': 'جارية',
+    'Upcoming': 'قادمة',
+    'Previous gameweek': 'الجولة السابقة',
+    'Next gameweek': 'الجولة التالية',
+    'POINTS': 'النقاط',
+    'CAPTAIN': 'القائد',
+    'AVERAGE': 'المتوسط',
+    'HIGHEST': 'الأعلى',
+    'TRANSFERS': 'الانتقالات',
+    'COST': 'التكلفة',
+    'Minutes': 'الدقائق',
+    'Yellow cards': 'بطاقات صفراء',
+    'Red cards': 'بطاقات حمراء',
+    'Total': 'الإجمالي',
+    'Captain doubled': 'القائد مضاعف',
+    'Bench points are not counted in the GW total.':
+        'نقاط البدلاء لا تُحتسب في إجمالي الجولة.',
+    'OUT': 'خارج',
+    'UNAVAILABLE': 'غير متاح',
+
+    // ---- transfers (Home) ----
+    'Deadline passed — transfers are disabled until the next gameweek opens.':
+        'انتهى الموعد — الانتقالات معطّلة حتى تُفتح الجولة التالية.',
+    'That transfer is already staged — undo it below.':
+        'هذا الانتقال مُدرج مسبقاً — تراجع عنه بالأسفل.',
+    'Pending transfers': 'الانتقالات المعلّقة',
+    'Remove': 'إزالة',
+    'FREE': 'المجانية',
+    'BANK': 'الرصيد',
+    'DEADLINE': 'الموعد النهائي',
+    'Deadline passed': 'انتهى الموعد',
+    'Stage a transfer first': 'أدرج انتقالاً أولاً',
+    'Confirm 1 transfer': 'تأكيد انتقال واحد',
+    'transfers': 'انتقالات',
+    'Pending deals exceed your bank.': 'الانتقالات المعلّقة تتجاوز رصيدك.',
+    'The deadline has passed — these transfers were not saved.':
+        'انتهى الموعد — لم تُحفظ هذه الانتقالات.',
+    'Transfers confirmed.': 'تم تأكيد الانتقالات.',
+    'Could not confirm the transfers. Check your connection.':
+        'تعذّر تأكيد الانتقالات. تحقّق من اتصالك.',
+    'Could not confirm the transfers': 'تعذّر تأكيد الانتقالات',
+    'The deadline has passed.': 'انتهى الموعد.',
+    'Deals exceed your bank.': 'الانتقالات تتجاوز رصيدك.',
+    'Max 4 players from one club.': 'بحد أقصى 4 لاعبين من نادٍ واحد.',
+    'Replacement must play the same position.': 'يجب أن يلعب البديل في المركز نفسه.',
+    'That player is already in your squad.': 'هذا اللاعب في تشكيلتك بالفعل.',
+    'A player you are selling is no longer in your squad.':
+        'أحد اللاعبين الذين تبيعهم لم يعد في تشكيلتك.',
+    'A replacement is no longer available.': 'أحد البدلاء لم يعد متاحاً.',
+    'The same player appears twice in the deal.':
+        'اللاعب نفسه مكرر في الصفقة.',
+    'Sell one player for each replacement.': 'بِع لاعباً مقابل كل بديل.',
+
+    // ---- replacement picker ----
+    'Replace': 'استبدال',
+    'Reset filters': 'إعادة ضبط الفلاتر',
+    'The market is empty.': 'السوق فارغ.',
+    'of': 'من',
+    'players': 'لاعب',
+    'Only': 'فقط',
+    'can replace him': 'يمكنه استبداله',
+    'No players match the filters.': 'لا يوجد لاعبون مطابقون للفلاتر.',
+    'Search by name': 'ابحث بالاسم',
+    'All': 'الكل',
+    'All batches': 'كل الدفعات',
+    'Batch': 'دفعة',
+    'Sort': 'ترتيب',
+    'Price': 'السعر',
+    'Total points': 'إجمالي النقاط',
+    'Clean sheets': 'شباك نظيفة',
+    'Form': 'الحالة',
+    'Selected %': 'نسبة الاختيار %',
+    'In squad': 'في التشكيلة',
+    'Wrong position': 'مركز خاطئ',
+    'Over budget': 'يتجاوز الرصيد',
+    'Max 4/batch': 'بحد أقصى 4/نادٍ',
+
+    // ---- squad selection ----
+    'Squad is full — remove someone first.':
+        'التشكيلة ممتلئة — أزل أحد اللاعبين أولاً.',
+    'You already have': 'لديك بالفعل',
+    'players from one club.': 'لاعبين من نادٍ واحد.',
+    'Max': 'بحد أقصى',
+    'That would take you over the 100.0m budget.':
+        'هذا سيتجاوز ميزانية 100.0 مليون.',
+    'Auto-pick filled': 'الاختيار التلقائي عبّأ',
+    'finish the rest manually.': 'أكمل الباقي يدوياً.',
+    'Confirm your squad': 'تأكيد تشكيلتك',
+    'One time only — you cannot pick a new squad later.':
+        'مرة واحدة فقط — لا يمكنك اختيار تشكيلة جديدة لاحقاً.',
+    'Team': 'الفريق',
+    'Players': 'اللاعبون',
+    'Spent': 'المنفَق',
+    'Bank': 'الرصيد',
+    'Back': 'رجوع',
+    'Could not save the squad. Check your connection.':
+        'تعذّر حفظ التشكيلة. تحقّق من اتصالك.',
+    'You already have a squad. Reload the app.':
+        'لديك تشكيلة بالفعل. أعد تحميل التطبيق.',
+    'Your session expired. Sign in again.':
+        'انتهت جلستك. سجّل الدخول مجدداً.',
+    'Squad exceeds the 100.0m budget.': 'التشكيلة تتجاوز ميزانية 100.0 مليون.',
+    'Pick exactly 15 players.': 'اختر 15 لاعباً بالضبط.',
+    'The same player was picked twice.': 'تم اختيار اللاعب نفسه مرتين.',
+    'A player is missing from the squad list.':
+        'أحد اللاعبين ناقص من قائمة التشكيلة.',
+    'A player cannot be a starter and a substitute.':
+        'لا يمكن أن يكون اللاعب أساسياً وبديلاً.',
+    'The starting XI must contain 11 players.': 'يجب أن تضم التشكيلة 11 لاعباً.',
+    'The bench must contain 4 players.': 'يجب أن يضم مقعد البدلاء 4 لاعبين.',
+    'A player is no longer available.': 'أحد اللاعبين لم يعد متاحاً.',
+    'Pick exactly 2 goalkeepers.': 'اختر حارسين بالضبط.',
+    'Pick exactly 5 defenders.': 'اختر 5 مدافعين بالضبط.',
+    'Pick exactly 5 midfielders.': 'اختر 5 لاعبي وسط بالضبط.',
+    'Pick exactly 3 forwards.': 'اختر 3 مهاجمين بالضبط.',
+    'Starters must line up 1-4-4-2.': 'يجب أن تصطف الأساسيون 1-4-4-2.',
+    'Bench needs one GK, DEF, MID and FWD.':
+        'يحتاج البدلاء إلى حارس ومدافع ووسط ومهاجم.',
+    'Could not save the squad': 'تعذّر حفظ التشكيلة',
+    'Could not load the player market.': 'تعذّر تحميل سوق اللاعبين.',
+    'Squad Selection': 'اختيار التشكيلة',
+    'One time only': 'مرة واحدة فقط',
+    'Sign out': 'تسجيل الخروج',
+    'left': 'متبقٍ',
+    'Auto-pick': 'اختيار تلقائي',
+    'Clear': 'مسح',
+    'Player market': 'سوق اللاعبين',
+    'shown': 'ظاهر',
+    'ALL': 'الكل',
+    'All clubs': 'كل الأندية',
+    'PICKED': 'مختار',
+    'ADD': 'إضافة',
+    'Review & confirm': 'مراجعة وتأكيد',
+    'Check positions': 'تحقّق من المراكز',
+    'Pick': 'اختر',
+    'more players': 'لاعبين آخرين',
   };
 }
 

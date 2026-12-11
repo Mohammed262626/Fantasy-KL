@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/player_avatar.dart';
 import '../../core/push.dart';
+import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -62,6 +63,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   void _toast(String message) => showUniToast(context, message);
 
+  String _t(String key) => AppStrings.of(context).t(key);
+
   void _toggle(UniPlayer p) {
     final existing = _picked.indexWhere((e) => e.id == p.id);
     if (existing >= 0) {
@@ -71,16 +74,16 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       return;
     }
 
-    if (_picked.length >= 15) return _toast('Squad is full — remove someone first.');
+    if (_picked.length >= 15) return _toast(_t('Squad is full — remove someone first.'));
     if (_count(p.position) >= _quota[p.position]!) {
-      return _toast('You already have ${_quota[p.position]} ${p.position} players.');
+      return _toast('${_t('You already have')} ${_quota[p.position]} ${p.position} ${_t('players')}.');
     }
     final fromClub = _picked.where((e) => e.clubId == p.clubId).length;
     if (fromClub >= _maxPerClub) {
-      return _toast('Max $_maxPerClub players from one club.');
+      return _toast('${_t('Max')} $_maxPerClub ${_t('players from one club.')}');
     }
     if (_spent + p.price > _budget + 0.001) {
-      return _toast('That would take you over the 100.0m budget.');
+      return _toast(_t('That would take you over the 100.0m budget.'));
     }
 
     setState(() {
@@ -126,7 +129,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         ..addAll(picked);
     });
     if (picked.length < 15) {
-      _toast('Auto-pick filled ${picked.length}/15 — finish the rest manually.');
+      _toast('${_t('Auto-pick filled')} ${picked.length}/15 — ${_t('finish the rest manually.')}');
     }
   }
 
@@ -142,31 +145,31 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Confirm your squad', style: Uni.title(18)),
+              Text(_t('Confirm your squad'), style: Uni.title(18)),
               const SizedBox(height: 4),
               Text(
-                'One time only — you cannot pick a new squad later.',
+                _t('One time only — you cannot pick a new squad later.'),
                 style: Uni.body(11.5, color: Uni.dim),
               ),
               const SizedBox(height: 14),
-              _reviewRow('Team', _teamName),
-              _reviewRow('Players', '${_picked.length}/15'),
-              _reviewRow('Spent', '£${_spent.toStringAsFixed(1)}m'),
-              _reviewRow('Bank', '£${_bank.toStringAsFixed(1)}m'),
+              _reviewRow(_t('Team'), _teamName),
+              _reviewRow(_t('Players'), '${_picked.length}/15'),
+              _reviewRow(_t('Spent'), '£${_spent.toStringAsFixed(1)}m'),
+              _reviewRow(_t('Bank'), '£${_bank.toStringAsFixed(1)}m'),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('Back'),
+                      child: Text(_t('Back')),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('Confirm'),
+                      child: Text(_t('Confirm')),
                     ),
                   ),
                 ],
@@ -219,7 +222,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       if (mounted) showUniToast(context, _friendly(e.message), error: true);
     } catch (_) {
       if (mounted) {
-        showUniToast(context, 'Could not save the squad. Check your connection.',
+        showUniToast(context, _t('Could not save the squad. Check your connection.'),
             error: true);
       }
     } finally {
@@ -228,25 +231,25 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   }
 
   String _friendly(String raw) => switch (raw) {
-        'squad_exists' => 'You already have a squad. Reload the app.',
-        'not_authenticated' => 'Your session expired. Sign in again.',
-        'over_budget' => 'Squad exceeds the 100.0m budget.',
-        'squad_size' => 'Pick exactly 15 players.',
-        'duplicate_player' => 'The same player was picked twice.',
-        'player_not_in_squad' => 'A player is missing from the squad list.',
-        'player_in_both' => 'A player cannot be a starter and a substitute.',
-        'starters_size' => 'The starting XI must contain 11 players.',
-        'bench_size' => 'The bench must contain 4 players.',
-        'invalid_player' => 'A player is no longer available.',
-        'quota_gk' => 'Pick exactly 2 goalkeepers.',
-        'quota_def' => 'Pick exactly 5 defenders.',
-        'quota_mid' => 'Pick exactly 5 midfielders.',
-        'quota_fwd' => 'Pick exactly 3 forwards.',
-        'max_4_per_club' => 'Max 4 players from one club.',
-        'max_3_per_club' => 'Max 4 players from one club.',
-        'invalid_formation' => 'Starters must line up 1-4-4-2.',
-        'invalid_bench' => 'Bench needs one GK, DEF, MID and FWD.',
-        _ => 'Could not save the squad ($raw).',
+        'squad_exists' => _t('You already have a squad. Reload the app.'),
+        'not_authenticated' => _t('Your session expired. Sign in again.'),
+        'over_budget' => _t('Squad exceeds the 100.0m budget.'),
+        'squad_size' => _t('Pick exactly 15 players.'),
+        'duplicate_player' => _t('The same player was picked twice.'),
+        'player_not_in_squad' => _t('A player is missing from the squad list.'),
+        'player_in_both' => _t('A player cannot be a starter and a substitute.'),
+        'starters_size' => _t('The starting XI must contain 11 players.'),
+        'bench_size' => _t('The bench must contain 4 players.'),
+        'invalid_player' => _t('A player is no longer available.'),
+        'quota_gk' => _t('Pick exactly 2 goalkeepers.'),
+        'quota_def' => _t('Pick exactly 5 defenders.'),
+        'quota_mid' => _t('Pick exactly 5 midfielders.'),
+        'quota_fwd' => _t('Pick exactly 3 forwards.'),
+        'max_4_per_club' => _t('Max 4 players from one club.'),
+        'max_3_per_club' => _t('Max 4 players from one club.'),
+        'invalid_formation' => _t('Starters must line up 1-4-4-2.'),
+        'invalid_bench' => _t('Bench needs one GK, DEF, MID and FWD.'),
+        _ => '${_t('Could not save the squad')} ($raw).',
       };
 
   Future<void> _logout() async {
@@ -278,12 +281,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                         Icon(Icons.cloud_off_rounded,
                             size: 34, color: Uni.dim),
                         const SizedBox(height: 10),
-                        Text('Could not load the player market.',
+                        Text(_t('Could not load the player market.'),
                             textAlign: TextAlign.center, style: Uni.body(12.5)),
                         const SizedBox(height: 10),
                         TextButton(
                           onPressed: () => ref.invalidate(uniPlayersProvider),
-                          child: const Text('Retry'),
+                          child: Text(_t('Retry')),
                         ),
                       ],
                     ),
@@ -313,14 +316,14 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Squad Selection', style: Uni.title(20)),
-                    Text('One time only · $_teamName',
+                    Text(_t('Squad Selection'), style: Uni.title(20)),
+                    Text('${_t('One time only')} · $_teamName',
                         style: Uni.body(10.5, color: Uni.dim)),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Sign out',
+                tooltip: _t('Sign out'),
                 onPressed: _logout,
                 icon: Icon(Icons.logout, size: 20, color: Uni.dim),
               ),
@@ -347,7 +350,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                                     color: _bank < 0 ? Uni.warn : Uni.accent,
                                     weight: FontWeight.w800)),
                             const SizedBox(width: 6),
-                            Text('left', style: Uni.body(10.5, color: Uni.dim)),
+                            Text(_t('left'), style: Uni.body(10.5, color: Uni.dim)),
                           ],
                         ),
                       ),
@@ -363,7 +366,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                             Text('${_picked.length}/15',
                                 style: Uni.num(13, color: Uni.text)),
                             const SizedBox(width: 5),
-                            Text('players',
+                            Text(_t('players'),
                                 style: Uni.body(10, color: Uni.dim)),
                           ],
                         ),
@@ -390,7 +393,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _autoPick,
                         icon: const Icon(Icons.auto_awesome_rounded, size: 15),
-                        label: const Text('Auto-pick'),
+                        label: Text(_t('Auto-pick')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Uni.accent,
                           side: BorderSide(color: Uni.line),
@@ -407,7 +410,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _picked.isEmpty ? null : _clear,
                         icon: const Icon(Icons.delete_sweep_outlined, size: 15),
-                        label: const Text('Clear'),
+                        label: Text(_t('Clear')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Uni.dim,
                           side: BorderSide(color: Uni.line),
@@ -458,9 +461,9 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: Row(
               children: [
-                Text('Player market', style: Uni.title(14)),
+                Text(_t('Player market'), style: Uni.title(14)),
                 const Spacer(),
-                Text('${market.length} shown',
+                Text('${market.length} ${_t('shown')}',
                     style: Uni.body(10.5, color: Uni.dim)),
               ],
             ),
@@ -627,7 +630,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          pos == 'ALL' ? 'ALL' : pos,
+                          pos == 'ALL' ? _t('ALL') : pos,
                           style: Uni.title(10.5,
                               color: _pos == pos
                                   ? Uni.onAccent
@@ -647,7 +650,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
-              _clubChip('All clubs', null),
+              _clubChip(_t('All clubs'), null),
               for (final c in clubNames) _clubChip(c, c),
             ],
           ),
@@ -760,7 +763,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                   Text('£${p.price.toStringAsFixed(1)}m',
                       style: Uni.num(11.5, weight: FontWeight.w800)),
                   const SizedBox(height: 2),
-                  Text(picked ? 'PICKED' : 'ADD',
+                  Text(picked ? _t('PICKED') : _t('ADD'),
                       style: Uni.num(7.5,
                           color: picked ? Uni.accent : Uni.faint,
                           weight: FontWeight.w700)),
@@ -814,7 +817,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('BANK', style: Uni.num(8, color: Uni.faint)),
+                    Text(_t('BANK'), style: Uni.num(8, color: Uni.faint)),
                     Text('£${_bank.toStringAsFixed(1)}m',
                         style: Uni.num(15,
                             color: _bank < 0 ? Uni.warn : Uni.accent,
@@ -839,10 +842,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                           )
                         : Text(
                             _valid
-                                ? 'Review & confirm'
+                                ? _t('Review & confirm')
                                 : _complete
-                                    ? 'Check positions'
-                                    : 'Pick ${15 - _picked.length} more players',
+                                    ? _t('Check positions')
+                                    : '${_t('Pick')} ${15 - _picked.length} ${_t('more players')}',
                           ),
                   ),
                 ),

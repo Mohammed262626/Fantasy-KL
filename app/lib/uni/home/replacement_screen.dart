@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/player_avatar.dart';
+import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
@@ -58,6 +59,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final playersAsync = ref.watch(uniPlayersProvider);
     final totals =
         ref.watch(uniPlayerTotalsProvider).value ??
@@ -67,12 +69,12 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
     return Scaffold(
       backgroundColor: Uni.bg,
       appBar: AppBar(
-        title: Text('Replace ${widget.out.player.name}',
+        title: Text('${s.t('Replace')} ${widget.out.player.name}',
             maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           TextButton(
             onPressed: _reset,
-            child: const Text('Reset filters'),
+            child: Text(s.t('Reset filters')),
           ),
         ],
       ),
@@ -83,12 +85,12 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
         error: (e, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(uniPlayersProvider),
-            child: const Text('Retry'),
+            child: Text(s.t('Retry')),
           ),
         ),
         data: (players) {
           if (players.isEmpty) {
-            return const Center(child: Text('The market is empty.'));
+            return Center(child: Text(s.t('The market is empty.')));
           }
           final lo = players.map((p) => p.price).reduce((a, b) => a < b ? a : b);
           final hi = players.map((p) => p.price).reduce((a, b) => a > b ? a : b);
@@ -143,13 +145,14 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
 
           return Column(
             children: [
-              _filters(batches, range, minPrice, maxPrice),
+              _filters(s, batches, range, minPrice, maxPrice),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('${list.length} of ${players.length} players',
+                      child: Text(
+                          '${list.length} ${s.t('of')} ${players.length} ${s.t('players')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Uni.body(10, color: Uni.faint)),
@@ -157,7 +160,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                          'Only ${widget.out.player.position} can replace him',
+                          '${s.t('Only')} ${widget.out.player.position} ${s.t('can replace him')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
@@ -169,7 +172,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
               Expanded(
                 child: list.isEmpty
                     ? Center(
-                        child: Text('No players match the filters.',
+                        child: Text(s.t('No players match the filters.'),
                             style: Uni.body(12, color: Uni.dim)),
                       )
                     : ListView.separated(
@@ -177,7 +180,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                         itemCount: list.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (context, i) =>
-                            _row(list[i], totals[list[i].id]),
+                            _row(s, list[i], totals[list[i].id]),
                       ),
               ),
             ],
@@ -188,6 +191,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
   }
 
   Widget _filters(
+    AppStrings s,
     List<String> batches,
     RangeValues range,
     double minPrice,
@@ -207,7 +211,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
             style: Uni.body(12.5),
             decoration: InputDecoration(
               isDense: true,
-              hintText: 'Search by name',
+              hintText: s.t('Search by name'),
               prefixIcon: Icon(Icons.search, size: 18, color: Uni.faint),
               suffixIcon: _search.text.isEmpty
                   ? null
@@ -223,7 +227,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
             child: Row(
               children: [
                 for (final pos in ['All', 'GK', 'DEF', 'MID', 'FWD'])
-                  _chip(pos, pos == _position, () {
+                  _chip(pos == 'All' ? s.t('All') : pos, pos == _position, () {
                     setState(() => _position = pos);
                   }),
               ],
@@ -234,11 +238,11 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _chip('All batches', _batches.isEmpty, () {
+                _chip(s.t('All batches'), _batches.isEmpty, () {
                   setState(() => _batches.clear());
                 }),
                 for (final b in batches)
-                  _chip('Batch $b', _batches.contains(b), () {
+                  _chip('${s.t('Batch')} $b', _batches.contains(b), () {
                     setState(() {
                       if (!_batches.remove(b)) _batches.add(b);
                     });
@@ -248,7 +252,7 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
           ),
           Row(
             children: [
-              Text('Price', style: Uni.body(10, color: Uni.dim)),
+              Text(s.t('Price'), style: Uni.body(10, color: Uni.dim)),
               Expanded(
                 child: RangeSlider(
                   values: range,
@@ -271,9 +275,10 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                Text('Sort ', style: Uni.body(10, color: Uni.dim)),
-                for (final s in _Sort.values)
-                  _chip(s.label, s == _sort, () => setState(() => _sort = s)),
+                Text(s.t('Sort'), style: Uni.body(10, color: Uni.dim)),
+                for (final srt in _Sort.values)
+                  _chip(s.t(srt.label), srt == _sort,
+                      () => setState(() => _sort = srt)),
               ],
             ),
           ),
@@ -304,8 +309,8 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
     );
   }
 
-  Widget _row(UniPlayer p, UniPlayerTotals? totals) {
-    final reason = _reason(p);
+  Widget _row(AppStrings s, UniPlayer p, UniPlayerTotals? totals) {
+    final reason = _reason(s, p);
     final enabled = reason == null;
     final t = totals ?? UniPlayerTotals.empty;
     final (body, sleeve, num) = Uni.kit(int.tryParse(p.batch) ?? -1);
@@ -379,12 +384,12 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
     );
   }
 
-  String? _reason(UniPlayer p) {
-    if (widget.ownedIds.contains(p.id)) return 'In squad';
-    if (!p.isActive) return 'Unavailable';
-    if (p.position != widget.out.player.position) return 'Wrong position';
-    if (p.price > widget.maxPrice + 0.001) return 'Over budget';
-    if ((widget.clubCounts[p.clubId] ?? 0) >= 4) return 'Max 4/batch';
+  String? _reason(AppStrings s, UniPlayer p) {
+    if (widget.ownedIds.contains(p.id)) return s.t('In squad');
+    if (!p.isActive) return s.t('Unavailable');
+    if (p.position != widget.out.player.position) return s.t('Wrong position');
+    if (p.price > widget.maxPrice + 0.001) return s.t('Over budget');
+    if ((widget.clubCounts[p.clubId] ?? 0) >= 4) return s.t('Max 4/batch');
     return null;
   }
 

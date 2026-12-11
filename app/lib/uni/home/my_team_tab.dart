@@ -10,6 +10,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 import 'uni_pitch.dart';
 
 /// Home > My Team — next opponent + difficulty, drag-to-swap, C/V.
@@ -335,7 +336,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   void _swap(UniSquad s, String aId, String bId) {
     final byId = _byId(s);
     if (!_swapLegal(byId, aId, bId)) {
-      _snack(context, 'Invalid formation');
+      _snack(context, _t('Invalid formation'));
       return;
     }
     setState(() {
@@ -433,11 +434,13 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         _draggingId = null;
         _targets = const {};
       });
-      _snack(context, 'Lineup saved.');
+      _snack(context, _t('Lineup saved.'));
     } on PostgrestException catch (e) {
-      if (mounted) _snack(context, _friendly(e.message));
+      if (mounted) _snack(context, _friendly(_t, e.message));
     } catch (_) {
-      if (mounted) _snack(context, 'Could not save the lineup. Check your connection.');
+      if (mounted) {
+        _snack(context, _t('Could not save the lineup. Check your connection.'));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -509,14 +512,14 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
             _action(
               ctx,
               isCaptain ? Icons.star_outline_rounded : Icons.star_rounded,
-              isCaptain ? 'Remove captain' : 'Make captain',
+              isCaptain ? _t('Remove captain') : _t('Make captain'),
               'captain',
               enabled: !locked && isStarter,
             ),
             _action(
               ctx,
               Icons.workspace_premium_outlined,
-              isVice ? 'Remove vice-captain' : 'Make vice-captain',
+              isVice ? _t('Remove vice-captain') : _t('Make vice-captain'),
               'vice',
               enabled: !locked && isStarter && !isCaptain,
             ),
@@ -524,11 +527,11 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 2, 18, 6),
                 child: Text(
-                  'Only a starter can wear the armband.',
+                  _t('Only a starter can wear the armband.'),
                   style: Uni.body(10.5, color: Uni.faint),
                 ),
               ),
-            _action(ctx, Icons.info_outline_rounded, 'Player info', 'info'),
+            _action(ctx, Icons.info_outline_rounded, _t('Player info'), 'info'),
             const SizedBox(height: 8),
           ],
         ),
@@ -607,14 +610,14 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
       ),
       error: (e, _) => _Message(
         icon: Icons.cloud_off_rounded,
-        text: 'Could not load your squad.',
+        text: _t('Could not load your squad.'),
         onRetry: () => ref.invalidate(uniSquadProvider),
       ),
       data: (squad) {
         if (squad == null) {
-          return const _Message(
+          return _Message(
             icon: Icons.groups_rounded,
-            text: 'No squad yet.',
+            text: _t('No squad yet.'),
           );
         }
         _syncFromSquad(squad);
@@ -686,7 +689,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
       _draggingId = null;
       _targets = const {};
     });
-    _snack(context, 'Unsaved changes discarded.');
+    _snack(context, _t('Unsaved changes discarded.'));
   }
 
   Widget _saveBar(UniSquad squad, bool locked) {
@@ -705,12 +708,12 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                  locked ? 'Locked — deadline passed' : 'Unsaved changes',
+                  locked ? _t('Locked — deadline passed') : _t('Unsaved changes'),
                   style: Uni.body(12,
                       color: locked ? Uni.warn : Uni.amber)),
             ),
             IconButton(
-              tooltip: 'Reset unsaved changes',
+              tooltip: _t('Reset unsaved changes'),
               onPressed: _saving ? null : () => _discard(squad),
               visualDensity: VisualDensity.compact,
               icon: Icon(Icons.undo_rounded, size: 18, color: Uni.dim),
@@ -730,7 +733,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                         color: Uni.onAccent,
                       ),
                     )
-                  : Text(locked ? 'Locked' : 'Save team'),
+                  : Text(locked ? _t('Locked') : _t('Save team')),
             ),
           ],
         ),
@@ -753,13 +756,17 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
             children: [
               Text(sp.player.name, style: Uni.title(18)),
               const SizedBox(height: 6),
-              _infoRow('Position', sp.player.position),
-              _infoRow('Club', sp.player.club?.name ?? '—'),
-              _infoRow('Status', sp.player.isActive ? 'Available' : 'Unavailable'),
+              _infoRow(_t('Position'), sp.player.position),
+              _infoRow(_t('Club'), sp.player.club?.name ?? '—'),
+              _infoRow(_t('Status'),
+                  sp.player.isActive ? _t('Available') : _t('Unavailable')),
               _infoRow(
-                  'Role', _starters!.contains(sp.player.id) ? 'Starting XI' : 'Substitute'),
+                  _t('Role'),
+                  _starters!.contains(sp.player.id)
+                      ? _t('Starting XI')
+                      : _t('Substitute')),
               const SizedBox(height: 10),
-              Text('Points and prices live in the Points and Transfers tabs.',
+              Text(_t('Points and prices live in the Points and Transfers tabs.'),
                   style: Uni.body(10.5, color: Uni.faint)),
             ],
           ),
@@ -781,20 +788,25 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         ),
       );
 
-  static String _friendly(String raw) => switch (raw) {
-        'deadline_passed' => 'The deadline has passed — your squad is locked.',
-        'no_squad' => 'No squad found. Reload and try again.',
-        'captain_not_starting' => 'The captain must be in the starting XI.',
-        'vice_not_starting' => 'The vice-captain must be in the starting XI.',
-        'same_player' => 'Captain and vice must be different players.',
-        'invalid_formation' => 'Invalid formation',
-        'invalid_player' => 'One of the players is no longer in your squad.',
-        'duplicate_player' => 'The same player appears twice in the lineup.',
-        'starters_size' => 'The starting XI must contain exactly 11 players.',
-        'bench_size' => 'The bench must contain exactly 4 players.',
-        'player_in_both' => 'A player cannot be both a starter and a substitute.',
-        _ => 'Could not update the squad ($raw).',
+  static String _friendly(String Function(String) t, String raw) =>
+      switch (raw) {
+        'deadline_passed' => t('The deadline has passed — your squad is locked.'),
+        'no_squad' => t('No squad found. Reload and try again.'),
+        'captain_not_starting' => t('The captain must be in the starting XI.'),
+        'vice_not_starting' =>
+          t('The vice-captain must be in the starting XI.'),
+        'same_player' => t('Captain and vice must be different players.'),
+        'invalid_formation' => t('Invalid formation'),
+        'invalid_player' => t('One of the players is no longer in your squad.'),
+        'duplicate_player' => t('The same player appears twice in the lineup.'),
+        'starters_size' => t('The starting XI must contain exactly 11 players.'),
+        'bench_size' => t('The bench must contain exactly 4 players.'),
+        'player_in_both' =>
+          t('A player cannot be both a starter and a substitute.'),
+        _ => '${t('Could not update the squad')} ($raw).',
       };
+
+  String _t(String key) => AppStrings.of(context).t(key);
 
   void _snack(BuildContext context, String text) => showUniToast(context, text);
 }
@@ -816,7 +828,9 @@ class _LockedBanner extends StatelessWidget {
           Icon(Icons.lock_clock, size: 16, color: Uni.amber),
           const SizedBox(width: 7),
           Expanded(
-            child: Text('Deadline passed — swaps and captain changes are locked.',
+            child: Text(
+                AppStrings.of(context)
+                    .t('Deadline passed — swaps and captain changes are locked.'),
                 style: Uni.body(11, color: Uni.amber)),
           ),
         ],
@@ -845,7 +859,9 @@ class _Message extends StatelessWidget {
             Text(text, textAlign: TextAlign.center, style: Uni.body(12.5)),
             if (onRetry != null) ...[
               const SizedBox(height: 8),
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
+              TextButton(
+                  onPressed: onRetry,
+                  child: Text(AppStrings.of(context).t('Retry'))),
             ],
           ],
         ),

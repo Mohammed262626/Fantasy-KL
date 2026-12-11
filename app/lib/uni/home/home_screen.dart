@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_strings.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -38,11 +39,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     if (!mounted) return;
     setState(() => _refreshing = false);
-    showUniToast(context, 'Squad refreshed.');
+    showUniToast(context, AppStrings.of(context).t('Squad refreshed.'));
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final team = ref.watch(uniTeamNameProvider);
     final gw = ref.watch(uniCurrentGameweekProvider).value;
 
@@ -73,8 +75,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           const SizedBox(width: 5),
                           Text(
                             gw == null
-                                ? 'No gameweek yet'
-                                : 'Gameweek ${gw.number}${gw.isLocked ? ' · locked' : ''}',
+                                ? s.t('No gameweek yet')
+                                : '${s.t('Gameweek')} ${gw.number}${gw.isLocked ? ' · ${s.t('locked')}' : ''}',
                             style: Uni.body(10.5, color: Uni.dim),
                           ),
                         ],
@@ -83,7 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Refresh',
+                  tooltip: s.t('Refresh'),
                   onPressed: _refreshing ? null : _refresh,
                   icon: _refreshing
                       ? SizedBox(
@@ -119,6 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _tabBar() {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -143,7 +146,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    _tabs[i],
+                    s.t(_tabs[i]),
                     style: Uni.title(12.5,
                         color: _tab == i ? Uni.onAccent : Uni.dim),
                   ),

@@ -6,6 +6,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 import 'replacement_screen.dart';
 import 'uni_pitch.dart';
 
@@ -33,6 +34,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final squadAsync = ref.watch(uniSquadProvider);
     final gw = ref.watch(uniCurrentGameweekProvider).value;
 
@@ -43,11 +45,11 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       error: (e, _) => Center(
         child: TextButton(
           onPressed: () => ref.invalidate(uniSquadProvider),
-          child: const Text('Retry'),
+          child: Text(s.t('Retry')),
         ),
       ),
       data: (squad) {
-        if (squad == null) return const Center(child: Text('No squad yet.'));
+        if (squad == null) return Center(child: Text(s.t('No squad yet.')));
         // A different manager's squad: drop any staged deals from the previous
         // account so they can never appear under the new one.
         if (_squadId != null && _squadId != squad.id) {
@@ -105,7 +107,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                             const SizedBox(width: 7),
                             Expanded(
                               child: Text(
-                                'Deadline passed — transfers are disabled until the next gameweek opens.',
+                                s.t('Deadline passed — transfers are disabled until the next gameweek opens.'),
                                 style: Uni.body(11, color: Uni.amber),
                               ),
                             ),
@@ -151,7 +153,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     UniSquadPlayer out,
   ) async {
     if (_pending.any((p) => p.out.player.id == out.player.id)) {
-      _snack('That transfer is already staged — undo it below.');
+      _snack(_t('That transfer is already staged — undo it below.'));
       return;
     }
     final squadIds = squad.players.map((p) => p.player.id).toSet();
@@ -209,7 +211,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                 children: [
                   Icon(Icons.swap_horiz, size: 16, color: Uni.accent),
                   const SizedBox(width: 6),
-                  Text('Pending transfers', style: Uni.title(12.5)),
+                  Text(_t('Pending transfers'), style: Uni.title(12.5)),
                   const Spacer(),
                   Text('${_pending.length}', style: Uni.num(12, color: Uni.accent)),
                 ],
@@ -268,7 +270,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
             ),
           ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: _t('Remove'),
             onPressed: () => setState(() => _pending.removeAt(index)),
             icon: Icon(Icons.close, size: 17, color: Uni.faint),
           ),
@@ -302,12 +304,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
           children: [
             Row(
               children: [
-                _cell('FREE', '$free'),
-                _cell('COST', '-$cost', color: cost > 0 ? Uni.warn : Uni.text),
-                _cell('BANK', '£${bank.toStringAsFixed(1)}',
+                _cell(_t('FREE'), '$free'),
+                _cell(_t('COST'), '-$cost', color: cost > 0 ? Uni.warn : Uni.text),
+                _cell(_t('BANK'), '£${bank.toStringAsFixed(1)}',
                     color: bank < 0 ? Uni.warn : Uni.accent),
                 _cell(
-                  'DEADLINE',
+                  _t('DEADLINE'),
                   gw == null ? '—' : _deadline(gw.deadline),
                   small: true,
                 ),
@@ -332,10 +334,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                       )
                     : Text(
                         locked
-                            ? 'Deadline passed'
+                            ? _t('Deadline passed')
                             : _pending.isEmpty
-                                ? 'Stage a transfer first'
-                                : 'Confirm ${_pending.length} transfer${_pending.length == 1 ? '' : 's'}',
+                                ? _t('Stage a transfer first')
+                                : _pending.length == 1
+                                    ? _t('Confirm 1 transfer')
+                                    : '${_t('Confirm')} ${_pending.length} ${_t('transfers')}',
                       ),
               ),
             ),
@@ -369,7 +373,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
   Future<void> _confirm(double bank) async {
     if (_saving || _pending.isEmpty) return;
     if (bank < -0.001) {
-      showUniToast(context, 'Pending deals exceed your bank.', error: true);
+      showUniToast(context, _t('Pending deals exceed your bank.'), error: true);
       return;
     }
     setState(() {
@@ -384,7 +388,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         if (mounted) {
           setState(() => _saving = false);
           showUniToast(
-              context, 'The deadline has passed — these transfers were not saved.',
+              context,
+              _t('The deadline has passed — these transfers were not saved.'),
               error: true);
         }
         return;
@@ -400,12 +405,15 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
       ref.invalidate(uniSquadProvider);
       if (squad != null) ref.invalidate(uniTransfersProvider);
       await ref.read(uniSquadProvider.future);
-      if (mounted) _snack('Transfers confirmed.');
+      if (mounted) _snack(_t('Transfers confirmed.'));
     } on PostgrestException catch (e) {
-      if (mounted) showUniToast(context, _friendly(e.message), error: true);
+      if (mounted) {
+        showUniToast(context, _friendly(_t, e.message), error: true);
+      }
     } catch (_) {
       if (mounted) {
-        showUniToast(context, 'Could not confirm the transfers. Check your connection.',
+        showUniToast(
+            context, _t('Could not confirm the transfers. Check your connection.'),
             error: true);
       }
     } finally {
@@ -413,20 +421,24 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     }
   }
 
-  static String _friendly(String raw) => switch (raw) {
-        'deadline_passed' => 'The deadline has passed.',
-        'no_squad' => 'No squad found. Reload and try again.',
-        'over_budget' => 'Deals exceed your bank.',
-        'max_4_per_club' => 'Max 4 players from one club.',
-        'max_3_per_club' => 'Max 4 players from one club.',
-        'position_mismatch' => 'Replacement must play the same position.',
-        'player_already_owned' => 'That player is already in your squad.',
-        'invalid_player_out' => 'A player you are selling is no longer in your squad.',
-        'invalid_player_in' => 'A replacement is no longer available.',
-        'duplicate_player' => 'The same player appears twice in the deal.',
-        'transfer_shape' => 'Sell one player for each replacement.',
-        _ => 'Could not confirm the transfers ($raw).',
+  static String _friendly(String Function(String) t, String raw) =>
+      switch (raw) {
+        'deadline_passed' => t('The deadline has passed.'),
+        'no_squad' => t('No squad found. Reload and try again.'),
+        'over_budget' => t('Deals exceed your bank.'),
+        'max_4_per_club' => t('Max 4 players from one club.'),
+        'max_3_per_club' => t('Max 4 players from one club.'),
+        'position_mismatch' => t('Replacement must play the same position.'),
+        'player_already_owned' => t('That player is already in your squad.'),
+        'invalid_player_out' =>
+          t('A player you are selling is no longer in your squad.'),
+        'invalid_player_in' => t('A replacement is no longer available.'),
+        'duplicate_player' => t('The same player appears twice in the deal.'),
+        'transfer_shape' => t('Sell one player for each replacement.'),
+        _ => '${t('Could not confirm the transfers')} ($raw).',
       };
+
+  String _t(String key) => AppStrings.of(context).t(key);
 
   void _snack(String text) => showUniToast(context, text);
 

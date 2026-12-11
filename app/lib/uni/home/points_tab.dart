@@ -5,6 +5,7 @@ import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/app_strings.dart';
 import 'uni_pitch.dart';
 
 /// Home > Points — one gameweek at a time, read-only.
@@ -31,6 +32,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final gwsAsync = ref.watch(uniGameweeksProvider);
     final squadAsync = ref.watch(uniSquadProvider);
 
@@ -41,10 +43,10 @@ class _PointsTabState extends ConsumerState<PointsTab> {
       error: (e, _) => _retry(() => ref.invalidate(uniGameweeksProvider)),
       data: (gws) {
         if (gws.isEmpty) {
-          return const UniStub(
+          return UniStub(
             icon: Icons.event_busy_rounded,
-            title: 'No gameweeks yet',
-            message: 'The season schedule appears here once it is published.',
+            title: s.t('No gameweeks yet'),
+            message: s.t('The season schedule appears here once it is published.'),
           );
         }
         var index = gws.indexWhere((g) => g.id == _gwId);
@@ -58,10 +60,10 @@ class _PointsTabState extends ConsumerState<PointsTab> {
           error: (e, _) => _retry(() => ref.invalidate(uniSquadProvider)),
           data: (squad) {
             if (squad == null) {
-              return const UniStub(
+              return UniStub(
                 icon: Icons.groups_rounded,
-                title: 'No squad yet',
-                message: 'Pick your squad to start scoring points.',
+                title: s.t('No squad yet'),
+                message: s.t('Pick your squad to start scoring points.'),
               );
             }
             final finished = gw.isFinished;
@@ -124,7 +126,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
-                              'Points will appear after the matches.',
+                              s.t('Points will appear after the matches.'),
                               style: Uni.body(11, color: Uni.dim),
                             ),
                           ),
@@ -150,13 +152,14 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   }
 
   Widget _selector(List<UniGameweek> gws, int index) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: Uni.card(color: Uni.surface2),
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Previous gameweek',
+            tooltip: s.t('Previous gameweek'),
             onPressed:
                 index > 0 ? () => setState(() => _gwId = gws[index - 1].id) : null,
             icon: const Icon(Icons.chevron_left_rounded, size: 24),
@@ -164,20 +167,21 @@ class _PointsTabState extends ConsumerState<PointsTab> {
           Expanded(
             child: Column(
               children: [
-                Text('Gameweek ${gws[index].number}', style: Uni.title(15)),
+                Text('${s.t('Gameweek')} ${gws[index].number}',
+                    style: Uni.title(15)),
                 Text(
                   gws[index].isFinished
-                      ? 'Finished'
+                      ? s.t('Finished')
                       : gws[index].isCurrent
-                          ? 'In progress'
-                          : 'Upcoming',
+                          ? s.t('In progress')
+                          : s.t('Upcoming'),
                   style: Uni.body(9.5, color: Uni.faint),
                 ),
               ],
             ),
           ),
           IconButton(
-            tooltip: 'Next gameweek',
+            tooltip: s.t('Next gameweek'),
             onPressed: index < gws.length - 1
                 ? () => setState(() => _gwId = gws[index + 1].id)
                 : null,
@@ -196,6 +200,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
     required int transfers,
     required int cost,
   }) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: Uni.card(color: Uni.surface2),
@@ -207,7 +212,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('GW${gw.number} POINTS',
+                    Text('GW${gw.number} ${s.t('POINTS')}',
                         style: Uni.num(8, color: Uni.faint)),
                     const SizedBox(height: 2),
                     Text(
@@ -227,7 +232,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Uni.accent.withValues(alpha: 0.35)),
                 ),
-                child: Text('CAPTAIN x2',
+                child: Text('${s.t('CAPTAIN')} x2',
                     style: Uni.num(7.5, color: Uni.accent)),
               ),
             ],
@@ -235,10 +240,10 @@ class _PointsTabState extends ConsumerState<PointsTab> {
           const SizedBox(height: 8),
           Row(
             children: [
-              _metric('AVERAGE', gw.isFinished ? _num(average) : '—'),
-              _metric('HIGHEST', gw.isFinished ? _num(highest) : '—'),
-              _metric('TRANSFERS', '$transfers'),
-              _metric('COST', cost > 0 ? '-$cost' : '0',
+              _metric(s.t('AVERAGE'), gw.isFinished ? _num(average) : '—'),
+              _metric(s.t('HIGHEST'), gw.isFinished ? _num(highest) : '—'),
+              _metric(s.t('TRANSFERS'), '$transfers'),
+              _metric(s.t('COST'), cost > 0 ? '-$cost' : '0',
                   color: cost > 0 ? Uni.warn : Uni.text),
             ],
           ),
@@ -274,13 +279,14 @@ class _PointsTabState extends ConsumerState<PointsTab> {
     UniPlayerStats? s,
   ) async {
     final bench = !sp.isStarter;
+    final l = AppStrings.of(context);
     final rows = <(String, String)>[
-      ('Minutes', '${s?.minutes ?? 0}'),
-      ('Goals', '${s?.goals ?? 0}'),
-      ('Assists', '${s?.assists ?? 0}'),
-      ('Clean sheet', (s?.cleanSheet ?? false) ? 'Yes' : 'No'),
-      ('Yellow cards', '${s?.yellowCards ?? 0}'),
-      ('Red cards', '${s?.redCards ?? 0}'),
+      (l.t('Minutes'), '${s?.minutes ?? 0}'),
+      (l.t('Goals'), '${s?.goals ?? 0}'),
+      (l.t('Assists'), '${s?.assists ?? 0}'),
+      (l.t('Clean sheet'), (s?.cleanSheet ?? false) ? l.t('Yes') : l.t('No')),
+      (l.t('Yellow cards'), '${s?.yellowCards ?? 0}'),
+      (l.t('Red cards'), '${s?.redCards ?? 0}'),
     ];
     final base = s?.points ?? 0;
     final total = base * (sp.isCaptain ? 2 : 1);
@@ -324,7 +330,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Total',
+                    child: Text(l.t('Total'),
                         style: Uni.title(13, color: Uni.accent)),
                   ),
                   Text('$total',
@@ -334,17 +340,17 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               ),
               if (sp.isCaptain) ...[
                 const SizedBox(height: 4),
-                Text('Captain doubled ($base × 2)',
+                Text('${l.t('Captain doubled')} ($base × 2)',
                     style: Uni.body(10, color: Uni.gold)),
               ],
               if (bench) ...[
                 const SizedBox(height: 4),
-                Text('Bench points are not counted in the GW total.',
+                Text(l.t('Bench points are not counted in the GW total.'),
                     style: Uni.body(10, color: Uni.faint)),
               ],
               if (!gw.isFinished) ...[
                 const SizedBox(height: 8),
-                Text('Points will appear after the matches.',
+                Text(l.t('Points will appear after the matches.'),
                     style: Uni.body(10.5, color: Uni.dim)),
               ],
             ],
@@ -355,6 +361,8 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   }
 
   Widget _retry(VoidCallback onRetry) => Center(
-        child: TextButton(onPressed: onRetry, child: const Text('Retry')),
+        child: TextButton(
+            onPressed: onRetry,
+            child: Text(AppStrings.of(context).t('Retry'))),
       );
 }
