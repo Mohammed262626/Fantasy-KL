@@ -453,6 +453,39 @@ class AppStrings {
     'Silence alerts between 22:00 and 08:00.':
         'إسكات التنبيهات بين 22:00 و08:00.',
     'PINNED': 'مثبّت',
+
+    // ---- splash / update ----
+    'Checking your session…': 'جارٍ التحقق من جلستك…',
+    'Update': 'تحديث',
+    'available': 'متاح',
+    'Tap to download and install': 'اضغط للتنزيل والتثبيت',
+    'Later': 'لاحقاً',
+    'App update': 'تحديث التطبيق',
+    'Checking…': 'جارٍ التحقق…',
+    'Installed': 'المثبّت',
+    'You are up to date': 'لديك أحدث إصدار',
+    'There is no newer release on GitHub right now.':
+        'لا يوجد إصدار أحدث على GitHub الآن.',
+    'Check again': 'تحقق مجدداً',
+    'Version': 'الإصدار',
+    'Download the new APK directly. Android will ask you to '
+            'allow installs from this app the first time.':
+        'نزّل ملف APK الجديد مباشرة. سيسألك أندرويد مرة واحدة عن السماح '
+            'بالتثبيت من هذا التطبيق.',
+    'What is new': 'الجديد',
+    'No release notes were provided.': 'لم تُقدَّم ملاحظات إصدار.',
+    'Open the releases page': 'افتح صفحة الإصدارات',
+    'This release has no APK attached — open the releases page instead.':
+        'لا يوجد ملف APK مرفق بهذا الإصدار — افتح صفحة الإصدارات بدلاً من ذلك.',
+    'Download': 'تنزيل',
+    'Verifying file…': 'جارٍ التحقق من الملف…',
+    'Downloading…': 'جارٍ التنزيل…',
+    'Downloaded and verified': 'تم التنزيل والتحقق',
+    'Install update': 'تثبيت التحديث',
+    'Allow "Install unknown apps" for this app, then try again.':
+        'اسمح بـ"تثبيت التطبيقات غير المعروفة" لهذا التطبيق ثم حاول مجدداً.',
+    'Could not open the installer. Try the releases page.':
+        'تعذّر فتح المثبّت. جرّب صفحة الإصدارات.',
   };
 }
 

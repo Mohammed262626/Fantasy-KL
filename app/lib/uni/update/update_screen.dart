@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_info.dart';
 import '../../core/app_update.dart';
 import '../../core/update_downloader.dart';
+import '../../l10n/app_strings.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'update_banner.dart';
@@ -20,10 +21,13 @@ class UniUpdateScreen extends ConsumerWidget {
     final release = ref.watch(uniLatestReleaseProvider).asData?.value;
     final info = ref.watch(appInfoProvider).asData?.value;
     final state = ref.watch(updaterProvider);
+    final s = AppStrings.of(context);
 
     return UniPage(
-      title: 'App update',
-      subtitle: info == null ? 'Checking…' : 'Installed ${appVersionLabel(info)}',
+      title: s.t('App update'),
+      subtitle: info == null
+          ? s.t('Checking…')
+          : '${s.t('Installed')} ${appVersionLabel(info)}',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
         children: [
@@ -32,10 +36,10 @@ class UniUpdateScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('You are up to date', style: Uni.title(15)),
+                  Text(s.t('You are up to date'), style: Uni.title(15)),
                   const SizedBox(height: 4),
                   Text(
-                    'There is no newer release on GitHub right now.',
+                    s.t('There is no newer release on GitHub right now.'),
                     style: Uni.body(11.5, color: Uni.dim),
                   ),
                   const SizedBox(height: 12),
@@ -44,7 +48,7 @@ class UniUpdateScreen extends ConsumerWidget {
                       ref.invalidate(uniPendingUpdateProvider);
                       ref.invalidate(uniLatestReleaseProvider);
                     },
-                    child: const Text('Check again'),
+                    child: Text(s.t('Check again')),
                   ),
                 ],
               ),
@@ -60,7 +64,7 @@ class UniUpdateScreen extends ConsumerWidget {
                           size: 20, color: Uni.accent),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text('Version ${release.version}',
+                        child: Text('${s.t('Version')} ${release.version}',
                             style: Uni.title(17)),
                       ),
                       if (release.publishedAt != null)
@@ -70,8 +74,8 @@ class UniUpdateScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Download the new APK directly. Android will ask you to '
-                    'allow installs from this app the first time.',
+                    s.t('Download the new APK directly. Android will ask you to '
+                        'allow installs from this app the first time.'),
                     style: Uni.body(11, color: Uni.dim),
                   ),
                   const SizedBox(height: 12),
@@ -84,11 +88,11 @@ class UniUpdateScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('What is new', style: Uni.title(13)),
+                  Text(s.t('What is new'), style: Uni.title(13)),
                   const SizedBox(height: 7),
                   Text(
                     release.notes.trim().isEmpty
-                        ? 'No release notes were provided.'
+                        ? s.t('No release notes were provided.')
                         : release.notes,
                     maxLines: 18,
                     overflow: TextOverflow.ellipsis,
@@ -108,7 +112,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 mode: LaunchMode.externalApplication,
               ),
               icon: const Icon(Icons.open_in_new, size: 15),
-              label: Text('Open the releases page',
+              label: Text(s.t('Open the releases page'),
                   style: Uni.body(10.5, color: Uni.dim)),
             ),
           ),
@@ -130,9 +134,10 @@ class UniUpdateScreen extends ConsumerWidget {
     UpdateState state,
   ) {
     final apk = release.apkAsset;
+    final s = AppStrings.of(context);
     if (apk == null) {
       return Text(
-        'This release has no APK attached — open the releases page instead.',
+        s.t('This release has no APK attached — open the releases page instead.'),
         style: Uni.body(11, color: Uni.amber),
       );
     }
@@ -153,7 +158,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 onPressed: () =>
                     ref.read(updaterProvider.notifier).start(release, apk),
                 icon: const Icon(Icons.download_rounded, size: 18),
-                label: Text('Download ${_mb(apk.size)}',
+                label: Text('${s.t('Download')} ${_mb(apk.size)}',
                     style: Uni.title(12.5, color: Uni.onAccent)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -171,7 +176,7 @@ class UniUpdateScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Text(verifying ? 'Verifying file…' : 'Downloading…',
+                Text(verifying ? s.t('Verifying file…') : s.t('Downloading…'),
                     style: Uni.title(12)),
                 const Spacer(),
                 Text('$pct%', style: Uni.num(14, color: Uni.accent)),
@@ -201,7 +206,7 @@ class UniUpdateScreen extends ConsumerWidget {
             TextButton(
               onPressed: () => ref.read(updaterProvider.notifier).cancel(),
               style: TextButton.styleFrom(foregroundColor: Uni.warn),
-              child: const Text('Cancel'),
+              child: Text(s.t('Cancel')),
             ),
           ],
         );
@@ -214,7 +219,7 @@ class UniUpdateScreen extends ConsumerWidget {
                 Icon(Icons.check_circle_rounded,
                     size: 17, color: Uni.green),
                 const SizedBox(width: 6),
-                Text('Downloaded and verified',
+                Text(s.t('Downloaded and verified'),
                     style: Uni.body(11, color: Uni.green)),
               ],
             ),
@@ -224,7 +229,7 @@ class UniUpdateScreen extends ConsumerWidget {
               child: FilledButton.icon(
                 onPressed: () => _install(context, state.path),
                 icon: const Icon(Icons.install_mobile_rounded, size: 18),
-                label: Text('Install update',
+                label: Text(s.t('Install update'),
                     style: Uni.title(12.5, color: Uni.onAccent)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -238,12 +243,14 @@ class UniUpdateScreen extends ConsumerWidget {
 
   Future<void> _install(BuildContext context, String? path) async {
     if (path == null) return;
+    final s = AppStrings.of(context);
     try {
       final res = await OpenFilex.open(path);
       if (res.type == ResultType.permissionDenied) {
         if (context.mounted) {
           showUniToast(
-              context, 'Allow "Install unknown apps" for this app, then try again.',
+              context,
+              s.t('Allow "Install unknown apps" for this app, then try again.'),
               error: true);
         }
         try {
@@ -255,14 +262,16 @@ class UniUpdateScreen extends ConsumerWidget {
       } else if (res.type != ResultType.done) {
         if (context.mounted) {
           showUniToast(
-              context, 'Could not open the installer. Try the releases page.',
+              context,
+              s.t('Could not open the installer. Try the releases page.'),
               error: true);
         }
       }
     } catch (_) {
       if (context.mounted) {
         showUniToast(
-            context, 'Could not open the installer. Try the releases page.',
+            context,
+            s.t('Could not open the installer. Try the releases page.'),
             error: true);
       }
     }

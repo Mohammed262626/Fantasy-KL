@@ -11,6 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_update.dart';
+import '../../l10n/app_strings.dart';
 import '../settings.dart';
 import '../theme.dart';
 
@@ -60,6 +61,7 @@ class UniUpdateBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final release = ref.watch(uniPendingUpdateProvider).asData?.value;
     if (release == null) return const SizedBox.shrink();
+    final s = AppStrings.of(context);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -87,11 +89,11 @@ class UniUpdateBanner extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Update ${release.tag} available',
+                Text('${s.t('Update')} ${release.tag} ${s.t('available')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Uni.title(11.5, color: Uni.text)),
-                Text('Tap to download and install',
+                Text(s.t('Tap to download and install'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Uni.body(9, color: Uni.faint)),
@@ -107,14 +109,14 @@ class UniUpdateBanner extends ConsumerWidget {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               textStyle: Uni.title(11.5, color: Uni.accent),
             ),
-            child: const Text('Update'),
+            child: Text(s.t('Update')),
           ),
           IconButton(
             onPressed: () async {
               await dismissUpdateVersion(release.version);
               ref.invalidate(uniPendingUpdateProvider);
             },
-            tooltip: 'Later',
+            tooltip: s.t('Later'),
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.close_rounded, size: 15, color: Uni.faint),
           ),
