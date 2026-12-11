@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public, app, auth;
 
-select plan(18);
+select plan(20);
 
 -- ---------- clubs ----------
 select is(
@@ -103,12 +103,20 @@ select is(
    where c.short_name = 'B31'),
   20::bigint, 'a signed-in manager can read the Batch 31 squad');
 
--- ---------- gameweek 2 schedule ----------
+-- ---------- gameweek reset: one fresh open round (migration 0038) ----------
+select is(
+  (select count(*) from public.uni_gameweeks),
+  1::bigint, 'exactly one gameweek exists after the reset');
+
+select is(
+  (select is_current and not is_finished from public.uni_gameweeks where number = 1),
+  true, 'gameweek 1 is the open, unfinished round');
+
 select is(
   (select count(*) from public.uni_fixtures f
    join public.uni_gameweeks g on g.id = f.gameweek_id
-   where g.number = 2),
-  6::bigint, 'gameweek 2 has six fixtures');
+   where g.number = 1),
+  6::bigint, 'gameweek 1 has six fixtures');
 
 select is(
   (select string_agg(h.short_name || 'x' || a.short_name, ',' order by f.kickoff_at)
@@ -116,21 +124,21 @@ select is(
    join public.uni_gameweeks g on g.id = f.gameweek_id
    join public.uni_clubs h on h.id = f.home_club_id
    join public.uni_clubs a on a.id = f.away_club_id
-   where g.number = 2),
+   where g.number = 1),
   'B33xB34,B31xB30,B33xB12,B31xB35,B34xB12,B35xB30',
-  'gameweek 2 pairings match the published schedule');
+  'gameweek 1 pairings match the published schedule');
 
 select is(
   (select g.deadline =
           (select min(f.kickoff_at) from public.uni_fixtures f
            where f.gameweek_id = g.id) - interval '1 hour'
-   from public.uni_gameweeks g where g.number = 2),
-  true, 'gameweek 2 deadline is one hour before the first kickoff');
+   from public.uni_gameweeks g where g.number = 1),
+  true, 'the deadline is one hour before the first kickoff');
 
 select is(
-  (select g.deadline from public.uni_gameweeks g where g.number = 2),
+  (select g.deadline from public.uni_gameweeks g where g.number = 1),
   timestamptz '2026-12-12 12:30:00+00',
-  'gameweek 2 deadline is 2:30 PM Khartoum on Dec 12');
+  'the deadline is 2:30 PM Khartoum on Dec 12');
 
 select * from finish();
 rollback;

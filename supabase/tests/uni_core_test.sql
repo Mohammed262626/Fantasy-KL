@@ -92,8 +92,8 @@ select ok((select count(*) from public.uni_clubs) >= 4,
   'clubs seeded from the live app');
 select ok((select count(*) from public.uni_players) >= 50,
   'players seeded from the live app');
-select ok((select count(*) from public.uni_gameweeks) >= 2,
-  'gameweeks seeded from the live app');
+select ok((select count(*) from public.uni_gameweeks) >= 1,
+  'at least one gameweek exists');
 select ok((select count(*) from public.uni_fixtures) >= 1,
   'fixtures seeded from the live app');
 
