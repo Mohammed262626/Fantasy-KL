@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import 'theme.dart';
 
 /// Shows [message] as a floating toast in the bottom corner: an icon, the
@@ -179,9 +180,10 @@ Future<bool> showUniConfirm(
   BuildContext context, {
   required String title,
   String? message,
-  String confirmLabel = 'Confirm',
+  String? confirmLabel,
   bool danger = false,
 }) async {
+  final s = AppStrings.of(context);
   final ok = await showUniSheet<bool>(
     context: context,
     builder: (ctx) => UniSheetFrame(
@@ -192,12 +194,12 @@ Future<bool> showUniConfirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancel'),
+          child: Text(s.t('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(true),
           style: danger ? uniDangerButtonStyle() : null,
-          child: Text(confirmLabel),
+          child: Text(confirmLabel ?? s.t('Confirm')),
         ),
       ],
     ),
@@ -400,7 +402,7 @@ class UniStub extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: Uni.accent.withValues(alpha: 0.35)),
                   ),
-                  child: Text('Build step $step',
+                  child: Text('${AppStrings.of(context).t('Build step')} $step',
                       style: Uni.num(10, color: Uni.accent)),
                 ),
               ],

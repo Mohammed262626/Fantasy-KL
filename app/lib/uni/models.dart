@@ -16,8 +16,12 @@ Color? _hexColor(String? hex) {
   return value == null ? null : Color(value);
 }
 
-class UniClub {
-  final String id;
+/// Batches a manager can belong to at registration. Mirrors the university
+/// cohorts (uni_clubs short codes). Stored on app.profiles.batch and used for
+/// the automatic batch league.
+const List<String> kUniBatches = ['12', '30', '31', '33', '34', '35'];
+
+class UniClub {  final String id;
   final String name;
   final String shortName;
   final Color color;

@@ -8,32 +8,57 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/app_strings.dart';
+
 const kUniAutoUpdateKey = 'uni_auto_update';
 const kUniRememberSessionKey = 'uni_remember_session';
 const kUniThemeModeKey = 'uni_theme_mode';
+const kUniLanguageKey = 'uni_language';
+
+/// The app is English (LTR) by default; Arabic is opt-in and flips to RTL.
+const String kUniDefaultLanguage = 'en';
+
+bool isSupportedLanguage(String? code) =>
+    code == 'en' || code == 'ar';
 
 class UniSettings {
   const UniSettings({
     required this.autoUpdate,
     required this.rememberSession,
     this.themeMode = ThemeMode.system,
+    this.languageCode = kUniDefaultLanguage,
   });
 
   final bool autoUpdate;
   final bool rememberSession;
   final ThemeMode themeMode;
+  final String languageCode;
+
+  Locale get locale => Locale(languageCode);
 
   UniSettings copy({
     bool? autoUpdate,
     bool? rememberSession,
     ThemeMode? themeMode,
+    String? languageCode,
   }) =>
       UniSettings(
         autoUpdate: autoUpdate ?? this.autoUpdate,
         rememberSession: rememberSession ?? this.rememberSession,
         themeMode: themeMode ?? this.themeMode,
+        languageCode: languageCode ?? this.languageCode,
       );
 }
+
+/// The active UI locale, for `MaterialApp.locale`.
+final uniLocaleProvider = Provider<Locale>((ref) {
+  final code =
+      ref.watch(uniSettingsProvider).value?.languageCode ?? kUniDefaultLanguage;
+  return Locale(isSupportedLanguage(code) ? code : kUniDefaultLanguage);
+});
+
+/// Supported locales re-exported so callers don't import the l10n file.
+const List<Locale> kUniAppLocales = kUniSupportedLocales;
 
 ThemeMode themeModeFromName(String? name) => switch (name) {
       'light' => ThemeMode.light,
@@ -70,7 +95,19 @@ class UniSettingsNotifier extends AsyncNotifier<UniSettings> {
       autoUpdate: prefs.getBool(kUniAutoUpdateKey) ?? true,
       rememberSession: prefs.getBool(kUniRememberSessionKey) ?? true,
       themeMode: themeModeFromName(prefs.getString(kUniThemeModeKey)),
+      languageCode: isSupportedLanguage(prefs.getString(kUniLanguageKey))
+          ? prefs.getString(kUniLanguageKey)!
+          : kUniDefaultLanguage,
     );
+  }
+
+  Future<void> setLanguageCode(String code) async {
+    if (!isSupportedLanguage(code)) return;
+    final current = state.value ??
+        const UniSettings(autoUpdate: true, rememberSession: true);
+    state = AsyncData(current.copy(languageCode: code));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(kUniLanguageKey, code);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

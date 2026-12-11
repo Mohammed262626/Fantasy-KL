@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
 import 'push_sync.dart';
 import 'router.dart';
 import 'settings.dart';
@@ -46,6 +47,7 @@ class _UniAppState extends ConsumerState<UniApp> with WidgetsBindingObserver {
       ThemeMode.system => _platform,
     };
     final theme = buildUniTheme(brightness);
+    final locale = ref.watch(uniLocaleProvider);
 
     return MaterialApp.router(
       title: 'University Fantasy League',
@@ -54,6 +56,9 @@ class _UniAppState extends ConsumerState<UniApp> with WidgetsBindingObserver {
       darkTheme: theme,
       themeMode:
           brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+      locale: locale,
+      supportedLocales: kUniAppLocales,
+      localizationsDelegates: kUniLocalizationsDelegates,
       routerConfig: ref.watch(uniRouterProvider),
       // Content column: phones full width, tablets 54rem, large 48rem —
       // centred so text and lists never stretch edge to edge.

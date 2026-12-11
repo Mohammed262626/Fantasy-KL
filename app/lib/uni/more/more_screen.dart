@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/app_strings.dart';
 import '../providers.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -32,6 +33,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final team = ref.watch(uniTeamNameProvider);
     final email = ref.watch(uniEmailProvider);
     final profile = ref.watch(uniProfileProvider).value;
@@ -43,8 +45,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ref.watch(uniPendingUpdateProvider).asData?.value;
 
     return UniPage(
-      title: 'More',
-      subtitle: 'Account & league info',
+      title: s.t('More'),
+      subtitle: s.t('Account & league info'),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
         children: [
@@ -87,7 +89,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                             border: Border.all(
                                 color: Uni.accent.withValues(alpha: 0.35)),
                           ),
-                          child: Text('Batch $batch',
+                          child: Text(s.batchLabel(batch),
                               style: Uni.num(8, color: Uni.accent)),
                         ),
                       ],
@@ -103,7 +105,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
                     ),
-                    child: Text('ADMIN', style: Uni.num(8, color: Uni.accent)),
+                    child: Text(s.t('ADMIN'), style: Uni.num(8, color: Uni.accent)),
                   ),
               ],
             ),
@@ -114,13 +116,13 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             decoration: Uni.card(),
             child: Column(
               children: [
-                _row(Icons.menu_book_outlined, 'Rules & scoring',
+                _row(Icons.menu_book_outlined, s.t('Rules & scoring'),
                     onTap: _showRules),
                 if (isAdmin) ...[
                   const Divider(),
                   _row(
                     Icons.admin_panel_settings_outlined,
-                    'Admin Panel',
+                    s.t('Admin Panel'),
                     color: Uni.accent,
                     onTap: () => context.push('/admin'),
                   ),
@@ -155,9 +157,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   activeThumbColor: Uni.accent,
                   secondary: Icon(Icons.system_update_alt_rounded,
                       size: 19, color: Uni.dim),
-                  title: Text('Automatic updates', style: Uni.body(13.5)),
+                  title: Text(s.t('Automatic updates'), style: Uni.body(13.5)),
                   subtitle: Text(
-                    'Check for a new version every time the app opens.',
+                    s.t('Check for a new version every time the app opens.'),
                     style: Uni.body(9.5, color: Uni.faint),
                   ),
                 ),
@@ -175,9 +177,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   activeThumbColor: Uni.accent,
                   secondary:
                       Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
-                  title: Text('Keep me signed in', style: Uni.body(13.5)),
+                  title: Text(s.t('Keep me signed in'), style: Uni.body(13.5)),
                   subtitle: Text(
-                    'Takes effect the next time the app starts.',
+                    s.t('Takes effect the next time the app starts.'),
                     style: Uni.body(9.5, color: Uni.faint),
                   ),
                 ),
@@ -192,7 +194,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                           Icon(Icons.brightness_6_rounded,
                               size: 19, color: Uni.dim),
                           const SizedBox(width: 12),
-                          Text('Appearance', style: Uni.body(13.5)),
+                          Text(s.t('Appearance'), style: Uni.body(13.5)),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -204,6 +206,24 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                                 .read(uniSettingsProvider.notifier)
                                 .setThemeMode(m),
                       ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Icon(Icons.translate_rounded,
+                              size: 19, color: Uni.dim),
+                          const SizedBox(width: 12),
+                          Text(s.t('Language'), style: Uni.body(13.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      _LangSeg(
+                        code: settings?.languageCode ?? kUniDefaultLanguage,
+                        onChanged: settings == null
+                            ? null
+                            : (c) => ref
+                                .read(uniSettingsProvider.notifier)
+                                .setLanguageCode(c),
+                      ),
                     ],
                   ),
                 ),
@@ -212,7 +232,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   update == null
                       ? Icons.cloud_download_outlined
                       : Icons.download_for_offline_rounded,
-                  update == null ? 'Check for updates' : 'Update available',
+                  update == null
+                      ? s.t('Check for updates')
+                      : s.t('Update available'),
                   color: update == null ? null : Uni.accent,
                   trailing: update == null
                       ? null
@@ -223,7 +245,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 const Divider(),
                 _row(
                   Icons.info_outline_rounded,
-                  'App version',
+                  s.t('App version'),
                   trailing: Text(
                     info == null ? '—' : appVersionLabel(info),
                     style: Uni.body(10.5, color: Uni.dim),
@@ -245,7 +267,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.logout, size: 18),
-              label: Text(_loggingOut ? 'Signing out…' : 'Log out'),
+              label: Text(_loggingOut ? s.t('Signing out…') : s.t('Log out')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Uni.warn,
                 side: BorderSide(color: Uni.warn.withValues(alpha: 0.45)),
@@ -272,7 +294,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final release = await ref.read(uniLatestReleaseProvider.future);
     if (!mounted) return;
     if (release == null) {
-      showUniToast(context, 'You are on the latest version.');
+      showUniToast(
+          context, AppStrings.of(context).t('You are on the latest version.'));
       return;
     }
     await context.push('/update');
@@ -307,15 +330,18 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   }
 
   Future<void> _showRules() async {
+    final s = AppStrings.of(context);
     final rules = <(String, String)>[
-      ('Appearance', '1 pt under 60 min · 2 pts from 60 min'),
-      ('Goals', 'GK / DEF 6 · MID 5 · FWD 4'),
-      ('Assists', '3 pts'),
-      ('Clean sheet', 'GK / DEF 4 · MID 1'),
-      ('Cards', 'Yellow -1 · Red -3'),
-      ('Captain', 'Double points (x2)'),
-      ('Auto-sub', 'A starter with 0 minutes is replaced by the first valid sub in order'),
-      ('Deadline', 'Every gameweek locks at its deadline — transfers and lineup changes are disabled'),
+      (s.t('Appearance'), s.t('1 pt under 60 min · 2 pts from 60 min')),
+      (s.t('Goals'), s.t('GK / DEF 6 · MID 5 · FWD 4')),
+      (s.t('Assists'), s.t('3 pts')),
+      (s.t('Clean sheet'), s.t('GK / DEF 4 · MID 1')),
+      (s.t('Cards'), s.t('Yellow -1 · Red -3')),
+      (s.t('Captain'), s.t('Double points (x2)')),
+      (s.t('Auto-sub'),
+          s.t('A starter with 0 minutes is replaced by the first valid sub in order')),
+      (s.t('Deadline'),
+          s.t('Every gameweek locks at its deadline — transfers and lineup changes are disabled')),
     ];
     await showUniSheet<void>(
       context: context,
@@ -327,9 +353,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Rules & scoring', style: Uni.title(18)),
+              Text(s.t('Rules & scoring'), style: Uni.title(18)),
               const SizedBox(height: 4),
-              Text('FPL-style scoring for the university league.',
+              Text(s.t('FPL-style scoring for the university league.'),
                   style: Uni.body(10.5, color: Uni.dim)),
               const SizedBox(height: 12),
               for (final r in rules)
@@ -391,6 +417,7 @@ class _ThemeSeg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -404,7 +431,7 @@ class _ThemeSeg extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: mode == o.$1,
-                label: '${o.$2} theme',
+                label: s.t(o.$2),
                 child: InkWell(
                   onTap: onChanged == null ? null : () => onChanged!(o.$1),
                   borderRadius: BorderRadius.circular(Uni.rCardSm),
@@ -423,12 +450,65 @@ class _ThemeSeg extends StatelessWidget {
                             color: mode == o.$1 ? Uni.onAccent : Uni.dim),
                         const SizedBox(width: 6),
                         Text(
-                          o.$2,
+                          s.t(o.$2),
                           style: Uni.body(12,
                               weight: FontWeight.w700,
                               color: mode == o.$1 ? Uni.onAccent : Uni.dim),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// English / العربية segmented control (44px targets). Arabic flips the app
+/// to RTL; English stays LTR.
+class _LangSeg extends StatelessWidget {
+  const _LangSeg({required this.code, required this.onChanged});
+
+  final String code;
+  final ValueChanged<String>? onChanged;
+
+  static const _codes = ['en', 'ar'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Uni.surface2,
+        borderRadius: BorderRadius.circular(Uni.rBtn),
+      ),
+      child: Row(
+        children: [
+          for (final c in _codes)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: code == c,
+                label: kUniLanguageNames[c],
+                child: InkWell(
+                  onTap: onChanged == null ? null : () => onChanged!(c),
+                  borderRadius: BorderRadius.circular(Uni.rCardSm),
+                  child: AnimatedContainer(
+                    duration: Uni.motion(context, 200),
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: code == c ? Uni.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(Uni.rCardSm),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      kUniLanguageNames[c] ?? c,
+                      style: Uni.body(12,
+                          weight: FontWeight.w700,
+                          color: code == c ? Uni.onAccent : Uni.dim),
                     ),
                   ),
                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/app_strings.dart';
 import 'theme.dart';
 import 'update/update_banner.dart';
 
@@ -143,11 +144,12 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final color = active ? Uni.accent : Uni.dim;
     return Semantics(
       button: true,
       selected: active,
-      label: label,
+      label: s.t(label),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
@@ -172,7 +174,7 @@ class _NavItem extends StatelessWidget {
               Icon(icon, size: 22, color: color),
               const SizedBox(height: 3),
               Text(
-                label,
+                s.t(label),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Uni.body(10.5,

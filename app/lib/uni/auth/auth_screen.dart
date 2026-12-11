@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../l10n/app_strings.dart';
+import '../models.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -26,6 +28,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscure = true;
   bool _loading = false;
   bool _remember = true;
+  String? _batch;
   String? _error;
 
   @override
@@ -46,21 +49,23 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool get _isLogin => !_register;
 
-  String _friendly(String raw) {
+  String _friendly(AppStrings s, String raw) {
     final m = raw.toLowerCase();
     if (m.contains('invalid login credentials')) {
-      return 'Wrong email or password.';
+      return s.t('Wrong email or password.');
     }
     if (m.contains('already registered')) {
-      return 'This email already has an account. Sign in instead.';
+      return s.t('This email already has an account. Sign in instead.');
     }
     if (m.contains('not confirmed') || m.contains('unconfirmed')) {
-      return 'Please confirm your email, then sign in.';
+      return s.t('Please confirm your email, then sign in.');
     }
     if (m.contains('rate limit') || m.contains('too many')) {
-      return 'Too many attempts. Wait a minute and try again.';
+      return s.t('Too many attempts. Wait a minute and try again.');
     }
-    if (m.contains('password')) return 'Password must be at least 6 characters.';
+    if (m.contains('password')) {
+      return s.t('Password must be at least 6 characters.');
+    }
     return raw;
   }
 
@@ -72,9 +77,11 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _forgot() async {
+    final s = AppStrings.of(context);
     final email = _email.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
-      setState(() => _error = 'Enter your email first, then tap "Forgot password".');
+      setState(() =>
+          _error = s.t('Enter your email first, then tap "Forgot password".'));
       return;
     }
     setState(() {
@@ -84,12 +91,13 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
       if (!mounted) return;
-      showUniToast(context, 'A password reset link was sent to $email.');
+      showUniToast(context, s.resetLinkSent(email));
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = _friendly(e.message));
+      if (mounted) setState(() => _error = _friendly(s, e.message));
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not send the reset email. Check your connection.');
+        setState(() => _error =
+            s.t('Could not send the reset email. Check your connection.'));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -98,7 +106,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_register && _batch == null) {
+      setState(() => _error = AppStrings.of(context).t('Please choose your batch.'));
+      return;
+    }
     FocusScope.of(context).unfocus();
+    final s = AppStrings.of(context);
     setState(() {
       _loading = true;
       _error = null;
@@ -118,13 +131,17 @@ class _AuthScreenState extends State<AuthScreen> {
         final res = await db.auth.signUp(
           email: _email.text.trim(),
           password: _password.text,
-          data: {'team_name': team, 'display_name': team},
+          data: {
+            'team_name': team,
+            'display_name': team,
+            'batch': _batch,
+          },
         );
         await _saveRemember();
         if (!mounted) return;
         if (res.session == null) {
           setState(() {
-            _error = 'Account created. Check your email to confirm, then sign in.';
+            _error = s.t('Account created. Check your email to confirm, then sign in.');
             _register = false;
           });
         } else {
@@ -132,10 +149,11 @@ class _AuthScreenState extends State<AuthScreen> {
         }
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = _friendly(e.message));
+      if (mounted) setState(() => _error = _friendly(s, e.message));
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Something went wrong. Check your connection.');
+        setState(() =>
+            _error = s.t('Something went wrong. Check your connection.'));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -144,6 +162,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Scaffold(
       backgroundColor: Uni.bg,
       body: PitchBackdrop(
@@ -157,14 +176,14 @@ class _AuthScreenState extends State<AuthScreen> {
                   const UniLogo(size: 64),
                   const SizedBox(height: 16),
                   Text(
-                    _isLogin ? 'Welcome back' : 'Build your club',
+                    _isLogin ? s.t('Welcome back') : s.t('Build your club'),
                     style: Uni.title(24),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     _isLogin
-                        ? 'Sign in to manage your squad.'
-                        : 'One account, one team, one shot at the title.',
+                        ? s.t('Sign in to manage your squad.')
+                        : s.t('One account, one team, one shot at the title.'),
                     textAlign: TextAlign.center,
                     style: Uni.body(12, color: Uni.dim),
                   ),
@@ -186,17 +205,46 @@ class _AuthScreenState extends State<AuthScreen> {
                               textInputAction: TextInputAction.next,
                               style: Uni.body(14),
                               maxLength: 30,
-                              decoration: const InputDecoration(
-                                labelText: 'Team name',
-                                hintText: 'e.g. Faculty FC',
-                                prefixIcon: Icon(Icons.shield_outlined, size: 19),
+                              decoration: InputDecoration(
+                                labelText: s.t('Team name'),
+                                hintText: s.t('e.g. Faculty FC'),
+                                prefixIcon:
+                                    const Icon(Icons.shield_outlined, size: 19),
                                 counterText: '',
                               ),
                               validator: (v) {
-                                final s = (v ?? '').trim();
-                                if (s.length < 3) return 'Use at least 3 characters.';
+                                final val = (v ?? '').trim();
+                                if (val.length < 3) {
+                                  return s.t('Use at least 3 characters.');
+                                }
                                 return null;
                               },
+                            ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              initialValue: _batch,
+                              isExpanded: true,
+                              style: Uni.body(14),
+                              icon: Icon(Icons.expand_more_rounded,
+                                  size: 20, color: Uni.dim),
+                              decoration: InputDecoration(
+                                labelText: s.t('Your batch'),
+                                prefixIcon:
+                                    const Icon(Icons.groups_outlined, size: 19),
+                              ),
+                              hint: Text(s.t('Select your batch'),
+                                  style: Uni.body(14, color: Uni.faint)),
+                              dropdownColor: Uni.surface2,
+                              items: [
+                                for (final b in kUniBatches)
+                                  DropdownMenuItem(
+                                    value: b,
+                                    child: Text(s.batch(b)),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(() => _batch = v),
+                              validator: (v) =>
+                                  v == null ? s.t('Please choose your batch.') : null,
                             ),
                             const SizedBox(height: 12),
                           ],
@@ -206,15 +254,16 @@ class _AuthScreenState extends State<AuthScreen> {
                             textInputAction: TextInputAction.next,
                             autocorrect: false,
                             style: Uni.body(14),
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'you@university.edu',
-                              prefixIcon: Icon(Icons.alternate_email, size: 19),
+                            decoration: InputDecoration(
+                              labelText: s.t('Email'),
+                              hintText: s.t('you@university.edu'),
+                              prefixIcon:
+                                  const Icon(Icons.alternate_email, size: 19),
                             ),
                             validator: (v) {
-                              final s = (v ?? '').trim();
-                              if (!s.contains('@') || !s.contains('.')) {
-                                return 'Enter a valid email.';
+                              final val = (v ?? '').trim();
+                              if (!val.contains('@') || !val.contains('.')) {
+                                return s.t('Enter a valid email.');
                               }
                               return null;
                             },
@@ -227,7 +276,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             onFieldSubmitted: (_) => _submit(),
                             style: Uni.body(14),
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              labelText: s.t('Password'),
                               prefixIcon: const Icon(Icons.lock_outline, size: 19),
                               suffixIcon: IconButton(
                                 icon: Icon(
@@ -241,7 +290,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                             validator: (v) {
                               if ((v ?? '').length < 6) {
-                                return 'At least 6 characters.';
+                                return s.t('At least 6 characters.');
                               }
                               return null;
                             },
@@ -258,7 +307,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                 ),
-                                child: Text('Forgot password?',
+                                child: Text(s.t('Forgot password?'),
                                     style: Uni.body(11, color: Uni.dim)),
                               ),
                             ),
@@ -272,12 +321,12 @@ class _AuthScreenState extends State<AuthScreen> {
                             activeTrackColor:
                                 Uni.accent.withValues(alpha: 0.35),
                             activeThumbColor: Uni.accent,
-                            title: Text('Keep me signed in',
+                            title: Text(s.t('Keep me signed in'),
                                 style: Uni.body(12.5)),
                             subtitle: Text(
                               _remember
-                                  ? 'You will not need to sign in again on this device.'
-                                  : 'You will sign in again next time the app opens.',
+                                  ? s.t('You will not need to sign in again on this device.')
+                                  : s.t('You will sign in again next time the app opens.'),
                               style: Uni.body(9.5, color: Uni.faint),
                             ),
                           ),
@@ -299,7 +348,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                         color: Uni.onAccent,
                                       ),
                                     )
-                                  : Text(_isLogin ? 'Sign in' : 'Create account'),
+                                  : Text(_isLogin
+                                      ? s.t('Sign in')
+                                      : s.t('Create account')),
                             ),
                           ),
                         ],
@@ -312,7 +363,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _isLogin ? 'New here?' : 'Already registered?',
+                        _isLogin ? s.t('New here?') : s.t('Already registered?'),
                         style: Uni.body(12, color: Uni.dim),
                       ),
                       TextButton(
@@ -322,7 +373,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   _register = !_register;
                                   _error = null;
                                 }),
-                        child: Text(_isLogin ? 'Create account' : 'Sign in'),
+                        child: Text(_isLogin
+                            ? s.t('Create account')
+                            : s.t('Sign in')),
                       ),
                     ],
                   ),
@@ -336,6 +389,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _modeSwitch() {
+    final s = AppStrings.of(context);
     Widget tab(String label, bool active, VoidCallback onTap) {
       return Expanded(
         child: GestureDetector(
@@ -368,10 +422,10 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       child: Row(
         children: [
-          tab('Sign in', _isLogin, () {
+          tab(s.t('Sign in'), _isLogin, () {
             if (_register) setState(() => _register = false);
           }),
-          tab('Register', _register, () {
+          tab(s.t('Register'), _register, () {
             if (!_register) setState(() => _register = true);
           }),
         ],

@@ -18,21 +18,24 @@ class Uni {
   static bool get isDark => brightness == Brightness.dark;
 
   // ---------- surfaces -----------------------------------------------------
+  // Light mode raises cards *above* the page (white on a soft sage page) so
+  // every panel, chip and input keeps a clear edge; dark mode keeps the
+  // progressively lighter near-black ramp.
   static Color get bg =>
-      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFF2F5EE);
+      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFF2F5EC);
   static Color get surface =>
-      isDark ? const Color(0xFF17221C) : const Color(0xFFDCE3D5);
+      isDark ? const Color(0xFF17221C) : const Color(0xFFFFFFFF);
   static Color get surface2 =>
-      isDark ? const Color(0xFF1E2B23) : const Color(0xFFD2DBC9);
+      isDark ? const Color(0xFF1E2B23) : const Color(0xFFEDF1E4);
   static Color get surface3 =>
-      isDark ? const Color(0xFF26352C) : const Color(0xFFC6D1BC);
-  static Color get line => text.withValues(alpha: 0.16);
+      isDark ? const Color(0xFF26352C) : const Color(0xFFE1E8D5);
+  static Color get line => text.withValues(alpha: isDark ? 0.16 : 0.14);
 
   // ---------- accent -------------------------------------------------------
   static Color get accent =>
       isDark ? const Color(0xFFB8F52A) : const Color(0xFF2D5A00);
   static Color get onAccent =>
-      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFF2F5EE);
+      isDark ? const Color(0xFF0A0F0D) : const Color(0xFFFFFFFF);
 
   /// Back-compat alias for [accent] used across the screens.
   static Color get lime => accent;
@@ -59,9 +62,10 @@ class Uni {
       isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
 
   // ---------- pitch --------------------------------------------------------
-  // The pitch is a neutral surface (stripes drawn in code), not green.
-  static Color get pitch1 => surface;
-  static Color get pitch2 => surface2;
+  // Neutral in dark mode (stripes drawn in code). Light mode tints the pitch
+  // with sage so the white/yellow match kits still read against it.
+  static Color get pitch1 => isDark ? surface : const Color(0xFFCFDCBC);
+  static Color get pitch2 => isDark ? surface2 : const Color(0xFFC2D2AA);
   static Color get pitchLine => line;
 
   // ---------- batch kits (Ligue 1 inspired) --------------------------------
