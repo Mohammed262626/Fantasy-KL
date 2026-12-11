@@ -5,6 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'theme.dart';
 import 'update/update_banner.dart';
 
+/// Bottom-nav destinations in display order (path, label, icon).
+const List<(String, String, IconData)> kUniNavItems = [
+  ('/', 'Home', Icons.home_rounded),
+  ('/leagues', 'Leagues', Icons.emoji_events_rounded),
+  ('/fixtures', 'Fixtures', Icons.calendar_month_rounded),
+  ('/feed', 'Feed', Icons.dynamic_feed_rounded),
+  ('/more', 'More', Icons.more_horiz_rounded),
+];
+
+/// Identifies the inner nav capsule (used by layout tests).
+const Key kUniNavCapsuleKey = ValueKey('uni-nav-capsule');
+
 /// Bottom-nav shell: Home, Leagues, Fixtures, Feed, More.
 /// Branches are kept alive (IndexedStack) so staged changes and scroll
 /// positions survive tab switches. A pinned update banner sits above them.
@@ -15,14 +27,6 @@ class UniShell extends ConsumerWidget {
   const UniShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
-
-  static const _items = [
-    ('/', 'Home', Icons.home_rounded),
-    ('/leagues', 'Leagues', Icons.emoji_events_rounded),
-    ('/fixtures', 'Fixtures', Icons.calendar_month_rounded),
-    ('/feed', 'Feed', Icons.dynamic_feed_rounded),
-    ('/more', 'More', Icons.more_horiz_rounded),
-  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,42 +53,72 @@ class UniShell extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Center(
-            // Loose constraints (tight width → loosened width, intrinsic
-            // height) so the capsule can shrink instead of stretching.
-            heightFactor: 1,
-            child: ConstrainedBox(
-              // On tablets the bar would otherwise span the whole screen and
-              // the five tabs look huge; cap it and keep it centred.
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: Uni.surface,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Uni.line),
-                  boxShadow: Uni.floatShadow,
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < _items.length; i++)
-                      Expanded(
-                        child: _NavItem(
-                          label: _items[i].$2,
-                          icon: _items[i].$3,
-                          active: navigationShell.currentIndex == i,
-                          onTap: () => navigationShell.goBranch(
-                            i,
-                            initialLocation: i == navigationShell.currentIndex,
-                          ),
-                        ),
+      bottomNavigationBar: UniBottomNav(
+        currentIndex: navigationShell.currentIndex,
+        onTap: (i) => navigationShell.goBranch(
+          i,
+          initialLocation: i == navigationShell.currentIndex,
+        ),
+      ),
+    );
+  }
+}
+
+/// The floating bottom nav capsule.
+///
+/// Scaffold lays the bottom bar out with the *whole screen height* as its
+/// loose constraint, so the bar must never let its content expand vertically:
+/// each item's [Column] is `MainAxisSize.min` and the capsule shrink-wraps
+/// (`Center(heightFactor: 1)`). Without that, the bar fills the screen, the
+/// active pill's tint stretches top-to-bottom and the body collapses to zero.
+///
+/// Public so widget tests can pin this: it has to stay a short bar pinned to
+/// the bottom at both phone and tablet widths.
+class UniBottomNav extends StatelessWidget {
+  const UniBottomNav({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+  });
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Center(
+          // Shrink-wrap vertically so the capsule stays bar-height even
+          // though the Scaffold hands it the full screen height.
+          heightFactor: 1,
+          child: ConstrainedBox(
+            // On tablets the bar would otherwise span the whole screen and
+            // the five tabs look huge; cap it and keep it centred.
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Container(
+              key: kUniNavCapsuleKey,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: Uni.surface,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: Uni.line),
+                boxShadow: Uni.floatShadow,
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < kUniNavItems.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        label: kUniNavItems[i].$2,
+                        icon: kUniNavItems[i].$3,
+                        active: currentIndex == i,
+                        onTap: () => onTap(i),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -130,6 +164,9 @@ class _NavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
+            // Must be `min`: a max Column would stretch to the full screen
+            // height that Scaffold offers this slot. See [UniBottomNav].
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 22, color: color),
