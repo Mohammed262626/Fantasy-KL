@@ -53,29 +53,39 @@ class UniShell extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: Uni.surface,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: Uni.line),
-              boxShadow: Uni.floatShadow,
-            ),
-            child: Row(
-              children: [
-                for (var i = 0; i < _items.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      label: _items[i].$2,
-                      icon: _items[i].$3,
-                      active: navigationShell.currentIndex == i,
-                      onTap: () => navigationShell.goBranch(
-                        i,
-                        initialLocation: i == navigationShell.currentIndex,
+          child: Center(
+            // Loose constraints (tight width → loosened width, intrinsic
+            // height) so the capsule can shrink instead of stretching.
+            heightFactor: 1,
+            child: ConstrainedBox(
+              // On tablets the bar would otherwise span the whole screen and
+              // the five tabs look huge; cap it and keep it centred.
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Uni.surface,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: Uni.line),
+                  boxShadow: Uni.floatShadow,
+                ),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < _items.length; i++)
+                      Expanded(
+                        child: _NavItem(
+                          label: _items[i].$2,
+                          icon: _items[i].$3,
+                          active: navigationShell.currentIndex == i,
+                          onTap: () => navigationShell.goBranch(
+                            i,
+                            initialLocation: i == navigationShell.currentIndex,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
