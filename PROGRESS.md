@@ -14,7 +14,10 @@
   `app/lib/uni/shell.dart`: تغليف الكبسولة بـ`Center(heightFactor: 1)` +
   `ConstrainedBox(maxWidth: 560)` فتُوسَّط وتُقيَّد على الأجهزة العريضة، بينما تبقى
   بعرض الشاشة على الهواتف (560 > عرض الهاتف). `flutter analyze` نظيف و**154 Flutter**
-  خضراء. بُني APK اختباري `2.3.1 (+38)`.
+  خضراء. بُني APK اختباري `2.3.1 (+38)` بـ277s:
+  `app/build/uni-v2.3.1-navfix-arm64.apk` (27.3MB) وبصمته
+  `23045b38b0eb747c9428486c77aa8c4e420928e2ebc398abb075cfea8b2cbb99`. لسه ينتظر
+  تحقق المستخدم على Redmi Pad Pro.
 
 - **جدول الجولات: ثلاث جولات (2026-12-11)**: `0038_uni_reset_gameweeks.sql` مسح كل
   الجولات وأعاد جولة واحدة، ثم `0039_uni_gw_split_three_rounds.sql` **قسّمها إلى ثلاث
