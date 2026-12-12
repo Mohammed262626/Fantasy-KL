@@ -62,7 +62,12 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         try {
           isAdmin = await ref.read(uniIsAdminProvider.future);
         } catch (_) {}
-        if (!isAdmin) return '/squad';
+        // An admin may still open the management panel and the updater before
+        // building a squad, but every other route — home / My Team included —
+        // needs a team first. Otherwise an admin with no squad lands on an
+        // empty My Team and never sees the squad-selection screen.
+        if (isAdmin && (loc == '/admin' || loc == '/update')) return null;
+        return '/squad';
       }
       return null;
     },

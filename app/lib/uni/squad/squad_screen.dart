@@ -422,6 +422,13 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
                   ],
                 ),
               ),
+              if (ref.watch(uniIsAdminProvider).asData?.value == true)
+                IconButton(
+                  tooltip: _t('Admin panel'),
+                  onPressed: () => context.push('/admin'),
+                  icon: Icon(Icons.admin_panel_settings,
+                      size: 20, color: Uni.accent),
+                ),
               IconButton(
                 tooltip: _t('Sign out'),
                 onPressed: _logout,

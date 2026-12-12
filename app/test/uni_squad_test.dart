@@ -38,7 +38,7 @@ List<UniPlayer> _players() {
 }
 
 Future<void> _pump(WidgetTester tester, List<UniPlayer> players,
-    {Size size = const Size(400, 1400)}) async {
+    {Size size = const Size(400, 1400), bool admin = false}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -48,6 +48,7 @@ Future<void> _pump(WidgetTester tester, List<UniPlayer> players,
       overrides: [
         uniPlayersProvider.overrideWith((ref) async => players),
         uniTeamNameProvider.overrideWith((ref) => 'Test FC'),
+        uniIsAdminProvider.overrideWith((ref) async => admin),
       ],
       child: MaterialApp(
         theme: buildUniTheme(),
@@ -129,5 +130,16 @@ void main() {
 
     await _tapRow(tester, 'Delta FWD');
     expect(find.text('3/15'), findsOneWidget);
+  });
+
+  testWidgets('admin sees the panel shortcut on the squad screen',
+      (tester) async {
+    await _pump(tester, _players(), admin: true);
+    expect(find.byIcon(Icons.admin_panel_settings), findsOneWidget);
+  });
+
+  testWidgets('managers do not see the panel shortcut', (tester) async {
+    await _pump(tester, _players());
+    expect(find.byIcon(Icons.admin_panel_settings), findsNothing);
   });
 }
