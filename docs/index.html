@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KaMSA Fantasy KL — تطبيق دوري الخيال</title>
-  <meta name="description" content="تطبيق KaMSA Fantasy KL — دوري الخيال لطلاب كلية الطب. حمّل أحدث إصدار مباشرة." />
+  <title>دوري فانتازي كلية الطب</title>
+  <meta name="description" content="دوري فانتازي كلية الطب — تطبيق أندرويد لإدارة فريقك. حمّل أحدث إصدار مباشرة." />
   <link rel="icon" href="kamsa_logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -40,7 +40,6 @@
     .hero img { width: 240px; max-width: 70vw; height: auto; display: block; margin: 0 auto 6px; }
     .hero h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 900; margin: 4px 0 0; letter-spacing: .3px; }
     .hero p { color: var(--muted); margin: 8px auto 0; max-width: 620px; font-size: 1.02rem; }
-    .tagline-ar { font-size: 1.15rem; font-weight: 700; color: var(--text); }
 
     /* ---- release card ---- */
     .card {
@@ -51,7 +50,6 @@
       margin-top: 28px;
       box-shadow: 0 18px 40px rgba(0,0,0,.35);
     }
-    .card + .card { margin-top: 20px; }
     .release-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     .label { color: var(--muted); font-size: .9rem; font-weight: 600; }
     .version { font-size: 1.9rem; font-weight: 900; color: var(--accent); letter-spacing: .5px; }
@@ -61,7 +59,6 @@
       border: 1px solid rgba(184,245,42,.35);
       padding: 4px 12px; border-radius: 999px; font-size: .82rem; font-weight: 700;
     }
-    .meta { color: var(--muted); font-size: .92rem; margin-top: 14px; }
 
     .btn {
       display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -76,24 +73,11 @@
     .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
     .btn svg { width: 22px; height: 22px; }
 
-    .alt-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .alt {
-      flex: 1 1 180px; text-align: center; text-decoration: none;
-      color: var(--text); background: var(--surface-2);
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; font-weight: 600; font-size: .95rem;
-      transition: border-color .12s ease, background .12s ease;
+    .hint {
+      margin-top: 16px; font-size: .88rem; color: var(--muted);
+      background: rgba(47,180,233,.08); border: 1px solid rgba(47,180,233,.25);
+      border-radius: 12px; padding: 12px 14px;
     }
-    .alt:hover { border-color: var(--accent); background: rgba(184,245,42,.06); }
-
-    .sha {
-      margin-top: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: .8rem; color: var(--muted); word-break: break-all; direction: ltr; text-align: left;
-      background: rgba(0,0,0,.28); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-    }
-
-    .notes { margin-top: 18px; color: var(--muted); font-size: .95rem; white-space: pre-line; }
-    .notes strong { color: var(--text); }
 
     /* ---- features ---- */
     h2 { font-size: 1.2rem; margin: 34px 0 14px; font-weight: 800; }
@@ -105,14 +89,7 @@
     .feature .t { font-weight: 800; margin-bottom: 4px; }
     .feature .d { color: var(--muted); font-size: .9rem; }
 
-    .hint {
-      margin-top: 16px; font-size: .88rem; color: var(--muted);
-      background: rgba(47,180,233,.08); border: 1px solid rgba(47,180,233,.25);
-      border-radius: 12px; padding: 12px 14px;
-    }
-
     footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 44px; }
-    footer a { color: var(--accent); text-decoration: none; }
     .spin { display: inline-block; animation: spin 1s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .err { color: #FF8A80; }
@@ -122,8 +99,7 @@
   <div class="wrap">
     <header class="hero">
       <img src="kamsa_logo.png" alt="KaMSA Kassala" />
-      <h1>KaMSA Fantasy KL</h1>
-      <p class="tagline-ar">دوري الخيال لطلاب كلية الطب — كسلا</p>
+      <h1>دوري فانتازي كلية الطب</h1>
       <p>تطبيق أندرويد لإدارة فريقك، الانتقالات، التشكيلة والنقاط أسبوعًا بأسبوع.</p>
     </header>
 
@@ -142,14 +118,6 @@
           <span id="download-label">جارٍ التحميل…</span>
         </a>
 
-        <div class="alt-links">
-          <a id="sha-link" class="alt" href="#" hidden>ملف التحقق (SHA-256)</a>
-          <a id="releases-link" class="alt" href="https://github.com/Mohammed262626/Fantasy-KL/releases" target="_blank" rel="noopener">كل الإصدارات</a>
-        </div>
-
-        <div id="sha" class="sha" hidden></div>
-        <div id="notes" class="notes"></div>
-
         <div class="hint">
           عند تثبيت التطبيق لأول مرة، قد يطلب أندرويد السماح بالتثبيت من مصادر غير معروفة —
           فعّل الخيار ثم أكمل التثبيت.
@@ -165,10 +133,7 @@
       </section>
     </main>
 
-    <footer>
-      KaMSA Fantasy KL — نشر تلقائي من GitHub Actions Releases ·
-      <a href="https://github.com/Mohammed262626/Fantasy-KL" target="_blank" rel="noopener">المستودع</a>
-    </footer>
+    <footer>دوري فانتازي كلية الطب</footer>
   </div>
 
   <script>
@@ -179,9 +144,8 @@
       var PROXY = 'https://supabase.162.35.15.216.nip.io/functions/v1/latest-release';
 
       function normalize(data) {
-        if (!data || !data.tag_name && !data.version) return null;
+        if (!data || (!data.tag_name && !data.version)) return null;
         var version = data.version || String(data.tag_name).replace(/^v/i, '');
-        var tag = data.tag || data.tag_name || ('v' + version);
         var assets = (data.assets || []).map(function (a) {
           return {
             name: a.name || '',
@@ -191,15 +155,12 @@
         });
         return {
           version: version,
-          tag: tag,
           date: data.published_at || data.created_at || null,
-          notes: data.body || data.notes || '',
           assets: assets
         };
       }
 
       function isApk(a) { return /\.apk$/i.test(a.name); }
-      function isSha(a) { return /\.sha256$/i.test(a.name); }
       function human(bytes) {
         if (!bytes) return '';
         var mb = bytes / 1048576;
@@ -244,25 +205,8 @@
           btn.href = apk.url;
           btn.removeAttribute('aria-disabled');
         } else {
-          label.textContent = 'لا يوجد ملف APK';
+          label.textContent = 'لا يوجد ملف متاح';
         }
-
-        var sha = rel.assets.find(isSha);
-        if (sha && sha.url) {
-          document.getElementById('sha-link').href = sha.url;
-          document.getElementById('sha-link').hidden = false;
-          document.getElementById('sha').textContent = 'التحقق: sha256sum ' + apk.name;
-          document.getElementById('sha').hidden = false;
-        }
-
-        var notes = document.getElementById('notes');
-        if (rel.notes) {
-          // Keep the first ~5 lines; the full changelog is on the release page.
-          var lines = rel.notes.split('\n').filter(function (l) { return l.trim(); }).slice(0, 5);
-          notes.textContent = lines.join('\n');
-        }
-        document.getElementById('releases-link').href =
-          'https://github.com/' + REPO + '/releases';
       }
 
       fetchRelease()
@@ -270,10 +214,10 @@
           if (!rel) throw new Error('no_release');
           render(rel);
         })
-        .catch(function (e) {
+        .catch(function () {
           document.getElementById('version').innerHTML =
             '<span class="err">تعذّر جلب الإصدار</span>';
-          document.getElementById('download-label').textContent = 'افتح صفحة الإصدارات';
+          document.getElementById('download-label').textContent = 'افتح صفحة التحميل';
           var btn = document.getElementById('download');
           btn.href = 'https://github.com/' + REPO + '/releases/latest';
           btn.removeAttribute('aria-disabled');
