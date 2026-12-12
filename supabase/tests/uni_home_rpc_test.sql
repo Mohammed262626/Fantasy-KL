@@ -147,6 +147,45 @@ select lives_ok($$
       ',')::uuid[])
 $$, 'five-defender formation accepted with a mixed bench');
 
+-- Regression: moving a player between starters and bench used to fail with
+-- "duplicate key value violates unique constraint uni_squad_sub_order" because
+-- uni_set_lineup reassigned bench sub_order in a single UPDATE against a
+-- non-deferrable unique index. Reversing the whole bench changes every
+-- sub_order at once, which collides in any row-update order.
+select lives_ok($$
+  select public.uni_set_lineup(
+    string_to_array(
+      'c2000000-0000-0000-0000-000000000001,c2000000-0000-0000-0000-000000000003,c2000000-0000-0000-0000-000000000004,c2000000-0000-0000-0000-000000000005,c2000000-0000-0000-0000-000000000006,c2000000-0000-0000-0000-000000000007,c2000000-0000-0000-0000-000000000008,c2000000-0000-0000-0000-000000000009,c2000000-0000-0000-0000-000000000010,c2000000-0000-0000-0000-000000000013,c2000000-0000-0000-0000-000000000014',
+      ',')::uuid[],
+    string_to_array(
+      'c2000000-0000-0000-0000-000000000015,c2000000-0000-0000-0000-000000000012,c2000000-0000-0000-0000-000000000011,c2000000-0000-0000-0000-000000000002',
+      ',')::uuid[])
+$$, 'reversing every bench slot is accepted');
+
+select is(
+  (select sp.sub_order from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.player_id = 'c2000000-0000-0000-0000-000000000002'),
+  4, 'reordered bench player takes his new sub_order');
+select is(
+  (select count(distinct sp.sub_order) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and not sp.is_starter),
+  4::bigint, 'bench sub_order stays unique after the reorder');
+
+-- restore the bench order the later tests rely on
+select lives_ok($$
+  select public.uni_set_lineup(
+    string_to_array(
+      'c2000000-0000-0000-0000-000000000001,c2000000-0000-0000-0000-000000000003,c2000000-0000-0000-0000-000000000004,c2000000-0000-0000-0000-000000000005,c2000000-0000-0000-0000-000000000006,c2000000-0000-0000-0000-000000000007,c2000000-0000-0000-0000-000000000008,c2000000-0000-0000-0000-000000000009,c2000000-0000-0000-0000-000000000010,c2000000-0000-0000-0000-000000000013,c2000000-0000-0000-0000-000000000014',
+      ',')::uuid[],
+    string_to_array(
+      'c2000000-0000-0000-0000-000000000002,c2000000-0000-0000-0000-000000000011,c2000000-0000-0000-0000-000000000012,c2000000-0000-0000-0000-000000000015',
+      ',')::uuid[])
+$$, 'bench order restored for the transfer tests');
+
 -- ---------------------------------------------------------------------------
 -- captain
 -- ---------------------------------------------------------------------------
