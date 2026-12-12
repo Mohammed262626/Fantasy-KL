@@ -243,6 +243,32 @@ class UniLogo extends StatelessWidget {
   }
 }
 
+/// Official KaMSA Kassala brand mark — the same artwork as the app icon and
+/// the native launch screen. Placed on a dark navy tile so the white wordmark
+/// stays legible in both light and dark themes.
+class KamsaLogo extends StatelessWidget {
+  const KamsaLogo({super.key, this.width = 240});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(width * 0.07),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1830),
+        borderRadius: BorderRadius.circular(Uni.rCard),
+        border: Border.all(color: Uni.accent.withValues(alpha: 0.25)),
+      ),
+      child: Image.asset(
+        'assets/branding/kamsa_logo_dark.png',
+        width: width,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+}
+
 /// Faint pitch stripes used behind splash / auth.
 class PitchBackdrop extends StatelessWidget {
   const PitchBackdrop({super.key, required this.child, this.opacity = 1});

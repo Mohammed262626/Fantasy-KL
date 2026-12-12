@@ -145,6 +145,11 @@ class AppStrings {
     'Select your batch': 'اختر دفعتك',
     'Please choose your batch.': 'يرجى اختيار دفعتك.',
 
+    // ---- profile / team name ----
+    'Change team name': 'تغيير اسم الفريق',
+    'Team name updated.': 'تم تحديث اسم الفريق.',
+    'Could not update the team name.': 'تعذّر تحديث اسم الفريق.',
+
     // ---- auth errors ----
     'Wrong email or password.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     'This email already has an account. Sign in instead.':
@@ -161,6 +166,8 @@ class AppStrings {
         'تعذّر إرسال بريد إعادة التعيين. تحقّق من اتصالك.',
     'Something went wrong. Check your connection.':
         'حدث خطأ ما. تحقّق من اتصالك.',
+    'Something went wrong. Please try again.':
+        'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
     'Account created. Check your email to confirm, then sign in.':
         'تم إنشاء الحساب. تحقّق من بريدك للتأكيد ثم سجّل الدخول.',
 

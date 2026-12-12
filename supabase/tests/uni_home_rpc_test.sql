@@ -53,7 +53,10 @@ insert into public.uni_players (id, club_id, name, position, price) values
   ('c2000000-0000-0000-0000-000000000018', 'd2000000-0000-0000-0000-000000000004', 'DFULL', 'DEF', 5.0),
   ('c2000000-0000-0000-0000-000000000019', 'd2000000-0000-0000-0000-000000000003', 'DNEW', 'DEF', 4.0),
   ('c2000000-0000-0000-0000-000000000020', 'd2000000-0000-0000-0000-000000000004', 'DFULL2', 'DEF', 5.0),
-  ('c2000000-0000-0000-0000-000000000021', 'd2000000-0000-0000-0000-000000000004', 'FFULL2', 'FWD', 8.0);
+  ('c2000000-0000-0000-0000-000000000021', 'd2000000-0000-0000-0000-000000000004', 'FFULL2', 'FWD', 8.0),
+  ('c2000000-0000-0000-0000-000000000022', 'd2000000-0000-0000-0000-000000000006', 'MNEW', 'MID', 6.0),
+  ('c2000000-0000-0000-0000-000000000023', 'd2000000-0000-0000-0000-000000000002', 'MNEW2', 'MID', 7.0),
+  ('c2000000-0000-0000-0000-000000000024', 'd2000000-0000-0000-0000-000000000005', 'MNEW3', 'MID', 6.0);
 
 insert into public.uni_gameweeks (id, number, deadline, is_current)
 values ('f2000000-0000-0000-0000-000000000999', 999, now() + interval '1 day', true);
@@ -278,6 +281,97 @@ select is(
                      where user_id = 'e3000000-0000-0000-0000-000000000001')
      and player_in_id = 'c2000000-0000-0000-0000-000000000016'),
   4, 'extra transfer logged as a 4-point hit');
+
+-- ---------------------------------------------------------------------------
+-- transfers: the newcomer takes over the outgoing row (regression)
+-- ---------------------------------------------------------------------------
+-- Used to raise 'duplicate key value violates unique constraint
+-- uni_squad_sub_order': the replacement was inserted reusing that row's
+-- sub_order before the old row was deleted, so a bench transfer (sub_order set)
+-- collided with the still-present outgoing row.
+
+select lives_ok($$
+  select public.uni_apply_transfers(
+    array['c2000000-0000-0000-0000-000000000011']::uuid[],
+    array['c2000000-0000-0000-0000-000000000022']::uuid[])
+$$, 'bench transfer does not trip uni_squad_sub_order');
+
+select is(
+  (select sp.sub_order from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.player_id = 'c2000000-0000-0000-0000-000000000022'),
+  2, 'incoming bench player inherits the outgoing sub_order');
+select is(
+  (select sp.is_starter from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.player_id = 'c2000000-0000-0000-0000-000000000022'),
+  false, 'incoming bench player stays on the bench');
+select ok(not exists (
+    select 1 from public.uni_squad_players sp
+    join public.uni_squads s on s.id = sp.squad_id
+    where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+      and sp.player_id = 'c2000000-0000-0000-0000-000000000011'),
+  'sold bench player removed');
+
+-- starter who is also the captain: the armband carries over to the newcomer
+select lives_ok($$
+  select public.uni_apply_transfers(
+    array['c2000000-0000-0000-0000-000000000008']::uuid[],
+    array['c2000000-0000-0000-0000-000000000023']::uuid[])
+$$, 'transferring the captain does not trip the one-captain index');
+
+select is(
+  (select count(*) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.is_captain),
+  1::bigint, 'exactly one captain after selling the captain');
+select is(
+  (select sp.player_id from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.is_captain),
+  'c2000000-0000-0000-0000-000000000023', 'armband inherited by the newcomer');
+select is(
+  (select sp.slot::int from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.player_id = 'c2000000-0000-0000-0000-000000000023'),
+  7, 'incoming starter keeps the outgoing pitch slot');
+
+-- several transfers at once: a bench player and a starter
+select lives_ok($$
+  select public.uni_apply_transfers(
+    array['c2000000-0000-0000-0000-000000000012',
+          'c2000000-0000-0000-0000-000000000010']::uuid[],
+    array['c2000000-0000-0000-0000-000000000024',
+          'c2000000-0000-0000-0000-000000000009']::uuid[])
+$$, 'batch transfer with a bench player and a starter accepted');
+
+select is(
+  (select count(*) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'),
+  15::bigint, 'squad still has 15 players after the batch');
+select is(
+  (select count(*) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.sub_order is not null),
+  4::bigint, 'bench still has 4 players');
+select is(
+  (select count(distinct sp.sub_order) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.sub_order is not null),
+  4::bigint, 'bench sub_orders stay unique');
+select is(
+  (select count(distinct sp.player_id) from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'),
+  15::bigint, 'no duplicate players after the batch');
 
 -- ---------------------------------------------------------------------------
 -- deadline lock

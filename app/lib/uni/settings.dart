@@ -15,8 +15,9 @@ const kUniRememberSessionKey = 'uni_remember_session';
 const kUniThemeModeKey = 'uni_theme_mode';
 const kUniLanguageKey = 'uni_language';
 
-/// The app is English (LTR) by default; Arabic is opt-in and flips to RTL.
-const String kUniDefaultLanguage = 'en';
+/// Arabic (RTL) is the default UI language; choosing English keeps the
+/// app left-to-right. The user can switch either way from More → Language.
+const String kUniDefaultLanguage = 'ar';
 
 bool isSupportedLanguage(String? code) =>
     code == 'en' || code == 'ar';

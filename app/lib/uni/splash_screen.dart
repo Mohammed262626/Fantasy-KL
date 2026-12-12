@@ -47,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const UniLogo(size: 96),
+                const KamsaLogo(width: 232),
                 const SizedBox(height: 22),
                 Text('UNIVERSITY', style: Uni.num(11, color: Uni.accent)),
                 const SizedBox(height: 6),

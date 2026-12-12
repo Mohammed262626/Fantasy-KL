@@ -803,7 +803,8 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         'bench_size' => t('The bench must contain exactly 4 players.'),
         'player_in_both' =>
           t('A player cannot be both a starter and a substitute.'),
-        _ => '${t('Could not update the squad')} ($raw).',
+        // Never surface the raw database message to the manager.
+        _ => t('Something went wrong. Please try again.'),
       };
 
   String _t(String key) => AppStrings.of(context).t(key);

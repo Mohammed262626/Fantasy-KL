@@ -435,7 +435,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         'invalid_player_in' => t('A replacement is no longer available.'),
         'duplicate_player' => t('The same player appears twice in the deal.'),
         'transfer_shape' => t('Sell one player for each replacement.'),
-        _ => '${t('Could not confirm the transfers')} ($raw).',
+        // Never surface the raw database message to the manager.
+        _ => t('Something went wrong. Please try again.'),
       };
 
   String _t(String key) => AppStrings.of(context).t(key);

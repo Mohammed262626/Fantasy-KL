@@ -66,7 +66,8 @@ class _AuthScreenState extends State<AuthScreen> {
     if (m.contains('password')) {
       return s.t('Password must be at least 6 characters.');
     }
-    return raw;
+    // Never surface the raw auth error to the user.
+    return s.t('Something went wrong. Check your connection.');
   }
 
   Future<void> _saveRemember() async {
@@ -173,7 +174,7 @@ class _AuthScreenState extends State<AuthScreen> {
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 32),
               child: Column(
                 children: [
-                  const UniLogo(size: 64),
+                  const KamsaLogo(width: 156),
                   const SizedBox(height: 16),
                   Text(
                     _isLogin ? s.t('Welcome back') : s.t('Build your club'),

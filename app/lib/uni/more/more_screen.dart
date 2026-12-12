@@ -31,6 +31,64 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     // The router's auth listener returns to /login.
   }
 
+  /// Rename the club everywhere it is shown: the auth metadata (profile) and
+  /// the squad row the standings are built from.
+  Future<void> _editTeamName() async {
+    final s = AppStrings.of(context);
+    final current = ref.read(uniTeamNameProvider);
+    final controller = TextEditingController(text: current);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('Change team name'), style: Uni.title(17)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 40,
+          decoration: InputDecoration(
+            labelText: s.t('Team name'),
+            hintText: s.t('e.g. Faculty FC'),
+          ),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.t('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(s.t('Save')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || name == null) return;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == current) return;
+    try {
+      final db = Supabase.instance.client;
+      await db.auth.updateUser(UserAttributes(data: {
+        'team_name': trimmed,
+        'display_name': trimmed,
+      }));
+      final squad = ref.read(uniSquadProvider).value;
+      if (squad != null) {
+        await db.from('uni_squads').update({'name': trimmed}).eq('id', squad.id);
+      }
+      ref.invalidate(uniTeamNameProvider);
+      ref.invalidate(uniSquadProvider);
+      if (!mounted) return;
+      showUniToast(context, s.t('Team name updated.'));
+    } catch (_) {
+      if (mounted) {
+        showUniToast(context, s.t('Could not update the team name.'), error: true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -114,6 +172,33 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           Container(
             clipBehavior: Clip.antiAlias,
             decoration: Uni.card(),
+            child: _row(
+              Icons.edit_outlined,
+              s.t('Change team name'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 128),
+                    child: Text(
+                      team,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: Uni.body(11, color: Uni.dim),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right, size: 18, color: Uni.faint),
+                ],
+              ),
+              onTap: _editTeamName,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: Uni.card(),
             child: Column(
               children: [
                 _row(Icons.menu_book_outlined, s.t('Rules & scoring'),
@@ -189,24 +274,26 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.brightness_6_rounded,
-                              size: 19, color: Uni.dim),
-                          const SizedBox(width: 12),
-                          Text(s.t('Appearance'), style: Uni.body(13.5)),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _ThemeSeg(
-                        mode: settings?.themeMode ?? ThemeMode.system,
-                        onChanged: settings == null
-                            ? null
-                            : (m) => ref
-                                .read(uniSettingsProvider.notifier)
-                                .setThemeMode(m),
-                      ),
-                      const SizedBox(height: 16),
+                      // Appearance selector hidden — the app is always dark now.
+                      // Code kept on purpose so light mode can be restored.
+                      // Row(
+                      //   children: [
+                      //     Icon(Icons.brightness_6_rounded,
+                      //         size: 19, color: Uni.dim),
+                      //     const SizedBox(width: 12),
+                      //     Text(s.t('Appearance'), style: Uni.body(13.5)),
+                      //   ],
+                      // ),
+                      // const SizedBox(height: 10),
+                      // _ThemeSeg(
+                      //   mode: settings?.themeMode ?? ThemeMode.system,
+                      //   onChanged: settings == null
+                      //       ? null
+                      //       : (m) => ref
+                      //           .read(uniSettingsProvider.notifier)
+                      //           .setThemeMode(m),
+                      // ),
+                      // const SizedBox(height: 16),
                       Row(
                         children: [
                           Icon(Icons.translate_rounded,
@@ -403,6 +490,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 }
 
 /// System / Light / Dark segmented control (44px targets).
+// ignore: unused_element
 class _ThemeSeg extends StatelessWidget {
   const _ThemeSeg({required this.mode, required this.onChanged});
 

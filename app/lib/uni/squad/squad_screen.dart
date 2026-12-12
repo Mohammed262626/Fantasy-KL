@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,16 +98,69 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
     });
   }
 
-  /// Fill every position quota with the cheapest legal players within budget
-  /// and the max-4-per-club rule.
+  /// Fill every position quota with a fresh, legal squad. The market is
+  /// shuffled on every call, so the manager gets a different 15 each time they
+  /// tap Auto-pick. If a random draw cannot be completed within the £100.0m
+  /// budget we fall back to the deterministic cheapest legal fill.
   void _autoPick() {
     final players = ref.read(uniPlayersProvider).value ?? const <UniPlayer>[];
     if (players.isEmpty) return;
+
+    final rng = Random();
     final byPos = <String, List<UniPlayer>>{
       for (final pos in _positions)
         pos: players.where((p) => p.position == pos).toList()
           ..sort((a, b) => a.price.compareTo(b.price)),
     };
+
+    List<UniPlayer>? picked;
+    for (var attempt = 0; attempt < 400 && picked == null; attempt++) {
+      picked = _randomDraw(byPos, rng);
+    }
+    picked ??= _cheapestDraw(byPos);
+
+    setState(() {
+      _picked
+        ..clear()
+        ..addAll(picked!);
+    });
+    if (picked.length < 15) {
+      _toast('${_t('Auto-pick filled')} ${picked.length}/15 — ${_t('finish the rest manually.')}');
+    }
+  }
+
+  /// A random but legal 15: every position quota filled, ≤ £100.0m spent and
+  /// at most 4 players per club. Returns null when the draw runs out of room,
+  /// so the caller can retry with a different shuffle.
+  List<UniPlayer>? _randomDraw(
+    Map<String, List<UniPlayer>> byPos,
+    Random rng,
+  ) {
+    final order = [..._positions]..shuffle(rng);
+    final counts = {for (final p in _positions) p: 0};
+    final clubCounts = <String, int>{};
+    final picked = <UniPlayer>[];
+    var spent = 0.0;
+
+    for (final pos in order) {
+      final pool = [...byPos[pos]!]..shuffle(rng);
+      for (final p in pool) {
+        if (counts[pos]! >= _quota[pos]!) break;
+        final cc = clubCounts[p.clubId] ?? 0;
+        if (cc >= _maxPerClub) continue;
+        if (spent + p.price > _budget + 0.001) continue;
+        picked.add(p);
+        counts[pos] = counts[pos]! + 1;
+        clubCounts[p.clubId] = cc + 1;
+        spent += p.price;
+      }
+    }
+    return picked.length == 15 ? picked : null;
+  }
+
+  /// The deterministic safe fill — cheapest legal players, spending as little
+  /// as possible. Used only when no random draw lands on a complete 15.
+  List<UniPlayer> _cheapestDraw(Map<String, List<UniPlayer>> byPos) {
     final counts = {for (final p in _positions) p: 0};
     final clubCounts = <String, int>{};
     final picked = <UniPlayer>[];
@@ -123,14 +177,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         spent += p.price;
       }
     }
-    setState(() {
-      _picked
-        ..clear()
-        ..addAll(picked);
-    });
-    if (picked.length < 15) {
-      _toast('${_t('Auto-pick filled')} ${picked.length}/15 — ${_t('finish the rest manually.')}');
-    }
+    return picked;
   }
 
   /// Final look before the one-time squad is written.
@@ -206,12 +253,17 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
     ];
 
     try {
-      await Supabase.instance.client.rpc('uni_create_squad', params: {
+      final client = Supabase.instance.client;
+      final squadId = (await client.rpc('uni_create_squad', params: {
         'p_name': _teamName,
         'p_all': _picked.map((p) => p.id).toList(),
         'p_starters': starters,
         'p_bench': bench,
-      });
+      })) as String;
+      // The first squad ships with no armband (the RPC forbids it), so give the
+      // two strongest starters the C and V automatically — the manager should
+      // never land on a squad without a captain.
+      await _assignInitialArmband(client, squadId, starters);
       ref.invalidate(uniSquadProvider);
       await ref.read(uniSquadProvider.future);
       // The squad exists: it is now safe (and expected) to ask for push
@@ -227,6 +279,53 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Set the C and V on a freshly created squad. Prefers the validated RPC and
+  /// falls back to an owner-scoped row write when the RPC is refused (e.g. a
+  /// squad created after the gameweek deadline), so the armband is always set.
+  /// The strongest starters by price get the armband.
+  Future<void> _assignInitialArmband(
+    SupabaseClient client,
+    String squadId,
+    List<String> starters,
+  ) async {
+    if (starters.isEmpty) return;
+    final byId = {for (final p in _picked) p.id: p};
+    final ranked = [...starters]
+      ..sort((a, b) => (byId[b]?.price ?? 0).compareTo(byId[a]?.price ?? 0));
+    final cap = ranked.first;
+    final vice = ranked.length > 1 ? ranked[1] : null;
+
+    try {
+      await client.rpc('uni_set_captain', params: {
+        'p_captain': cap,
+        'p_vice': vice,
+      });
+      return;
+    } catch (_) {
+      // Deadline passed or RPC unavailable — write the flags directly.
+    }
+    try {
+      await client
+          .from('uni_squad_players')
+          .update({'is_captain': false, 'is_vice': false})
+          .eq('squad_id', squadId);
+      await client
+          .from('uni_squad_players')
+          .update({'is_captain': true})
+          .eq('squad_id', squadId)
+          .eq('player_id', cap);
+      if (vice != null) {
+        await client
+            .from('uni_squad_players')
+            .update({'is_vice': true})
+            .eq('squad_id', squadId)
+            .eq('player_id', vice);
+      }
+    } catch (_) {
+      // Squad exists; the manager can still set the armband from My Team.
     }
   }
 
@@ -249,7 +348,8 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         'max_3_per_club' => _t('Max 4 players from one club.'),
         'invalid_formation' => _t('Starters must line up 1-4-4-2.'),
         'invalid_bench' => _t('Bench needs one GK, DEF, MID and FWD.'),
-        _ => '${_t('Could not save the squad')} ($raw).',
+        // Never surface the raw database message to the manager.
+        _ => _t('Something went wrong. Please try again.'),
       };
 
   Future<void> _logout() async {

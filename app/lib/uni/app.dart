@@ -41,11 +41,15 @@ class _UniAppState extends ConsumerState<UniApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final mode =
         ref.watch(uniSettingsProvider).value?.themeMode ?? ThemeMode.system;
-    final brightness = switch (mode) {
+    // Light mode is disabled — the app always renders dark. The chosen mode is
+    // still read, and the Appearance selector is kept (hidden) in more_screen,
+    // so light mode can be restored later without re-adding any code.
+    final _ = switch (mode) {
       ThemeMode.light => Brightness.light,
       ThemeMode.dark => Brightness.dark,
       ThemeMode.system => _platform,
     };
+    const brightness = Brightness.dark;
     final theme = buildUniTheme(brightness);
     final locale = ref.watch(uniLocaleProvider);
 
