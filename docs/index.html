@@ -72,6 +72,11 @@
     .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(184,245,42,.32); }
     .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
     .btn svg { width: 22px; height: 22px; }
+    .btn.btn-ghost {
+      background: rgba(184,245,42,.10); color: var(--accent);
+      border: 1px solid rgba(184,245,42,.35); box-shadow: none;
+    }
+    .btn.btn-ghost:hover { box-shadow: 0 12px 26px rgba(184,245,42,.20); }
 
     .hint {
       margin-top: 16px; font-size: .88rem; color: var(--muted);
@@ -100,7 +105,7 @@
     <header class="hero">
       <img src="kamsa_logo.png" alt="KaMSA Kassala" />
       <h1>دوري فانتازي كلية الطب</h1>
-      <p>تطبيق أندرويد لإدارة فريقك، الانتقالات، التشكيلة والنقاط أسبوعًا بأسبوع.</p>
+      <p>تطبيق لإدارة فريقك، الانتقالات، التشكيلة والنقاط أسبوعًا بأسبوع — على أندرويد أو مباشرة من المتصفح.</p>
     </header>
 
     <main>
@@ -117,6 +122,15 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
           <span id="download-label">جارٍ التحميل…</span>
         </a>
+
+        <a class="btn btn-ghost" href="https://kamsa.162.35.15.216.nip.io/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg>
+          <span>العب في المتصفح — آيفون وأندرويد بدون تثبيت</span>
+        </a>
+
+        <div class="hint">
+          على الآيفون افتح رابط المتصفح من Safari ثم «إضافة إلى الشاشة الرئيسية» لتجربة كتطبيق.
+        </div>
 
         <div class="hint">
           عند تثبيت التطبيق لأول مرة، قد يطلب أندرويد السماح بالتثبيت من مصادر غير معروفة —

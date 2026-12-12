@@ -1,11 +1,11 @@
 {
-    "name": "fantasy_kl",
-    "short_name": "fantasy_kl",
+    "name": "فانتازي كمسا — دوري كلية الطب",
+    "short_name": "فانتازي كمسا",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0A0F0D",
+    "theme_color": "#0A0F0D",
+    "description": "دوري فانتازي كلية الطب — إدارة فريقك، الانتقالات، التشكيلة والنقاط.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
