@@ -11,7 +11,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, x-client-info, apikey",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 function json(body: unknown, status = 200) {
@@ -23,7 +23,11 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "GET") return json({ version: null, error: "method_not_allowed" }, 405);
+  // The Supabase Dart client (FunctionsClient.invoke) sends POST by default and
+  // the body is ignored here, so accept POST as well as GET.
+  if (req.method !== "GET" && req.method !== "POST") {
+    return json({ version: null, error: "method_not_allowed" }, 405);
+  }
 
   const repo = Deno.env.get("GITHUB_REPO") ?? "Mohammed262626/Fantasy-KL";
   const token = Deno.env.get("GITHUB_TOKEN") ?? "";

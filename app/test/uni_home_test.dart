@@ -81,6 +81,36 @@ UniSquad _squad() {
   );
 }
 
+/// Mutable squad holder so a test can simulate the server changing the squad
+/// (e.g. a confirmed transfer) and then invalidate `uniSquadProvider`.
+class _SquadHolder {
+  _SquadHolder(this.value);
+  UniSquad value;
+}
+
+/// [_squad] after one transfer: bench FWD `f3` was sold and replaced by a new
+/// FWD `f4` taking the same bench slot (sub_order 4). This mirrors what the
+/// server returns once `uni_apply_transfers` has swapped the row in place.
+UniSquad _swappedSquad() {
+  final base = _squad();
+  final c3 = _club(3);
+  final players = [
+    for (final p in base.players)
+      if (p.player.id == 'f3')
+        _sp('f4', 'Rafael Front', 'FWD', 6.0, c3, starter: false, sub: 4)
+      else
+        p,
+  ];
+  return UniSquad(
+    id: base.id,
+    userId: base.userId,
+    name: base.name,
+    bank: base.bank,
+    freeTransfers: base.freeTransfers,
+    players: players,
+  );
+}
+
 UniGameweek _gw() => UniGameweek(
       id: 'g1',
       number: 4,
@@ -396,6 +426,68 @@ void main() {
     expect(find.text('BANK'), findsOneWidget);
     expect(find.text('DEADLINE'), findsOneWidget);
     expect(find.text('Stage a transfer first'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a transfer refresh drops the sold player in My Team',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Proof of the bug: the first render stages the pre-transfer lineup; when
+    // the squad changes underneath (a transfer), My Team used to keep that
+    // stale lineup — still showing the sold player — because it looked "dirty".
+    final holder = _SquadHolder(_squad());
+    final base = _squad();
+    final current = _gw();
+    final last = _finishedGw();
+    final container = ProviderContainer(overrides: [
+      uniSquadProvider.overrideWith((ref) async => holder.value),
+      uniGameweeksProvider.overrideWith((ref) async => [last, current]),
+      uniCurrentGameweekProvider.overrideWith((ref) async => current),
+      uniLastFinishedGameweekProvider.overrideWith((ref) async => last),
+      uniGwSummaryProvider.overrideWith(
+          (ref, id) async => const UniGwSummary(
+                managers: 2,
+                avgPoints: 18.5,
+                topPoints: 24,
+              )),
+      uniNextOpponentsProvider.overrideWith((ref) async => _opponents()),
+      uniClubDifficultyProvider.overrideWith((ref) async => _difficulty()),
+      uniPlayersProvider.overrideWith(
+          (ref) async => base.players.map((p) => p.player).toList()),
+      uniPlayerTotalsProvider.overrideWith((ref) async => const {}),
+      uniOwnershipProvider.overrideWith((ref) async => const {}),
+      uniPlayerStatsProvider.overrideWith((ref, id) async => const {}),
+      uniTransfersProvider.overrideWith((ref, id) async => const <UniTransfer>[]),
+    ]);
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildUniTheme(),
+          darkTheme: buildUniTheme(),
+          themeMode: ThemeMode.dark,
+          home: const Scaffold(body: MyTeamTab()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('(FWD) Oscar Front'), findsOneWidget);
+
+    // A transfer is confirmed elsewhere: the squad swaps the bench FWD.
+    holder.value = _swappedSquad();
+    container.invalidate(uniSquadProvider);
+    await tester.pumpAndSettle();
+
+    expect(find.text('(FWD) Oscar Front'), findsNothing);
+    expect(find.text('(FWD) Rafael Front'), findsOneWidget);
+    expect(find.text('Save team'), findsNothing); // no phantom unsaved edits
     expect(tester.takeException(), isNull);
   });
 }

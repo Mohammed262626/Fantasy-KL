@@ -67,6 +67,20 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     }
     _squadId = s.id;
     _userId = s.userId;
+    // A transfer swaps players in the roster underneath us. If a staged player
+    // is no longer in the squad (sold), the staged edit can never be saved, so
+    // drop it and adopt the fresh server lineup instead of showing a stale one
+    // that still references the sold player.
+    final roster = s.players.map((p) => p.player.id).toSet();
+    if (_starters != null &&
+        [..._starters!, ...?_bench].any((id) => !roster.contains(id))) {
+      _starters = null;
+      _bench = null;
+      _captain = null;
+      _vice = null;
+      _synced = null;
+      _draftTried = false;
+    }
     if (_starters != null && _isDirty(s)) return; // keep unsaved edits
     if (_synced == sig && _starters != null) return;
     _starters = s.starters.map((p) => p.player.id).toList();
