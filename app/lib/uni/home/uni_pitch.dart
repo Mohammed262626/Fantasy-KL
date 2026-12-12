@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../../core/player_avatar.dart';
@@ -434,19 +436,41 @@ class UniPitch extends StatelessWidget {
         },
       );
 
-      tile = LongPressDraggable<String>(
-        data: p.id,
-        hapticFeedbackOnStart: true,
-        dragAnchorStrategy: pointerDragAnchorStrategy,
-        onDragStarted: () => onDragStarted?.call(sp),
-        onDragEnd: (_) => onDragEnded?.call(),
-        feedback: Material(
-          type: MaterialType.transparency,
-          child: _feedback(sp, tileW),
-        ),
-        childWhenDragging: Opacity(opacity: 0.22, child: base),
-        child: target,
-      );
+      // Desktop browsers have a precise pointer, so an immediate drag is what
+      // users expect: a 500 ms long-press never fires for a mouse, so
+      // [LongPressDraggable] silently does nothing there. Touch devices keep the
+      // long-press so vertical scrolling of the page still wins over a swipe.
+      final precisePointer = kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS ||
+              defaultTargetPlatform == TargetPlatform.linux);
+
+      tile = precisePointer
+          ? Draggable<String>(
+              data: p.id,
+              dragAnchorStrategy: pointerDragAnchorStrategy,
+              onDragStarted: () => onDragStarted?.call(sp),
+              onDragEnd: (_) => onDragEnded?.call(),
+              feedback: Material(
+                type: MaterialType.transparency,
+                child: _feedback(sp, tileW),
+              ),
+              childWhenDragging: Opacity(opacity: 0.22, child: base),
+              child: target,
+            )
+          : LongPressDraggable<String>(
+              data: p.id,
+              hapticFeedbackOnStart: true,
+              dragAnchorStrategy: pointerDragAnchorStrategy,
+              onDragStarted: () => onDragStarted?.call(sp),
+              onDragEnd: (_) => onDragEnded?.call(),
+              feedback: Material(
+                type: MaterialType.transparency,
+                child: _feedback(sp, tileW),
+              ),
+              childWhenDragging: Opacity(opacity: 0.22, child: base),
+              child: target,
+            );
     }
 
     if (onTap == null) return tile;
