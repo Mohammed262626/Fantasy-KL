@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="ar" dir="rtl">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
 
-    The path provided below has to start and end with a slash "/" in order for
+    The path provided below should start and end with a slash "/" in order for
     it to work correctly.
 
     For more details:
@@ -35,15 +35,95 @@
 
   <title>فانتازي كمسا</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Boot screen: shown until Flutter paints its first frame. Without it a
+       slow connection (CanvasKit is ~7 MB) or a load failure shows a plain
+       white page, which is indistinguishable from a broken app. */
+    #boot {
+      position: fixed; inset: 0; z-index: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: 24px; box-sizing: border-box;
+      background: #0A0F0D; color: #EEF3EA;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+    }
+    #boot img {
+      width: 84px; height: 84px; border-radius: 20px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.5);
+    }
+    #boot .name { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+    #boot .msg { font-size: 14px; color: #9FB0A2; max-width: 340px; line-height: 1.6; }
+    #boot .msg.err { color: #FCA5A5; }
+    #boot .spin {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 3px solid rgba(163,230,53,.25); border-top-color: #A3E635;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #boot .spin { animation: none; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="boot" aria-live="polite">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="name">فانتازي كمسا</div>
+    <div class="spin"></div>
+    <div class="msg" id="boot-msg">جارٍ التحميل…</div>
+    <noscript><div class="msg err">يلزم تشغيل JavaScript لعرض التطبيق.</div></noscript>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+  <script>
+    // Surface load failures instead of leaving a blank white page, and clear
+    // the boot screen as soon as the Flutter view is mounted.
+    (function () {
+      var boot = document.getElementById('boot');
+      var msg = document.getElementById('boot-msg');
+      var failed = false;
+
+      function fail(text) {
+        failed = true;
+        if (msg) {
+          msg.className = 'msg err';
+          msg.textContent = 'تعذّر تحميل التطبيق: ' + (text || 'خطأ غير معروف') +
+            ' — تحقّق من الاتصال، ثم أعد تحديث الصفحة باستخدام Chrome أو Safari.';
+        }
+        if (boot) { boot.style.zIndex = '2147483647'; }
+        var spin = document.querySelector('#boot .spin');
+        if (spin) { spin.style.display = 'none'; }
+      }
+
+      window.addEventListener('error', function (e) {
+        if (e && e.target && e.target.tagName === 'IMG') return; // ignore favicon noise
+        fail((e && (e.message || (e.error && e.error.message))) || 'فشل تحميل ملف');
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        fail((r && (r.message || r.toString())) || 'خطأ غير متوقع');
+      });
+
+      // Flutter mounts <flt-glass-pane> inside <flutter-view> once the engine is up.
+      var okAt = null, tries = 0;
+      var timer = setInterval(function () {
+        if (failed) return;
+        tries++;
+        if (document.querySelector('flt-glass-pane')) {
+          if (okAt === null) { okAt = Date.now(); }
+          if (Date.now() - okAt > 600) { // let the first frame draw
+            clearInterval(timer);
+            if (boot && boot.parentNode) { boot.parentNode.removeChild(boot); }
+          }
+        } else if (tries === 150) { // ~15s with no engine: likely blocked or offline
+          fail('لم يبدأ التشغيل بعد. إن كنت تستخدم مانع إعلانات أو شبكة مقيّدة، جرّب متصفحاً آخر.');
+        }
+      }, 100);
+    })();
+  </script>
+
+  <!--
+    To customize the Flutter Bootstrap or provide feedback during the
+    initialization process, add a `web/flutter_bootstrap.js` file. For more
+    details: https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
