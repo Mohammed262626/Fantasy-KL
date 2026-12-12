@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # KaMSA Fantasy — deadline push scan.
 #
-# Installed as a systemd timer (kamsa-deadline.timer, every 15 minutes). It asks
-# the push-send edge function to look at the next gameweek and fire whichever
-# reminder windows (24h / 1h before the deadline) have become due. De-duplication
-# lives server-side in app.push_marks, so running this often is harmless.
+# Installed as a systemd timer (kamsa-deadline.timer, every 5 minutes). It does
+# two things:
+#   1. Opens the gameweek whose deadline has just passed (uni_advance_gameweeks),
+#      so the next transfer window opens at the deadline instead of waiting for
+#      the previous gameweek to be scored. The app also does this on load, so
+#      this is the safety net when nobody is using the app.
+#   2. Asks the push-send edge function to look at the next gameweek and fire
+#      whichever reminder windows (24h / 1h before the deadline) have become due.
+#      De-duplication lives server-side in app.push_marks, so running this often
+#      is harmless.
 #
 # The shared secret is read from the functions env file; the public HTTPS
 # endpoint is fronted by Kong, same as publish-gameweek uses internally.
@@ -12,7 +18,13 @@ set -euo pipefail
 
 ENV_FILE="${KAMSA_ENV_FILE:-/root/projects/Fantasy-KL/supabase/.env}"
 URL="${KAMSA_FUNCTIONS_URL:-https://supabase.162.35.15.216.nip.io/functions/v1}"
+DB_CONTAINER="${KAMSA_DB_CONTAINER:-supabase_db_Fantasy-KL}"
 
+# 1. open the gameweek whose deadline has passed (idempotent)
+docker exec "$DB_CONTAINER" psql -U postgres -d postgres -q -tAc \
+  "select public.uni_advance_gameweeks();" >/dev/null
+
+# 2. deadline reminder push
 SECRET="$(grep -E '^PUSH_SHARED_SECRET=' "$ENV_FILE" | cut -d= -f2- || true)"
 if [ -z "$SECRET" ]; then
   echo "PUSH_SHARED_SECRET missing in $ENV_FILE" >&2

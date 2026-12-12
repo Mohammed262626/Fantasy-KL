@@ -46,11 +46,16 @@ final uniPlayersProvider = FutureProvider<List<UniPlayer>>((ref) async {
 });
 
 final uniGameweeksProvider = FutureProvider<List<UniGameweek>>((ref) async {
-  final rows = await ref
-      .watch(uniDbProvider)
-      .from('uni_gameweeks')
-      .select()
-      .order('number');
+  final client = ref.watch(uniDbProvider);
+  // Open the gameweek whose deadline has just passed before reading the
+  // calendar, so the transfer window reflects reality without waiting for the
+  // systemd timer or an admin to finish the previous gameweek.
+  try {
+    await client.rpc('uni_advance_gameweeks');
+  } catch (_) {
+    // Non-fatal: an edit or the timer advances the calendar too.
+  }
+  final rows = await client.from('uni_gameweeks').select().order('number');
   return rows
       .map((j) => UniGameweek.fromJson((j as Map).cast<String, dynamic>()))
       .toList();
