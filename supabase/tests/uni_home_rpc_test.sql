@@ -208,6 +208,29 @@ select is(
      and sp.is_captain),
   'c2000000-0000-0000-0000-000000000008', 'M1 is captain');
 
+-- Regression: swapping the captain and vice-captain used to trip the
+-- non-deferrable uni_squad_one_captain / uni_squad_one_vice partial unique
+-- indexes (uni_set_captain wrote both flags in a single UPDATE). A swap
+-- collides in any row-update order.
+select lives_ok($$
+  select public.uni_set_captain(
+    'c2000000-0000-0000-0000-000000000013',
+    'c2000000-0000-0000-0000-000000000008')
+$$, 'swapping captain and vice is accepted');
+
+select is(
+  (select player_id from public.uni_squad_players sp
+   join public.uni_squads s on s.id = sp.squad_id
+   where s.user_id = 'e3000000-0000-0000-0000-000000000001'
+     and sp.is_vice),
+  'c2000000-0000-0000-0000-000000000008', 'former captain becomes vice');
+
+select lives_ok($$
+  select public.uni_set_captain(
+    'c2000000-0000-0000-0000-000000000008',
+    'c2000000-0000-0000-0000-000000000013')
+$$, 'armbands swapped back');
+
 select throws_ok($$
   select public.uni_set_captain(
     'c2000000-0000-0000-0000-000000000008',
