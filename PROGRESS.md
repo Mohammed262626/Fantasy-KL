@@ -13,6 +13,36 @@
 
 ## ما تم
 
+- **تشكيلة الغير + نقاط الجولة الحيّة + تشكيلة الجولة التالية (2026-12-12)**: طلبان:
+  (1) عند الضغط على فريق آخر تظهر تشكيلته للجولة السابقة مع نقاطها، ونقاط الجولات
+  للفِرق الأخرى؛ (2) فريقي المخصص للجولة التالية، ونقاط **حيّة** للجولة الحالية، وصفحة
+  الانتقالات تعرض تشكيلة الجولة التالية. المنطق محاكاة لـFPL (تشكيلات مجمّدة لكل جولة،
+  نقاط حيّة أثناء اللعب).
+  - **migration `0045_uni_squad_picks.sql` (مطبّق حيّاً)**: جدول `uni_squad_picks`
+    (تشكيلة مجمّدة لكل فريق/جولة + سعر الشراء)، ودوال: `uni_snapshot_picks(p_gw)` /
+    `uni_snapshot_due_picks()` (تجميد قبل أي تعديل)، `uni_autosub_legal_picks`،
+    `uni_score_squad(p_gw,p_squad)` (أساس/سوالب/تبديلات تلقائية)، والقراءة
+    **`uni_squad_weeks(p_squad)`** و**`uni_squad_lineup(p_squad,p_gw)`**. أُعيد تعريف
+    `uni_advance_gameweeks` (يجمّد التشكيلات قبل نقل `is_current`) و`uni_calculate_gameweek`
+    ليحسبا ويخزّنا نتائج الفرق من التشكيلات المجمّدة. RLS: قراءة عامة لأي جولة مرّت
+    مهلتها أو لفريقك في النافذة الحالية.
+  - **backfill GW1**: بما أن كل الـ81 انتقالاً تخص GW1 (لا انتقالات GW2 بعد)، جُمّدت
+    تشكيلات GW1 من صفوف `uni_squad_players` الحالية → **1395 تشكيلة عبر 93 فريقاً**.
+  - **التطبيق**: `models.dart` (`UniPick`, `UniSquadWeek`, و`isLive`/`isNextWindow`)،
+    `providers.dart` (`uniSquadPicksProvider`, `uniSquadWeeksProvider`,
+    `uniRivalSquadProvider`, `uniLiveGameweekProvider`)، شاشة جديدة
+    `app/lib/uni/leagues/rival_team_screen.dart` (منتقي جولات + `UniPitch` بنمط النقاط
+    + إجمالي الجولة)، ومسار `/leagues/team/:squadId` (قبل `/leagues/:id`)، والصفوف في
+    `leagues_screen`/`league_detail_screen` صارت قابلة للضغط.
+  - **صفحة النقاط** تفتح افتراضياً على الجولة **الحيّة** (مهلتها مرّت ولم تُحتسب) وتُظهر
+    نقاطاً حيّة وإجمالي المدير مع شارة «Live»؛ **My Team/Transfers** تعرضان تشكيلة
+    **الجولة التالية** مع رأس «Gameweek N / Open window / Next gameweek».
+  - **تحقّق**: `flutter analyze` نظيف، **160/160 اختباراً خضراء** (أُصلح تجاوز RTL بـ320px
+    بجعل عنوان الجولة مرناً). حيّاً: دوال القراءة تعمل على فريق حقيقي (`uni_squad_weeks`
+    تُعيد GW1 live، `uni_squad_lineup` تُعيد 15 لاعباً بترتيب سليم).
+  - **تنبيه**: تشكيلات المنافسين السابقة تُلتقط من هذا الإصدار فصاعداً (FPL كذلك)، عدا
+    backfill GW1. **لم يُبنَ APK/ويب بعد** — التغييرات محلية.
+
 - **شعار الويب صار شعار الدوري لا شعار Flutter (2026-12-12)**: كانت أيقونات الويب
   (`app/web/icons/Icon-192|512` والـmaskable و`favicon.png`) افتراضية من Flutter.
   أُعيد توليدها من `app/assets/branding/kamsa_logo_dark.png` (نفس شعار التطبيق/الدخول):
