@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -408,6 +410,8 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
       setState(() => _calculating = false);
       _snack('${_t('GW')}${gw.number} ${_t('calculated — results stored for')} '
           '${count ?? 0} ${_t('squad(s).')}');
+      // Best-effort: tell every manager their points have landed.
+      unawaited(_pushResults(gw.id));
     } on PostgrestException catch (e) {
       if (mounted) {
         setState(() => _calculating = false);
@@ -422,6 +426,20 @@ class _AdminStatsTabState extends ConsumerState<AdminStatsTab> {
 
   void _snack(String text) {
     showUniToast(context, text);
+  }
+
+  /// Best-effort: fires the server-side `push-send` uni-results message so every
+  /// manager gets their gameweek points. A push failure never affects the stored
+  /// results.
+  Future<void> _pushResults(String gameweekId) async {
+    try {
+      await Supabase.instance.client.functions.invoke('push-send', body: {
+        'kind': 'uni-results',
+        'gameweekId': gameweekId,
+      });
+    } catch (_) {
+      // Offline / push not configured — the results are already stored.
+    }
   }
 }
 

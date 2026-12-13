@@ -4,9 +4,11 @@
 // `x-kamsa-secret` header (used by publish-gameweek and the deadline timer).
 //
 //   { "kind": "results",   "gameweekId": "…" }        personalised results
+//   { "kind": "uni-results", "gameweekId": "…" }      university GW results
 //   { "kind": "deadline",  "gameweekId": "…", "window": "24h" | "1h" }
-//   { "kind": "deadline-scan" }                       hourly timer: next GW,
-//                                                     whichever windows are due
+//   { "kind": "deadline-scan" }                       5-min timer: next GW in
+//                                                     both leagues, whichever
+//                                                     windows are due
 //   { "kind": "broadcast", "title": "…", "body": "…", "route": "/" }
 //
 // Secrets:
@@ -147,6 +149,84 @@ async function sendToTokens(
   return { ok: true, dropped, failed };
 }
 
+type TokenScope = "all" | "squad-owners";
+
+/** Device tokens to notify: every device, or only university squad owners. */
+async function scopedTokens(
+  db: SupabaseClient,
+  scope: TokenScope,
+): Promise<{ token: string; user_id: string }[]> {
+  const { data: tokens } = await db.from("device_tokens").select("token, user_id");
+  const all = (tokens ?? []) as { token: string; user_id: string }[];
+  if (scope === "all") return all;
+
+  const { data: squads } = await db.from("uni_squads").select("user_id");
+  const owners = new Set(((squads ?? []) as any[]).map((s) => s.user_id));
+  return all.filter((t) => owners.has(t.user_id));
+}
+
+type ScanOptions = {
+  /** Gameweek table: "gameweeks" (legacy) or "uni_gameweeks". */
+  table: string;
+  /** De-dup table exposed via PostgREST: "push_marks" or "uni_push_marks". */
+  marks: string;
+  /** Deadline column: "deadline_at" (legacy) or "deadline". */
+  timeColumn: string;
+  /** Optional "not yet started" filter, e.g. legacy is_published = false. */
+  notFinished?: string;
+  notFinishedValue?: unknown;
+  tokens: TokenScope;
+};
+
+/**
+ * Sends whichever deadline-reminder windows are due for the next gameweek in
+ * one league, recording each window in its marks table so it fires once. Returns
+ * the windows sent and the gameweek number they belonged to.
+ */
+async function scanDeadlines(
+  db: SupabaseClient,
+  opts: ScanOptions,
+): Promise<{ sent: string[]; gameweek?: number; targets: number; failed: number; pruned: number }> {
+  let query = db
+    .from(opts.table)
+    .select(`id, number, ${opts.timeColumn}`)
+    .gt(opts.timeColumn, new Date().toISOString())
+    .order(opts.timeColumn, { ascending: true })
+    .limit(1);
+  if (opts.notFinished) query = query.eq(opts.notFinished, opts.notFinishedValue);
+
+  const { data: gw } = await query.maybeSingle();
+  if (!gw) return { sent: [], targets: 0, failed: 0, pruned: 0 };
+
+  const deadline = new Date((gw as any)[opts.timeColumn] as string).getTime();
+  const due = dueDeadlineWindows(deadline, Date.now());
+  const sent: string[] = [];
+  let targets = 0;
+  let failed = 0;
+  let pruned = 0;
+  for (const window of due) {
+    const { data: mark } = await db
+      .from(opts.marks)
+      .select("gameweek_id")
+      .eq("gameweek_id", (gw as any).id).eq("reminder", window)
+      .maybeSingle();
+    if (mark) continue; // already reminded for this window
+
+    const tokens = await scopedTokens(db, opts.tokens);
+    const result = await sendToTokens(
+      db,
+      tokens,
+      () => deadlineMessage((gw as any).number, window),
+    );
+    targets += tokens.length;
+    failed += result.failed;
+    pruned += result.dropped.length;
+    await db.from(opts.marks).insert({ gameweek_id: (gw as any).id, reminder: window });
+    sent.push(window);
+  }
+  return { sent, gameweek: (gw as any).number, targets, failed, pruned };
+}
+
 // ---------------------------------------------------------------------------
 
 Deno.serve(async (req: Request) => {
@@ -247,44 +327,72 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, kind, window, ...summarise((tokens ?? []).length, sent) });
     }
 
-    // ---- deadline-scan: called by the hourly systemd timer. Finds the next
-    // gameweek and sends whichever reminder windows are now due, exactly once
-    // each (tracked in app.push_marks).
+    // ---- deadline-scan: called by the systemd timer every 5 minutes. Scans the
+    // legacy league and the university league (they have separate gameweek
+    // tables) and sends whichever reminder windows are now due, exactly once
+    // each (tracked in app.push_marks / app.uni_push_marks).
     if (kind === "deadline-scan") {
+      const legacy = await scanDeadlines(db, {
+        table: "gameweeks",
+        marks: "push_marks",
+        timeColumn: "deadline_at",
+        notFinished: "is_published",
+        notFinishedValue: false,
+        tokens: "all",
+      });
+      const uni = await scanDeadlines(db, {
+        table: "uni_gameweeks",
+        marks: "uni_push_marks",
+        timeColumn: "deadline",
+        tokens: "squad-owners",
+      });
+      return json({
+        ok: true,
+        kind,
+        sent: legacy.sent,
+        gameweek: legacy.gameweek,
+        legacyTargets: legacy.targets,
+        legacyFailed: legacy.failed,
+        legacyPruned: legacy.pruned,
+        uniSent: uni.sent,
+        uniGameweek: uni.gameweek,
+        uniTargets: uni.targets,
+        uniFailed: uni.failed,
+        uniPruned: uni.pruned,
+      });
+    }
+
+    // ---- uni-results: one message per manager with their university GW points
+    if (kind === "uni-results") {
+      if (!body.gameweekId) return json({ error: "gameweekId_required" }, 400);
+
       const { data: gw } = await db
-        .from("gameweeks")
-        .select("id, number, deadline_at, is_published")
-        .eq("is_published", false)
-        .gt("deadline_at", new Date().toISOString())
-        .order("deadline_at", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (!gw) return json({ ok: true, kind, sent: [] });
+        .from("uni_gameweeks")
+        .select("number").eq("id", body.gameweekId).single();
+      if (!gw) return json({ error: "gameweek_not_found" }, 404);
 
-      const deadline = new Date(gw.deadline_at as string).getTime();
-      const due = dueDeadlineWindows(deadline, Date.now());
+      const { data: rows, error } = await db
+        .from("uni_squad_results")
+        .select("total_points, uni_squads!inner(user_id)")
+        .eq("gameweek_id", body.gameweekId);
+      if (error) return json({ error: error.message }, 500);
 
-      const sent: string[] = [];
-      for (const window of due) {
-        const { data: mark } = await db
-          .from("push_marks")
-          .select("gameweek_id")
-          .eq("gameweek_id", gw.id).eq("reminder", window)
-          .maybeSingle();
-        if (mark) continue; // already reminded for this window
-
-        const { data: tokens } = await db
-          .from("device_tokens").select("token, user_id");
-        await sendToTokens(
-          db,
-          (tokens ?? []) as any[],
-          () => deadlineMessage(gw.number, window),
-        );
-        await db.from("push_marks")
-          .insert({ gameweek_id: gw.id, reminder: window });
-        sent.push(window);
+      const pointsByUser = new Map<string, number>();
+      for (const r of (rows ?? []) as any[]) {
+        const uid = r.uni_squads?.user_id;
+        if (uid) pointsByUser.set(uid, r.total_points ?? 0);
       }
-      return json({ ok: true, kind, gameweek: gw.number, sent });
+
+      const { data: tokens } = await db
+        .from("device_tokens").select("token, user_id");
+      const targets = (tokens ?? []).filter((t: any) => pointsByUser.has(t.user_id));
+
+      const sent = await sendToTokens(
+        db,
+        targets as any[],
+        (row) => resultMessage(gw.number, pointsByUser.get(row.user_id) ?? 0),
+      );
+      return json({ ok: true, kind, gameweek: gw.number, ...summarise(targets.length, sent) });
     }
 
     // ---- broadcast
