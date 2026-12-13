@@ -444,6 +444,167 @@ final uniIsAdminProvider = FutureProvider<bool>((ref) async {
   return value == true;
 });
 
+// ------------------------------------------------------------ More > Status
+
+/// The gameweek the Status tab describes: the latest finished one, falling
+/// back to the open gameweek (its numbers are then provisional).
+final uniStatusGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
+  final gws = await ref.watch(uniGameweeksProvider.future);
+  UniGameweek? lastFinished;
+  for (final g in gws) {
+    if (g.isFinished) lastFinished = g;
+  }
+  if (lastFinished != null) return lastFinished;
+  for (final g in gws) {
+    if (g.isCurrent) return g;
+  }
+  return gws.isEmpty ? null : gws.last;
+});
+
+/// The manager's own line for one gameweek (`uni_manager_status`).
+final uniManagerStatusProvider =
+    FutureProvider.family<UniManagerStatus?, String>((ref, gwId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_manager_status', params: {'p_gw': gwId});
+      final list = (rows as List?) ?? const [];
+      if (list.isEmpty) return null;
+      return UniManagerStatus.fromJson(
+        (list.first as Map).cast<String, dynamic>(),
+      );
+    });
+
+/// The most-bought / most-sold players of a gameweek (`uni_gw_transfer_trends`).
+final uniGwTransferTrendsProvider = FutureProvider.family<
+  List<UniStatusPlayer>,
+  ({String gwId, bool outgoing, int limit})
+>((ref, key) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc(
+        'uni_gw_transfer_trends',
+        params: {
+          'p_gw': key.gwId,
+          'p_direction': key.outgoing ? 'out' : 'in',
+          'p_limit': key.limit,
+        },
+      );
+  return (rows as List)
+      .map((j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+/// Total transfers made across the league in one gameweek.
+final uniGwTransfersMadeProvider = FutureProvider.family<int, String>((
+  ref,
+  gwId,
+) async {
+  final value = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_gw_transfers_made', params: {'p_gw': gwId});
+  return (value as num?)?.toInt() ?? 0;
+});
+
+/// Most selected / captained / vice-captained player of a gameweek,
+/// keyed by `kind` (`uni_gw_hub`).
+final uniGwHubProvider =
+    FutureProvider.family<Map<String, UniGwHubEntry>, String>((
+      ref,
+      gwId,
+    ) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_gw_hub', params: {'p_gw': gwId});
+      return {
+        for (final raw in (rows as List))
+          ((raw as Map)['kind'] as String):
+              UniGwHubEntry.fromJson(raw.cast<String, dynamic>()),
+      };
+    });
+
+/// The most valuable teams (`uni_squad_values`).
+final uniSquadValuesProvider =
+    FutureProvider.family<List<UniSquadValue>, int>((ref, limit) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_squad_values', params: {'p_limit': limit});
+      return (rows as List)
+          .map((j) => UniSquadValue.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// Leagues ranked by average points (`uni_best_leagues`).
+final uniBestLeaguesProvider = FutureProvider.family<List<UniLeagueRank>, int>((
+  ref,
+  limit,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_best_leagues', params: {'p_limit': limit});
+  return (rows as List)
+      .map((j) => UniLeagueRank.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+/// The Team of the Week for a gameweek (`uni_team_of_week`).
+final uniTeamOfWeekProvider =
+    FutureProvider.family<List<UniTotwPlayer>, String>((ref, gwId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_team_of_week', params: {'p_gw': gwId});
+      return (rows as List)
+          .map((j) => UniTotwPlayer.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// The best player of each recent gameweek (`uni_top_player_by_gameweek`).
+final uniTopPlayersByGwProvider =
+    FutureProvider.family<List<UniStatusPlayer>, int>((ref, limit) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_top_player_by_gameweek', params: {'p_limit': limit});
+      return (rows as List)
+          .map(
+            (j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()),
+          )
+          .toList();
+    });
+
+/// Match days of a gameweek with their progress (`uni_gameweek_days`).
+final uniGameweekDaysProvider =
+    FutureProvider.family<List<UniGwDay>, String>((ref, gwId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_gameweek_days', params: {'p_gw': gwId});
+      return (rows as List)
+          .map((j) => UniGwDay.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// Injury news: players who are not fully available (`uni_injury_news`).
+final uniInjuryNewsProvider =
+    FutureProvider.family<List<UniNewsItem>, int>((ref, limit) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_injury_news', params: {'p_limit': limit});
+      return (rows as List)
+          .map((j) => UniNewsItem.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// Newly added players (`uni_new_players`).
+final uniNewPlayersProvider =
+    FutureProvider.family<List<UniStatusPlayer>, int>((ref, limit) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_new_players', params: {'p_limit': limit});
+      return (rows as List)
+          .map(
+            (j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()),
+          )
+          .toList();
+    });
+
 /// Invalidate every cache that belongs to the signed-in manager.
 ///
 /// Call with `ref.invalidate` from a provider or a widget. It runs on auth
@@ -458,6 +619,7 @@ void invalidateUniUserData(void Function(ProviderOrFamily) invalidate) {
   invalidate(uniSquadProvider);
   invalidate(uniMembershipsProvider);
   invalidate(uniTransfersProvider);
+  invalidate(uniManagerStatusProvider);
 }
 
 class _TotalsBuilder {

@@ -193,6 +193,14 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
                       const SizedBox(width: 4),
                       Text(_t('OFF'), style: Uni.num(7, color: Uni.warn)),
                     ],
+                    if (p.isDoubtful || p.isUnavailable) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        p.isDoubtful ? 'D' : 'OUT',
+                        style: Uni.num(7,
+                            color: p.isDoubtful ? Uni.amber : Uni.warn),
+                      ),
+                    ],
                   ],
                 ),
                 Text(
@@ -307,9 +315,11 @@ class _PlayerDialog extends StatefulWidget {
 class _PlayerDialogState extends State<_PlayerDialog> {
   late final TextEditingController _name;
   late final TextEditingController _price;
+  late final TextEditingController _news;
   late String _position;
   late String _clubId;
   late bool _active;
+  late String _status;
   String? _error;
   bool _saving = false;
 
@@ -320,15 +330,18 @@ class _PlayerDialogState extends State<_PlayerDialog> {
     _name = TextEditingController(text: p?.name ?? '');
     _price = TextEditingController(
         text: (p?.price ?? 5.0).toStringAsFixed(1));
+    _news = TextEditingController(text: p?.news ?? '');
     _position = p?.position ?? 'MID';
     _clubId = p?.clubId ?? widget.clubs.first.id;
     _active = p?.isActive ?? true;
+    _status = p?.status ?? 'available';
   }
 
   @override
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _news.dispose();
     super.dispose();
   }
 
@@ -367,12 +380,15 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         });
         return;
       }
+      final news = _news.text.trim();
       Navigator.of(context).pop({
         'name': name,
         'club_id': _clubId,
         'position': _position,
         'price': double.parse(price.toStringAsFixed(1)),
         'is_active': _active,
+        'status': _status,
+        'news': news.isEmpty ? null : news,
       });
     } on PostgrestException {
       if (mounted) {
@@ -438,6 +454,33 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             style: Uni.body(13),
             decoration: InputDecoration(
                 labelText: s.t('Price (£m)'), hintText: s.t('e.g. 7.5')),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: _status,
+            decoration: InputDecoration(labelText: s.t('Injury status')),
+            dropdownColor: Uni.surface2,
+            items: [
+              DropdownMenuItem(
+                  value: 'available', child: Text(s.t('Available'))),
+              DropdownMenuItem(
+                  value: 'doubtful', child: Text(s.t('Doubtful'))),
+              DropdownMenuItem(
+                  value: 'unavailable', child: Text(s.t('Unavailable'))),
+            ],
+            onChanged: (v) => setState(() => _status = v ?? _status),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _news,
+            maxLines: 2,
+            maxLength: 200,
+            style: Uni.body(13),
+            decoration: InputDecoration(
+              labelText: s.t('News (optional)'),
+              hintText: s.t('e.g. Hamstring — 75% chance of playing'),
+              counterText: '',
+            ),
           ),
           const SizedBox(height: 4),
           SwitchListTile(

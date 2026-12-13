@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../update/update_banner.dart';
 import '../widgets.dart';
 import '../../core/app_info.dart';
+import 'status_tab.dart';
 
 /// Screen 8 — profile, rules, logout, admin link.
 class MoreScreen extends ConsumerStatefulWidget {
@@ -21,6 +22,10 @@ class MoreScreen extends ConsumerStatefulWidget {
 
 class _MoreScreenState extends ConsumerState<MoreScreen> {
   bool _loggingOut = false;
+  bool _refreshing = false;
+
+  /// 0 = Status (default), 1 = the original More content.
+  int _tab = 0;
 
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
@@ -102,277 +107,382 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final update =
         ref.watch(uniPendingUpdateProvider).asData?.value;
 
+    final statusGw = ref.watch(uniStatusGameweekProvider).value;
+
     return UniPage(
-      title: s.t('More'),
-      subtitle: s.t('Account & league info'),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: Uni.card(),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Uni.accent.withValues(alpha: 0.13),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
-                  ),
-                  child: Text(_initials(team),
-                      style: Uni.title(16, color: Uni.accent)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(team, style: Uni.title(15)),
-                      const SizedBox(height: 2),
-                      Text(email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Uni.body(10.5, color: Uni.dim)),
-                      if (batch.isNotEmpty) ...[
-                        const SizedBox(height: 5),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Uni.accent.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                                color: Uni.accent.withValues(alpha: 0.35)),
-                          ),
-                          child: Text(s.batchLabel(batch),
-                              style: Uni.num(8, color: Uni.accent)),
+      title: _tab == 0 ? s.t('Status') : s.t('More'),
+      subtitle: _tab == 0
+          ? (statusGw == null
+              ? s.t('Nothing here yet.')
+              : '${s.t('Gameweek')} ${statusGw.number}')
+          : s.t('Account & league info'),
+      actions: _tab == 0
+          ? [
+              IconButton(
+                tooltip: s.t('Refresh'),
+                onPressed: _refreshing ? null : _refreshStatus,
+                icon: _refreshing
+                    ? SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Uni.accent,
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (isAdmin)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Uni.accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
-                    ),
-                    child: Text(s.t('ADMIN'), style: Uni.num(8, color: Uni.accent)),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: Uni.card(),
-            child: _row(
-              Icons.edit_outlined,
-              s.t('Change team name'),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 128),
-                    child: Text(
-                      team,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: Uni.body(11, color: Uni.dim),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 18, color: Uni.faint),
-                ],
+                      )
+                    : Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
               ),
-              onTap: _editTeamName,
-            ),
+            ]
+          : const [],
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: _tabBar(s),
           ),
-          const SizedBox(height: 12),
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: Uni.card(),
-            child: Column(
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
               children: [
-                _row(Icons.menu_book_outlined, s.t('Rules & scoring'),
-                    onTap: _showRules),
-                if (isAdmin) ...[
-                  const Divider(),
-                  _row(
-                    Icons.admin_panel_settings_outlined,
-                    s.t('Admin Panel'),
-                    color: Uni.accent,
-                    onTap: () => context.push('/admin'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: Uni.card(),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-              children: [
-                SwitchListTile.adaptive(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  value: settings?.autoUpdate ?? true,
-                  onChanged: settings == null
-                      ? null
-                      : (v) async {
-                          await ref
-                              .read(uniSettingsProvider.notifier)
-                              .setAutoUpdate(v);
-                          if (v) {
-                            ref.invalidate(uniLatestReleaseProvider);
-                            ref.invalidate(uniPendingUpdateProvider);
-                          }
-                        },
-                  activeTrackColor: Uni.accent.withValues(alpha: 0.35),
-                  activeThumbColor: Uni.accent,
-                  secondary: Icon(Icons.system_update_alt_rounded,
-                      size: 19, color: Uni.dim),
-                  title: Text(s.t('Automatic updates'), style: Uni.body(13.5)),
-                  subtitle: Text(
-                    s.t('Check for a new version every time the app opens.'),
-                    style: Uni.body(9.5, color: Uni.faint),
-                  ),
-                ),
-                const Divider(),
-                SwitchListTile.adaptive(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  value: settings?.rememberSession ?? true,
-                  onChanged: settings == null
-                      ? null
-                      : (v) => ref
-                          .read(uniSettingsProvider.notifier)
-                          .setRememberSession(v),
-                  activeTrackColor: Uni.accent.withValues(alpha: 0.35),
-                  activeThumbColor: Uni.accent,
-                  secondary:
-                      Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
-                  title: Text(s.t('Keep me signed in'), style: Uni.body(13.5)),
-                  subtitle: Text(
-                    s.t('Takes effect the next time the app starts.'),
-                    style: Uni.body(9.5, color: Uni.faint),
-                  ),
-                ),
-                const Divider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Appearance selector hidden — the app is always dark now.
-                      // Code kept on purpose so light mode can be restored.
-                      // Row(
-                      //   children: [
-                      //     Icon(Icons.brightness_6_rounded,
-                      //         size: 19, color: Uni.dim),
-                      //     const SizedBox(width: 12),
-                      //     Text(s.t('Appearance'), style: Uni.body(13.5)),
-                      //   ],
-                      // ),
-                      // const SizedBox(height: 10),
-                      // _ThemeSeg(
-                      //   mode: settings?.themeMode ?? ThemeMode.system,
-                      //   onChanged: settings == null
-                      //       ? null
-                      //       : (m) => ref
-                      //           .read(uniSettingsProvider.notifier)
-                      //           .setThemeMode(m),
-                      // ),
-                      // const SizedBox(height: 16),
-                      Row(
+                const StatusTab(),
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: Uni.card(),
+                      child: Row(
                         children: [
-                          Icon(Icons.translate_rounded,
-                              size: 19, color: Uni.dim),
+                          Container(
+                            width: 48,
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Uni.accent.withValues(alpha: 0.13),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
+                            ),
+                            child: Text(_initials(team),
+                                style: Uni.title(16, color: Uni.accent)),
+                          ),
                           const SizedBox(width: 12),
-                          Text(s.t('Language'), style: Uni.body(13.5)),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(team, style: Uni.title(15)),
+                                const SizedBox(height: 2),
+                                Text(email,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Uni.body(10.5, color: Uni.dim)),
+                                if (batch.isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Uni.accent.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                          color: Uni.accent.withValues(alpha: 0.35)),
+                                    ),
+                                    child: Text(s.batchLabel(batch),
+                                        style: Uni.num(8, color: Uni.accent)),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (isAdmin)
+                            Container(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Uni.accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Uni.accent.withValues(alpha: 0.4)),
+                              ),
+                              child: Text(s.t('ADMIN'), style: Uni.num(8, color: Uni.accent)),
+                            ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      _LangSeg(
-                        code: settings?.languageCode ?? kUniDefaultLanguage,
-                        onChanged: settings == null
-                            ? null
-                            : (c) => ref
-                                .read(uniSettingsProvider.notifier)
-                                .setLanguageCode(c),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: Uni.card(),
+                      child: _row(
+                        Icons.edit_outlined,
+                        s.t('Change team name'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 128),
+                              child: Text(
+                                team,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.end,
+                                style: Uni.body(11, color: Uni.dim),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right, size: 18, color: Uni.faint),
+                          ],
+                        ),
+                        onTap: _editTeamName,
                       ),
-                    ],
-                  ),
-                ),
-                const Divider(),
-                _row(
-                  update == null
-                      ? Icons.cloud_download_outlined
-                      : Icons.download_for_offline_rounded,
-                  update == null
-                      ? s.t('Check for updates')
-                      : s.t('Update available'),
-                  color: update == null ? null : Uni.accent,
-                  trailing: update == null
-                      ? null
-                      : Text(update.tag,
-                          style: Uni.num(10, color: Uni.accent)),
-                  onTap: _checkUpdates,
-                ),
-                const Divider(),
-                _row(
-                  Icons.info_outline_rounded,
-                  s.t('App version'),
-                  trailing: Text(
-                    info == null ? '—' : appVersionLabel(info),
-                    style: Uni.body(10.5, color: Uni.dim),
-                  ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: Uni.card(),
+                      child: Column(
+                        children: [
+                          _row(Icons.menu_book_outlined, s.t('Rules & scoring'),
+                              onTap: _showRules),
+                          if (isAdmin) ...[
+                            const Divider(),
+                            _row(
+                              Icons.admin_panel_settings_outlined,
+                              s.t('Admin Panel'),
+                              color: Uni.accent,
+                              onTap: () => context.push('/admin'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: Uni.card(),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Column(
+                        children: [
+                          SwitchListTile.adaptive(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                            value: settings?.autoUpdate ?? true,
+                            onChanged: settings == null
+                                ? null
+                                : (v) async {
+                                    await ref
+                                        .read(uniSettingsProvider.notifier)
+                                        .setAutoUpdate(v);
+                                    if (v) {
+                                      ref.invalidate(uniLatestReleaseProvider);
+                                      ref.invalidate(uniPendingUpdateProvider);
+                                    }
+                                  },
+                            activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+                            activeThumbColor: Uni.accent,
+                            secondary: Icon(Icons.system_update_alt_rounded,
+                                size: 19, color: Uni.dim),
+                            title: Text(s.t('Automatic updates'), style: Uni.body(13.5)),
+                            subtitle: Text(
+                              s.t('Check for a new version every time the app opens.'),
+                              style: Uni.body(9.5, color: Uni.faint),
+                            ),
+                          ),
+                          const Divider(),
+                          SwitchListTile.adaptive(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                            value: settings?.rememberSession ?? true,
+                            onChanged: settings == null
+                                ? null
+                                : (v) => ref
+                                    .read(uniSettingsProvider.notifier)
+                                    .setRememberSession(v),
+                            activeTrackColor: Uni.accent.withValues(alpha: 0.35),
+                            activeThumbColor: Uni.accent,
+                            secondary:
+                                Icon(Icons.lock_outline_rounded, size: 19, color: Uni.dim),
+                            title: Text(s.t('Keep me signed in'), style: Uni.body(13.5)),
+                            subtitle: Text(
+                              s.t('Takes effect the next time the app starts.'),
+                              style: Uni.body(9.5, color: Uni.faint),
+                            ),
+                          ),
+                          const Divider(),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Appearance selector hidden — the app is always dark now.
+                                // Code kept on purpose so light mode can be restored.
+                                // Row(
+                                //   children: [
+                                //     Icon(Icons.brightness_6_rounded,
+                                //         size: 19, color: Uni.dim),
+                                //     const SizedBox(width: 12),
+                                //     Text(s.t('Appearance'), style: Uni.body(13.5)),
+                                //   ],
+                                // ),
+                                // const SizedBox(height: 10),
+                                // _ThemeSeg(
+                                //   mode: settings?.themeMode ?? ThemeMode.system,
+                                //   onChanged: settings == null
+                                //       ? null
+                                //       : (m) => ref
+                                //           .read(uniSettingsProvider.notifier)
+                                //           .setThemeMode(m),
+                                // ),
+                                // const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    Icon(Icons.translate_rounded,
+                                        size: 19, color: Uni.dim),
+                                    const SizedBox(width: 12),
+                                    Text(s.t('Language'), style: Uni.body(13.5)),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                _LangSeg(
+                                  code: settings?.languageCode ?? kUniDefaultLanguage,
+                                  onChanged: settings == null
+                                      ? null
+                                      : (c) => ref
+                                          .read(uniSettingsProvider.notifier)
+                                          .setLanguageCode(c),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Divider(),
+                          _row(
+                            update == null
+                                ? Icons.cloud_download_outlined
+                                : Icons.download_for_offline_rounded,
+                            update == null
+                                ? s.t('Check for updates')
+                                : s.t('Update available'),
+                            color: update == null ? null : Uni.accent,
+                            trailing: update == null
+                                ? null
+                                : Text(update.tag,
+                                    style: Uni.num(10, color: Uni.accent)),
+                            onTap: _checkUpdates,
+                          ),
+                          const Divider(),
+                          _row(
+                            Icons.info_outline_rounded,
+                            s.t('App version'),
+                            trailing: Text(
+                              info == null ? '—' : appVersionLabel(info),
+                              style: Uni.body(10.5, color: Uni.dim),
+                            ),
+                          ),
+                        ],
+                      ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _loggingOut ? null : _logout,
+                        icon: _loggingOut
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.logout, size: 18),
+                        label: Text(_loggingOut ? s.t('Signing out…') : s.t('Log out')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Uni.warn,
+                          side: BorderSide(color: Uni.warn.withValues(alpha: 0.45)),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          textStyle: Uni.title(13),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Center(
+                      child: Text('University Fantasy League',
+                          style: Uni.body(9.5, color: Uni.faint)),
+                    ),
+                  ],
                 ),
               ],
             ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _loggingOut ? null : _logout,
-              icon: _loggingOut
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.logout, size: 18),
-              label: Text(_loggingOut ? s.t('Signing out…') : s.t('Log out')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Uni.warn,
-                side: BorderSide(color: Uni.warn.withValues(alpha: 0.45)),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-                textStyle: Uni.title(13),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Center(
-            child: Text('University Fantasy League',
-                style: Uni.body(9.5, color: Uni.faint)),
           ),
         ],
       ),
     );
+  }
+
+  Widget _tabBar(AppStrings s) {
+    const tabs = ['Status', 'More'];
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Uni.surface2,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Uni.line),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _tab = i),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: Uni.motion(context, 180),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: _tab == i ? Uni.accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    s.t(tabs[i]),
+                    style: Uni.title(
+                      12.5,
+                      color: _tab == i ? Uni.onAccent : Uni.dim,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Pull the Status tab's server-side numbers again.
+  Future<void> _refreshStatus() async {
+    setState(() => _refreshing = true);
+    ref.invalidate(uniGameweeksProvider);
+    ref.invalidate(uniManagerStatusProvider);
+    ref.invalidate(uniGwTransferTrendsProvider);
+    ref.invalidate(uniGwTransfersMadeProvider);
+    ref.invalidate(uniGwHubProvider);
+    ref.invalidate(uniSquadValuesProvider);
+    ref.invalidate(uniBestLeaguesProvider);
+    ref.invalidate(uniTeamOfWeekProvider);
+    ref.invalidate(uniTopPlayersByGwProvider);
+    ref.invalidate(uniGameweekDaysProvider);
+    ref.invalidate(uniInjuryNewsProvider);
+    ref.invalidate(uniNewPlayersProvider);
+    try {
+      await ref.read(uniStatusGameweekProvider.future);
+    } catch (_) {
+      // The cards render their own error state.
+    }
+    if (!mounted) return;
+    setState(() => _refreshing = false);
+    showUniToast(context, AppStrings.of(context).t('Squad refreshed.'));
   }
 
   Future<void> _checkUpdates() async {

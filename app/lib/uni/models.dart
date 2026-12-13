@@ -54,6 +54,10 @@ class UniPlayer {
   final double priceChange;
   final String? photoUrl;
   final bool isActive;
+
+  /// availability / injury news ('available' | 'doubtful' | 'unavailable').
+  final String status;
+  final String? news;
   final UniClub? club;
 
   UniPlayer({
@@ -65,10 +69,15 @@ class UniPlayer {
     this.priceChange = 0,
     this.photoUrl,
     this.isActive = true,
+    this.status = 'available',
+    this.news,
     this.club,
   });
 
   bool get isGk => position == 'GK';
+
+  bool get isDoubtful => status == 'doubtful';
+  bool get isUnavailable => status == 'unavailable';
 
   String get positionShort => position;
 
@@ -91,6 +100,8 @@ class UniPlayer {
       priceChange: _d(j['price_change']),
       photoUrl: j['photo_url'] as String?,
       isActive: (j['is_active'] ?? true) as bool,
+      status: (j['status'] ?? 'available') as String,
+      news: j['news'] as String?,
       club: clubJson is Map<String, dynamic>
           ? UniClub.fromJson(clubJson)
           : null,
@@ -592,4 +603,234 @@ class UniPost {
       createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
     );
   }
+}
+
+// ----------------------------------------------------- More > Status (0048)
+
+/// The manager's own line for one gameweek (`uni_manager_status`).
+class UniManagerStatus {
+  final int gwPoints;
+  final int gwRank;
+  final int overallPoints;
+  final int overallRank;
+  final int totalManagers;
+  final String teamId;
+  final int gwTransfers;
+  final int totalTransfers;
+  final int freeTransfers;
+  final double squadValue;
+  final double bank;
+
+  UniManagerStatus({
+    required this.gwPoints,
+    required this.gwRank,
+    required this.overallPoints,
+    required this.overallRank,
+    required this.totalManagers,
+    required this.teamId,
+    required this.gwTransfers,
+    required this.totalTransfers,
+    required this.freeTransfers,
+    required this.squadValue,
+    required this.bank,
+  });
+
+  factory UniManagerStatus.fromJson(Map<String, dynamic> j) => UniManagerStatus(
+    gwPoints: _i(j['gw_points']),
+    gwRank: _i(j['gw_rank']),
+    overallPoints: _i(j['overall_points']),
+    overallRank: _i(j['overall_rank']),
+    totalManagers: _i(j['total_managers']),
+    teamId: (j['team_id'] ?? '') as String,
+    gwTransfers: _i(j['gw_transfers']),
+    totalTransfers: _i(j['total_transfers']),
+    freeTransfers: _i(j['free_transfers']),
+    squadValue: _d(j['squad_value'], 0),
+    bank: _d(j['bank'], 0),
+  );
+
+  double get totalValue => squadValue + bank;
+}
+
+/// A player in a player-list card (transfers in/out, top players, news…).
+class UniStatusPlayer {
+  final String playerId;
+  final String name;
+  final String position;
+  final String clubShort;
+  final double price;
+  final int count;
+  final int number;
+
+  UniStatusPlayer({
+    required this.playerId,
+    required this.name,
+    required this.position,
+    required this.clubShort,
+    this.price = 0,
+    this.count = 0,
+    this.number = 0,
+  });
+
+  factory UniStatusPlayer.fromJson(Map<String, dynamic> j) => UniStatusPlayer(
+    playerId: (j['player_id'] ?? j['id'] ?? '') as String,
+    name: (j['player_name'] ?? j['name'] ?? '') as String,
+    position: (j['pos'] ?? j['position'] ?? 'MID') as String,
+    clubShort: (j['club_short'] ?? '') as String,
+    price: _d(j['price']),
+    // `cnt` for the transfer trends, `points` for the top-player feed.
+    count: _i(j['cnt'] ?? j['points']),
+    number: _i(j['number']),
+  );
+
+  /// The batch number used to pick the kit colours, from "B30" → 30.
+  int? get batch {
+    final m = RegExp(r'\d+').firstMatch(clubShort);
+    return m == null ? null : int.tryParse(m.group(0)!);
+  }
+}
+
+/// Most selected / captained / vice-captained label (`uni_gw_hub.kind`).
+class UniGwHubEntry {
+  final String kind; // selected | captained | vice
+  final UniStatusPlayer player;
+
+  UniGwHubEntry({required this.kind, required this.player});
+
+  factory UniGwHubEntry.fromJson(Map<String, dynamic> j) => UniGwHubEntry(
+    kind: (j['kind'] ?? '') as String,
+    player: UniStatusPlayer.fromJson(j),
+  );
+}
+
+/// A team's total market value (`uni_squad_values`).
+class UniSquadValue {
+  final int rank;
+  final String squadId;
+  final String teamName;
+  final double value;
+
+  UniSquadValue({
+    required this.rank,
+    required this.squadId,
+    required this.teamName,
+    required this.value,
+  });
+
+  factory UniSquadValue.fromJson(Map<String, dynamic> j) => UniSquadValue(
+    rank: _i(j['rank']),
+    squadId: (j['squad_id'] ?? '') as String,
+    teamName: (j['team_name'] ?? '') as String,
+    value: _d(j['value']),
+  );
+}
+
+/// A league ranked by average points (`uni_best_leagues`).
+class UniLeagueRank {
+  final int rank;
+  final String leagueId;
+  final String leagueName;
+  final double avgPoints;
+  final int members;
+
+  UniLeagueRank({
+    required this.rank,
+    required this.leagueId,
+    required this.leagueName,
+    required this.avgPoints,
+    required this.members,
+  });
+
+  factory UniLeagueRank.fromJson(Map<String, dynamic> j) => UniLeagueRank(
+    rank: _i(j['rank']),
+    leagueId: (j['league_id'] ?? '') as String,
+    leagueName: (j['league_name'] ?? '') as String,
+    avgPoints: _d(j['avg_points']),
+    members: _i(j['members']),
+  );
+}
+
+/// One member of the Team of the Week (`uni_team_of_week`).
+class UniTotwPlayer {
+  final String playerId;
+  final String name;
+  final String position;
+  final String clubShort;
+  final int points;
+  final int slot;
+
+  UniTotwPlayer({
+    required this.playerId,
+    required this.name,
+    required this.position,
+    required this.clubShort,
+    required this.points,
+    required this.slot,
+  });
+
+  factory UniTotwPlayer.fromJson(Map<String, dynamic> j) => UniTotwPlayer(
+    playerId: (j['player_id'] ?? '') as String,
+    name: (j['player_name'] ?? '') as String,
+    position: (j['pos'] ?? j['position'] ?? 'MID') as String,
+    clubShort: (j['club_short'] ?? '') as String,
+    points: _i(j['points']),
+    slot: _i(j['slot']),
+  );
+
+  int? get batch {
+    final m = RegExp(r'\d+').firstMatch(clubShort);
+    return m == null ? null : int.tryParse(m.group(0)!);
+  }
+}
+
+/// Match days of a gameweek (`uni_gameweek_days`).
+class UniGwDay {
+  final DateTime day;
+  final int matches;
+  final int played;
+
+  /// finished | provisional | upcoming
+  final String status;
+
+  UniGwDay({
+    required this.day,
+    required this.matches,
+    required this.played,
+    required this.status,
+  });
+
+  factory UniGwDay.fromJson(Map<String, dynamic> j) => UniGwDay(
+    day: DateTime.parse(j['day'] as String),
+    matches: _i(j['matches']),
+    played: _i(j['played']),
+    status: (j['status'] ?? 'upcoming') as String,
+  );
+}
+
+/// Injury news / player availability (`uni_injury_news`).
+class UniNewsItem {
+  final String playerId;
+  final String name;
+  final String position;
+  final String clubShort;
+  final String status;
+  final String? news;
+
+  UniNewsItem({
+    required this.playerId,
+    required this.name,
+    required this.position,
+    required this.clubShort,
+    required this.status,
+    this.news,
+  });
+
+  factory UniNewsItem.fromJson(Map<String, dynamic> j) => UniNewsItem(
+    playerId: (j['player_id'] ?? '') as String,
+    name: (j['player_name'] ?? '') as String,
+    position: (j['pos'] ?? j['position'] ?? 'MID') as String,
+    clubShort: (j['club_short'] ?? '') as String,
+    status: (j['status'] ?? 'available') as String,
+    news: j['news'] as String?,
+  );
 }

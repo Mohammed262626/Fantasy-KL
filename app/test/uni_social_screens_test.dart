@@ -240,6 +240,10 @@ void main() {
     ]);
     await tester.pumpAndSettle();
 
+    // The More content now lives behind the second tab (Status is default).
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+
     expect(find.text('ADMIN'), findsOneWidget);
     expect(find.text('Admin Panel'), findsOneWidget);
     expect(find.text('Batch 30'), findsOneWidget);

@@ -65,6 +65,48 @@ class AppStrings {
       ? 'لا توجد نتائج في دفعة $b بعد.'
       : 'No results in Batch $b yet.';
 
+  // ---- More > Status (see 0048_uni_status.sql) ---------------------------
+
+  /// `Gameweek <n> Status`
+  String gwStatusTitle(int n) =>
+      isArabic ? 'حالة الجولة $n' : 'Gameweek $n Status';
+
+  /// `Gameweek <n> Summary`
+  String gwSummaryTitle(int n) =>
+      isArabic ? 'ملخّص الجولة $n' : 'Gameweek $n Summary';
+
+  /// `Gameweek <n> Team of the Week`
+  String gwTeamOfWeek(int n) =>
+      isArabic ? 'أفضل فريق في الجولة $n' : 'Gameweek $n Team of the Week';
+
+  /// "Top transfers in this gameweek" / out.
+  String gwTransfersTitle(bool outgoing) => isArabic
+      ? (outgoing ? 'أكثر الانتقالات خروجاً هذه الجولة' : 'أكثر الانتقالات دخولاً هذه الجولة')
+      : (outgoing
+            ? 'Top transfers out this gameweek'
+            : 'Top transfers in this gameweek');
+
+  /// "GW13 · 15pts" — the name plate under a top-player shirt.
+  String gwTopPlayerPlate(int gw, int pts) =>
+      isArabic ? 'ج$gw · $pts نقطة' : 'GW$gw · ${pts}pts';
+
+  /// "£7.5m"
+  String money(double v) => '£${v.toStringAsFixed(1)}m';
+
+  /// "13 Dec" — a fixture day.
+  String dayMonth(DateTime d) {
+    const en = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    const ar = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+    ];
+    final m = (isArabic ? ar : en)[d.month - 1];
+    return '${d.day} $m';
+  }
+
   static const Map<String, String> _ar = {
     // ---- bottom nav ----
     'Home': 'الرئيسية',
@@ -706,6 +748,51 @@ class AppStrings {
         'تظهر تشكيلات الفريق هنا بعد أول موعد نهائي.',
     'Points update live while the gameweek is being played.':
         'تُحدّث النقاط مباشرةً أثناء لعب الجولة.',
+
+    // ---- More > Status ----
+    'Points / Rankings': 'النقاط / الترتيب',
+    'Transfers / Finance': 'الانتقالات / المالية',
+    'Gameweek points': 'نقاط الجولة',
+    'Overall points': 'مجموع النقاط',
+    'Gameweek rank': 'ترتيب الجولة',
+    'Overall rank': 'الترتيب العام',
+    'Total players': 'عدد المدراء',
+    'Team ID': 'رقم الفريق',
+    'Transfers this gameweek': 'انتقالات هذه الجولة',
+    'Total transfers': 'إجمالي الانتقالات',
+    'Free transfers': 'انتقالات مجانية',
+    'Squad value': 'قيمة التشكيلة',
+    'In the bank': 'الرصيد',
+    'Total value': 'القيمة الإجمالية',
+    'Provisional': 'مبدئية',
+    'Highest score': 'أعلى نتيجة',
+    'Average score': 'متوسط النتيجة',
+    'Most selected': 'الأكثر اختياراً',
+    'Most captained': 'الأكثر قيادة',
+    'Most vice-captained': 'أكثر نائب قائد',
+    'Transfers made': 'الانتقالات المنفّذة',
+    'Team of the Week': 'أفضل فريق في الجولة',
+    'Top players by gameweek': 'أفضل اللاعبين حسب الجولة',
+    'Most valuable teams': 'أغلى الفرق',
+    'Best leagues': 'أفضل الدوريات',
+    'Injury news': 'أخبار الإصابات',
+    'Load more': 'المزيد',
+    'Newly added players': 'لاعبون مضافون حديثاً',
+    'Doubtful': 'مشكوك',
+    'Nothing here yet.': 'لا يوجد شيء بعد.',
+    'Could not load this card.': 'تعذّر تحميل هذه البطاقة.',
+    'Match day': 'يوم المباريات',
+    'Day': 'اليوم',
+    'Matches': 'المباريات',
+    'No players added yet.': 'لم يُضف لاعبون بعد.',
+    'Player': 'اللاعب',
+    'Average': 'المتوسط',
+    'Members': 'الأعضاء',
+    'Value': 'القيمة',
+    'Injury status': 'حالة الإصابة',
+    'News (optional)': 'الخبر (اختياري)',
+    'e.g. Hamstring — 75% chance of playing':
+        'مثال: إصابة في العضلة الخلفية — فرصة اللعب 75%',
   };
 }
 
