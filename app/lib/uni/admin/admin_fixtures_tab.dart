@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
@@ -216,6 +217,12 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: _t('Match editor'),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => context.push('/match/${f.id}/edit'),
+            icon: Icon(Icons.timeline_rounded, size: 18, color: Uni.accent),
           ),
           IconButton(
             tooltip: _t('Enter final score'),

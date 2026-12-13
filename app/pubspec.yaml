@@ -55,6 +55,7 @@ dependencies:
   open_filex: ^5.0.0
   android_intent_plus: ^6.1.0
   crypto: ^3.0.8
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:

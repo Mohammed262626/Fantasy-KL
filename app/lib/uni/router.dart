@@ -7,6 +7,8 @@ import 'admin/admin_screen.dart';
 import 'auth/auth_screen.dart';
 import 'feed/feed_screen.dart';
 import 'fixtures/fixtures_screen.dart';
+import 'fixtures/match_details_screen.dart';
+import 'fixtures/match_editor_screen.dart';
 import 'home/home_screen.dart';
 import 'leagues/league_detail_screen.dart';
 import 'leagues/leagues_screen.dart';
@@ -92,6 +94,20 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         path: '/admin',
         name: 'admin',
         builder: (context, state) => const AdminScreen(),
+      ),
+      GoRoute(
+        path: '/match/:id',
+        name: 'match',
+        builder: (context, state) =>
+            MatchDetailsScreen(fixtureId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            name: 'match-edit',
+            builder: (context, state) =>
+                MatchEditorScreen(fixtureId: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/update',

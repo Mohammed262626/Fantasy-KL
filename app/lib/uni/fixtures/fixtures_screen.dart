@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/player_avatar.dart';
 import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'match_common.dart';
+import 'match_sheet.dart';
 
-/// Screen 6 — gameweek arrows + matches grouped by date.
+/// Screen 6 — gameweek arrows + deadline + matches grouped by date.
+///
+/// Tapping a match opens the points breakdown sheet (goals, assists, cards…),
+/// which in turn links to the full Match Details screen.
 class FixturesScreen extends ConsumerStatefulWidget {
   const FixturesScreen({super.key});
 
@@ -37,14 +41,14 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
       );
     }
 
-    final selected = gws.where((g) => g.id == _gwId).firstOrNull ??
-        current ??
-        gws.first;
+    final selected =
+        gws.where((g) => g.id == _gwId).firstOrNull ?? current ?? gws.first;
     final fixturesAsync = ref.watch(uniFixturesProvider(selected.id));
+    final fixtures = fixturesAsync.value ?? const <UniFixture>[];
 
     return UniPage(
       title: s.t('Fixtures'),
-      subtitle: s.t('Matches by gameweek'),
+      subtitle: '${s.t('Gameweek')} ${selected.number}',
       actions: [
         IconButton(
           tooltip: s.t('Refresh'),
@@ -56,7 +60,7 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: _picker(gws, selected),
+            child: _picker(gws, selected, fixtures),
           ),
           Expanded(
             child: fixturesAsync.when(
@@ -65,7 +69,8 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
               ),
               error: (e, _) => Center(
                 child: TextButton(
-                  onPressed: () => ref.invalidate(uniFixturesProvider(selected.id)),
+                  onPressed: () =>
+                      ref.invalidate(uniFixturesProvider(selected.id)),
                   child: Text(s.t('Retry')),
                 ),
               ),
@@ -73,8 +78,9 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
                 if (fixtures.isEmpty) {
                   return Center(
                     child: Text(
-                        '${s.t('No matches for gameweek')} ${selected.number}.',
-                        style: Uni.body(12, color: Uni.dim)),
+                      '${s.t('No matches for gameweek')} ${selected.number}.',
+                      style: Uni.body(12, color: Uni.dim),
+                    ),
                   );
                 }
                 final groups = <DateTime, List<UniFixture>>{};
@@ -89,26 +95,8 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 22),
                   children: [
                     for (final day in days) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
-                        child: Row(
-                          children: [
-                            Icon(Icons.event_rounded,
-                                size: 14, color: Uni.dim),
-                            const SizedBox(width: 6),
-                            Text(_dateLabel(day),
-                                style: Uni.title(11.5, color: Uni.dim)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                                child: Divider(color: Uni.line, height: 1)),
-                          ],
-                        ),
-                      ),
-                      for (final f in groups[day]!)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 7),
-                          child: _matchRow(f),
-                        ),
+                      _dayGroup(day, groups[day]!),
+                      const SizedBox(height: 10),
                     ],
                   ],
                 );
@@ -120,7 +108,30 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
     );
   }
 
-  Widget _picker(List<UniGameweek> gws, UniGameweek selected) {
+  Widget _dayGroup(DateTime day, List<UniFixture> matches) {
+    return Container(
+      decoration: Uni.card(),
+      padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+      child: Column(
+        children: [
+          Text(matchDayFull(day), style: Uni.title(15, color: Uni.accent)),
+          const SizedBox(height: 6),
+          Divider(color: Uni.line, height: 1),
+          for (final f in matches)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: _matchRow(f),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _picker(
+    List<UniGameweek> gws,
+    UniGameweek selected,
+    List<UniFixture> fixtures,
+  ) {
     final idx = gws.indexWhere((g) => g.id == selected.id);
     final hasPrev = idx > 0;
     final hasNext = idx >= 0 && idx < gws.length - 1;
@@ -134,28 +145,18 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: Uni.card(color: Uni.surface2),
-            child: Column(
-              children: [
-                Text('${_t('Gameweek')} ${selected.number}', style: Uni.title(14)),
-                const SizedBox(height: 1),
+          child: Column(
+            children: [
+              Text(
+                '${_t('Deadline')}: ${matchKickoffLabel(selected.deadline)}',
+                style: Uni.title(13.5),
+              ),
+              if (fixtures.isNotEmpty)
                 Text(
-                  selected.isFinished
-                      ? _t('Results confirmed')
-                      : selected.isOpen
-                          ? _t('Deadline open')
-                          : _t('Locked'),
-                  style: Uni.body(9.5,
-                      color: selected.isFinished
-                          ? Uni.accent
-                          : selected.isOpen
-                              ? Uni.dim
-                              : Uni.warn),
+                  _rangeLabel(fixtures),
+                  style: Uni.body(10.5, color: Uni.dim),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
         const SizedBox(width: 8),
@@ -186,87 +187,70 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
   }
 
   Widget _matchRow(UniFixture f) {
-    final postponed = f.status == 'postponed';
-    final time = f.played
-        ? '${f.homeGoals} — ${f.awayGoals}'
-        : postponed
-            ? 'PP'
-            : _timeLabel(f.kickoffAt);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-      decoration: Uni.card(),
-      child: Row(
-        children: [
-          Expanded(child: _side(f.homeClub, fallback: f.homeClubId, end: false)),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Uni.surface2,
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: Uni.line),
+    return InkWell(
+      onTap: () => showMatchSheet(context, f),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: _side(f.homeClub, fallback: f.homeClubId, end: false),
             ),
-            child: Text(time,
-                style: Uni.num(f.played ? 15 : 10.5,
-                    color: f.played ? Uni.accent : Uni.text,
-                    weight: FontWeight.w800)),
-          ),
-          Expanded(child: _side(f.awayClub, fallback: f.awayClubId, end: true)),
-        ],
+            const SizedBox(width: 6),
+            MatchScorePill(fixture: f),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _side(f.awayClub, fallback: f.awayClubId, end: true),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  /// One side of a match row: the club name on the outside, the shirt closest
+  /// to the centre score pill (matching the reference layout).
   Widget _side(UniClub? club, {required String fallback, required bool end}) {
-    final digits = _digits(club?.shortName);
-    final (body, sleeve, numColor) = Uni.kit(int.tryParse(digits ?? '') ?? -1);
+    final shirt = matchShirt(club);
     return Row(
       mainAxisAlignment: end ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: [
         if (!end) ...[
-          SizedBox(
-            width: 26,
-            height: 28,
-            child: CustomPaint(
-              painter: JerseyPainter(
-                color: body,
-                sleeveColor: sleeve,
-                number: digits,
-                numberColor: numColor,
-              ),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  club?.name ?? fallback,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Uni.title(11),
+                ),
+                Text(club?.shortName ?? '',
+                    style: Uni.num(8, color: Uni.faint)),
+              ],
             ),
           ),
           const SizedBox(width: 6),
-        ],
-        Flexible(
-          child: Column(
-            crossAxisAlignment:
-                end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            children: [
-              Text(
-                club?.name ?? fallback,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: end ? TextAlign.right : TextAlign.left,
-                style: Uni.title(11),
-              ),
-              Text(club?.shortName ?? '',
-                  style: Uni.num(8, color: Uni.faint)),
-            ],
-          ),
-        ),
-        if (end) ...[
+          shirt,
+        ] else ...[
+          shirt,
           const SizedBox(width: 6),
-          SizedBox(
-            width: 26,
-            height: 28,
-            child: CustomPaint(
-              painter: JerseyPainter(
-                color: body,
-                sleeveColor: sleeve,
-                number: digits,
-                numberColor: numColor,
-              ),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  club?.name ?? fallback,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: Uni.title(11),
+                ),
+                Text(club?.shortName ?? '',
+                    style: Uni.num(8, color: Uni.faint)),
+              ],
             ),
           ),
         ],
@@ -274,21 +258,12 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
     );
   }
 
-  static String? _digits(String? short) {
-    if (short == null || short.isEmpty) return null;
-    return RegExp(r'(\d+)').firstMatch(short)?.group(1);
-  }
-
-  static String _dateLabel(DateTime d) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}';
-  }
-
-  static String _timeLabel(DateTime d) {
-    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final m = d.minute.toString().padLeft(2, '0');
-    return '$h:$m ${d.hour >= 12 ? 'PM' : 'AM'}';
+  /// "Sat 12 Dec – Mon 14 Dec"
+  static String _rangeLabel(List<UniFixture> fixtures) {
+    final dates = fixtures.map((f) => f.kickoffAt).toList()..sort();
+    final a = matchDateLabel(dates.first);
+    final b = matchDateLabel(dates.last);
+    return a == b ? a : '$a – $b';
   }
 
   String _t(String key) => AppStrings.of(context).t(key);
