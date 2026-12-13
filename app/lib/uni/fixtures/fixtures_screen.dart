@@ -188,7 +188,13 @@ class _FixturesScreenState extends ConsumerState<FixturesScreen> {
 
   Widget _matchRow(UniFixture f) {
     return InkWell(
-      onTap: () => showMatchSheet(context, f),
+      onTap: () {
+        // The sheet and the details page read a cached timeline; drop it so a
+        // result published since the last visit is what the user sees.
+        ref.invalidate(uniMatchEventsProvider(f.id));
+        ref.invalidate(uniFixtureProvider(f.id));
+        showMatchSheet(context, f);
+      },
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),

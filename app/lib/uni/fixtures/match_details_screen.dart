@@ -36,6 +36,18 @@ class MatchDetailsScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.refresh_rounded, size: 21, color: Uni.dim),
+            tooltip: s.t('Refresh'),
+            onPressed: () {
+              ref.invalidate(uniFixtureProvider(fixtureId));
+              ref.invalidate(uniMatchStateProvider(fixtureId));
+              ref.invalidate(uniMatchLineupsProvider(fixtureId));
+              ref.invalidate(uniMatchEventsProvider(fixtureId));
+            },
+          ),
+        ],
       ),
       body: fixtureAsync.when(
         loading: () => Center(
