@@ -846,6 +846,12 @@ class AppStrings {
     'Add the line-ups first.': 'أضف التشكيلات أولًا.',
     'This match is published. Reopen it to make changes.':
         'المباراة منشورة. أعد فتحها للتعديل.',
+    'Lock the result and mark the match as played? You can reopen it later.':
+        'هل تريد قفل النتيجة وتحويل المباراة إلى منتهية؟ يمكنك إعادة فتحها لاحقًا.',
+    'Reopening lets you change the result again.':
+        'إعادة الفتح تتيح لك تعديل النتيجة مجددًا.',
+    'Remove the most recently added event?':
+        'هل تريد حذف آخر حدث أُضيف؟',
     'Event added.': 'تمت إضافة الحدث.',
     'Event updated.': 'تم تحديث الحدث.',
     'Event deleted.': 'تم حذف الحدث.',

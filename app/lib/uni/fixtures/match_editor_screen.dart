@@ -145,7 +145,9 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showUniConfirm(
       context,
       title: s.t('Publish result'),
-      message: s.t('This match is published. Reopen it to make changes.'),
+      message: s.t(
+        'Lock the result and mark the match as played? You can reopen it later.',
+      ),
       confirmLabel: s.t('Publish result'),
     );
     if (!ok) return;
@@ -162,7 +164,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showUniConfirm(
       context,
       title: s.t('Reopen match'),
-      message: s.t('Reopen match'),
+      message: s.t('Reopening lets you change the result again.'),
       confirmLabel: s.t('Reopen match'),
     );
     if (!ok) return;
@@ -180,7 +182,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final ok = await showUniConfirm(
       context,
       title: s.t('Undo'),
-      message: widget.events.last.player?.name,
+      message: s.t('Remove the most recently added event?'),
       confirmLabel: s.t('Undo'),
       danger: true,
     );
