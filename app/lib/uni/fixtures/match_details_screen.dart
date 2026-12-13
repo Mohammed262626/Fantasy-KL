@@ -122,7 +122,11 @@ class _Header extends StatelessWidget {
     final goals = _goals(events);
     final htHome = _credit(events.where((e) => e.period == 1).toList(), 'home');
     final htAway = _credit(events.where((e) => e.period == 1).toList(), 'away');
-    final showHt = events.any((e) => e.period == 2) || (state?.finished ?? false);
+    final showHt = fixture.status == 'played' ||
+        state?.phase == 'half' ||
+        state?.phase == 'second' ||
+        state?.phase == 'full' ||
+        events.any((e) => e.period == 2);
 
     final statusLabel = (state?.finished ?? false) || fixture.status == 'played'
         ? s.t('Full Time')
@@ -224,10 +228,7 @@ class _FactsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     final home = fixture.homeClubId;
-    final sorted = [...events]
-      ..sort((a, b) => a.minute.compareTo(b.minute) == 0
-          ? 0
-          : a.minute.compareTo(b.minute));
+    final sorted = [...events]..sort((a, b) => a.minute.compareTo(b.minute));
 
     // running score for goal tags
     var h = 0;
