@@ -605,6 +605,78 @@ final uniNewPlayersProvider =
           .toList();
     });
 
+/// Match state (clock/phase/publish lock) for one fixture.
+final uniMatchStateProvider = FutureProvider.family<UniMatchState?, String>((
+  ref,
+  fixtureId,
+) async {
+  final row = await ref
+      .watch(uniDbProvider)
+      .from('uni_match_state')
+      .select()
+      .eq('fixture_id', fixtureId)
+      .maybeSingle();
+  return row == null
+      ? null
+      : UniMatchState.fromJson((row as Map).cast<String, dynamic>());
+});
+
+/// The XIs and benches of one fixture, joined to their players.
+final uniMatchLineupsProvider =
+    FutureProvider.family<List<UniMatchLineup>, String>((ref, fixtureId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .from('uni_match_lineups')
+          .select(
+            '*, player:uni_players!uni_match_lineups_player_id_fkey(*, uni_clubs(*))',
+          )
+          .eq('fixture_id', fixtureId)
+          .order('is_starter', ascending: false)
+          .order('slot')
+          .order('bench_order');
+      return rows
+          .map((j) => UniMatchLineup.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// The timeline of one fixture, oldest first.
+final uniMatchEventsProvider =
+    FutureProvider.family<List<UniMatchEvent>, String>((ref, fixtureId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .from('uni_match_events')
+          .select(
+            '*, player:uni_players!uni_match_events_player_id_fkey(*, uni_clubs(*)), '
+            'assist:uni_players!uni_match_events_assist_player_id_fkey(*, uni_clubs(*)), '
+            'sub_in:uni_players!uni_match_events_sub_in_player_id_fkey(*, uni_clubs(*))',
+          )
+          .eq('fixture_id', fixtureId)
+          .order('minute')
+          .order('created_at');
+      return rows
+          .map((j) => UniMatchEvent.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
+
+/// A single fixture with both clubs (Match Details / admin editor by id).
+final uniFixtureProvider = FutureProvider.family<UniFixture?, String>((
+  ref,
+  fixtureId,
+) async {
+  final row = await ref
+      .watch(uniDbProvider)
+      .from('uni_fixtures')
+      .select(
+        '*, home_club:uni_clubs!uni_fixtures_home_club_id_fkey(*), '
+        'away_club:uni_clubs!uni_fixtures_away_club_id_fkey(*)',
+      )
+      .eq('id', fixtureId)
+      .maybeSingle();
+  return row == null
+      ? null
+      : UniFixture.fromJson((row as Map).cast<String, dynamic>());
+});
+
 /// Invalidate every cache that belongs to the signed-in manager.
 ///
 /// Call with `ref.invalidate` from a provider or a widget. It runs on auth

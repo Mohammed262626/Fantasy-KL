@@ -282,6 +282,7 @@ class UniFixture {
   final int? awayGoals;
   final UniClub? homeClub;
   final UniClub? awayClub;
+  final String? referee;
 
   UniFixture({
     required this.id,
@@ -295,6 +296,7 @@ class UniFixture {
     this.awayGoals,
     this.homeClub,
     this.awayClub,
+    this.referee,
   });
 
   bool get played => homeGoals != null && awayGoals != null;
@@ -314,6 +316,7 @@ class UniFixture {
       awayGoals: j['away_goals'] == null ? null : _i(j['away_goals']),
       homeClub: home is Map<String, dynamic> ? UniClub.fromJson(home) : null,
       awayClub: away is Map<String, dynamic> ? UniClub.fromJson(away) : null,
+      referee: j['referee'] as String?,
     );
   }
 }
@@ -834,3 +837,157 @@ class UniNewsItem {
     news: j['news'] as String?,
   );
 }
+
+// ----------------------------------------------------------------- match layer
+
+/// One fixture's clock/phase and publish lock (`uni_match_state`).
+class UniMatchState {
+  final String fixtureId;
+
+  /// setup | first | half | second | full
+  final String phase;
+  final int clock;
+  final bool isPublished;
+
+  UniMatchState({
+    required this.fixtureId,
+    required this.phase,
+    required this.clock,
+    required this.isPublished,
+  });
+
+  bool get started => phase != 'setup';
+  bool get finished => phase == 'full';
+
+  factory UniMatchState.fromJson(Map<String, dynamic> j) => UniMatchState(
+    fixtureId: j['fixture_id'] as String,
+    phase: (j['phase'] ?? 'setup') as String,
+    clock: _i(j['clock']),
+    isPublished: (j['is_published'] ?? false) as bool,
+  );
+}
+
+/// A player in one of a fixture's two XIs or benches (`uni_match_lineups`).
+class UniMatchLineup {
+  final String fixtureId;
+  final String clubId;
+  final String playerId;
+  final bool isStarter;
+  final int slot;
+  final int? benchOrder;
+  final bool isCaptain;
+  final UniPlayer? player;
+
+  UniMatchLineup({
+    required this.fixtureId,
+    required this.clubId,
+    required this.playerId,
+    required this.isStarter,
+    required this.slot,
+    this.benchOrder,
+    this.isCaptain = false,
+    this.player,
+  });
+
+  factory UniMatchLineup.fromJson(Map<String, dynamic> j) {
+    final p = j['player'];
+    return UniMatchLineup(
+      fixtureId: j['fixture_id'] as String,
+      clubId: j['club_id'] as String,
+      playerId: j['player_id'] as String,
+      isStarter: (j['is_starter'] ?? true) as bool,
+      slot: _i(j['slot']),
+      benchOrder: j['bench_order'] == null ? null : _i(j['bench_order']),
+      isCaptain: (j['is_captain'] ?? false) as bool,
+      player: p is Map<String, dynamic> ? UniPlayer.fromJson(p) : null,
+    );
+  }
+}
+
+/// A single timeline event (`uni_match_events`).
+class UniMatchEvent {
+  final String id;
+  final String kind; // goal | owngoal | yellow | yellow2 | red | sub | penmiss | pensave | save | mom
+  final String clubId;
+  final String? playerId;
+  final String? assistPlayerId;
+  final String? subInPlayerId;
+  final int period; // 1 | 2
+  final int clock; // displayed minute (may exceed 45/90 for stoppage)
+  final int minute; // scaled match minute (each half = 45)
+  final UniPlayer? player;
+  final UniPlayer? assist;
+  final UniPlayer? subIn;
+
+  UniMatchEvent({
+    required this.id,
+    required this.kind,
+    required this.clubId,
+    this.playerId,
+    this.assistPlayerId,
+    this.subInPlayerId,
+    required this.period,
+    required this.clock,
+    required this.minute,
+    this.player,
+    this.assist,
+    this.subIn,
+  });
+
+  bool get isGoal => kind == 'goal';
+  bool get isOwnGoal => kind == 'owngoal';
+  bool get isCard => kind == 'yellow' || kind == 'yellow2' || kind == 'red';
+  bool get isSub => kind == 'sub';
+  bool get isSentOff => kind == 'red' || kind == 'yellow2';
+
+  /// Scoring contribution of this event, from "Rules & scoring". Null means
+  /// the event is a fact only (no points category in this game).
+  int? get points {
+    switch (kind) {
+      case 'goal':
+        switch (player?.position) {
+          case 'GK':
+          case 'DEF':
+            return 6;
+          case 'MID':
+            return 5;
+          default:
+            return 4;
+        }
+      case 'yellow':
+        return -1;
+      case 'red':
+      case 'yellow2':
+        return -3;
+      default:
+        return null;
+    }
+  }
+
+  /// The label as shown on the match clock: "45+3'" for stoppage, else "23'".
+  String get clockLabel {
+    if (period == 1 && clock > 45) return "45+${clock - 45}'";
+    if (period == 2 && clock > 90) return "90+${clock - 90}'";
+    return "$minute'";
+  }
+
+  factory UniMatchEvent.fromJson(Map<String, dynamic> j) {
+    UniPlayer? player(dynamic v) =>
+        v is Map<String, dynamic> ? UniPlayer.fromJson(v) : null;
+    return UniMatchEvent(
+      id: j['id'] as String,
+      kind: (j['kind'] ?? 'goal') as String,
+      clubId: j['club_id'] as String,
+      playerId: j['player_id'] as String?,
+      assistPlayerId: j['assist_player_id'] as String?,
+      subInPlayerId: j['sub_in_player_id'] as String?,
+      period: _i(j['period'], 1),
+      clock: _i(j['clock']),
+      minute: _i(j['minute']),
+      player: player(j['player']),
+      assist: player(j['assist']),
+      subIn: player(j['sub_in']),
+    );
+  }
+}
+
