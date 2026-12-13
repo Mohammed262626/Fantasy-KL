@@ -35,17 +35,22 @@ class LeagueDetailScreen extends ConsumerWidget {
                 children: [
                   IconButton(
                     onPressed: () => context.pop(),
-                    icon: Icon(Icons.arrow_back_rounded,
-                        size: 21, color: Uni.dim),
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 21,
+                      color: Uni.dim,
+                    ),
                   ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(league?.name ?? s.t('League'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Uni.title(18)),
+                        Text(
+                          league?.name ?? s.t('League'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Uni.title(18),
+                        ),
                         Text(
                           league == null
                               ? ''
@@ -62,8 +67,7 @@ class LeagueDetailScreen extends ConsumerWidget {
                       ref.invalidate(uniLeaguesProvider);
                       ref.invalidate(uniMembershipsProvider);
                     },
-                    icon: Icon(Icons.refresh_rounded,
-                        size: 20, color: Uni.dim),
+                    icon: Icon(Icons.refresh_rounded, size: 20, color: Uni.dim),
                   ),
                 ],
               ),
@@ -81,7 +85,8 @@ class LeagueDetailScreen extends ConsumerWidget {
                     children: [
                       SizedBox(height: 180),
                       Center(
-                          child: CircularProgressIndicator(color: Uni.accent)),
+                        child: CircularProgressIndicator(color: Uni.accent),
+                      ),
                     ],
                   ),
                   error: (e, _) => ListView(
@@ -90,7 +95,8 @@ class LeagueDetailScreen extends ConsumerWidget {
                       Center(
                         child: TextButton(
                           onPressed: () => ref.invalidate(
-                              uniLeagueStandingsProvider(leagueId)),
+                            uniLeagueStandingsProvider(leagueId),
+                          ),
                           child: Text(s.t('Retry')),
                         ),
                       ),
@@ -107,17 +113,23 @@ class LeagueDetailScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: Uni.amber.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(10),
-                            border:
-                                Border.all(color: Uni.amber.withValues(alpha: 0.35)),
+                            border: Border.all(
+                              color: Uni.amber.withValues(alpha: 0.35),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              Icon(Icons.info_outline,
-                                  size: 15, color: Uni.amber),
+                              Icon(
+                                Icons.info_outline,
+                                size: 15,
+                                color: Uni.amber,
+                              ),
                               const SizedBox(width: 7),
                               Expanded(
-                                child: Text(s.t('You are not in this league.'),
-                                    style: Uni.body(11, color: Uni.amber)),
+                                child: Text(
+                                  s.t('You are not in this league.'),
+                                  style: Uni.body(11, color: Uni.amber),
+                                ),
                               ),
                             ],
                           ),
@@ -126,8 +138,10 @@ class LeagueDetailScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: Uni.card(),
-                          child: Text(s.t('No teams in this league yet.'),
-                              style: Uni.body(12, color: Uni.dim)),
+                          child: Text(
+                            s.t('No teams in this league yet.'),
+                            style: Uni.body(12, color: Uni.dim),
+                          ),
                         )
                       else
                         Container(
@@ -137,44 +151,51 @@ class LeagueDetailScreen extends ConsumerWidget {
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 8),
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Uni.surface2,
-                                  border:
-                                      Border(bottom: BorderSide(color: Uni.line)),
+                                  border: Border(
+                                    bottom: BorderSide(color: Uni.line),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
                                     SizedBox(
                                       width: 34,
-                                      child: Text(s.t('Rank'),
-                                          style: Uni.body(9.5,
-                                              color: Uni.dim)),
+                                      child: Text(
+                                        s.t('Rank'),
+                                        style: Uni.body(9.5, color: Uni.dim),
+                                      ),
                                     ),
                                     Expanded(
-                                      child: Text(s.t('Team'),
-                                          style: Uni.body(9.5,
-                                              color: Uni.dim)),
+                                      child: Text(
+                                        s.t('Team'),
+                                        style: Uni.body(9.5, color: Uni.dim),
+                                      ),
                                     ),
                                     SizedBox(
                                       width: 38,
-                                      child: Text(s.t('GW'),
-                                          textAlign: TextAlign.center,
-                                          style: Uni.body(9.5,
-                                              color: Uni.dim)),
+                                      child: Text(
+                                        s.t('GW'),
+                                        textAlign: TextAlign.center,
+                                        style: Uni.body(9.5, color: Uni.dim),
+                                      ),
                                     ),
                                     SizedBox(
                                       width: 54,
-                                      child: Text(s.t('Total'),
-                                          textAlign: TextAlign.center,
-                                          style: Uni.body(9.5,
-                                              color: Uni.accent)),
+                                      child: Text(
+                                        s.t('Total'),
+                                        textAlign: TextAlign.center,
+                                        style: Uni.body(9.5, color: Uni.accent),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                               for (var i = 0; i < rows.length; i++)
-                                _row(rows[i], rows[i].squadId == squad?.id),
+                                _row(context, rows[i], rows[i].squadId == squad?.id),
                             ],
                           ),
                         ),
@@ -189,50 +210,68 @@ class LeagueDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _row(UniStanding r, bool me) {
+  Widget _row(BuildContext context, UniStanding r, bool me) {
     final top = r.rank <= 3;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: me ? Uni.accent.withValues(alpha: 0.14) : Uni.surface,
-        border: BorderDirectional(
-          bottom: BorderSide(color: Uni.line),
-          start: me
-              ? BorderSide(color: Uni.accent, width: 3)
-              : BorderSide.none,
-        ),
+    return GestureDetector(
+      onTap: () => context.pushNamed(
+        'rival-team',
+        pathParameters: {'squadId': r.squadId},
+        queryParameters: {'name': r.teamName},
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text('${r.rank}',
-                style: Uni.num(12.5,
-                    color: top ? Uni.accent : (me ? Uni.accent : Uni.text),
-                    weight: FontWeight.w800)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: me ? Uni.accent.withValues(alpha: 0.14) : Uni.surface,
+          border: BorderDirectional(
+            bottom: BorderSide(color: Uni.line),
+            start: me
+                ? BorderSide(color: Uni.accent, width: 3)
+                : BorderSide.none,
           ),
-          Expanded(
-            child: Text(r.teamName,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 34,
+              child: Text(
+                '${r.rank}',
+                style: Uni.num(
+                  12.5,
+                  color: top ? Uni.accent : (me ? Uni.accent : Uni.text),
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                r.teamName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Uni.title(12,
-                    color: me ? Uni.accent : Uni.text)),
-          ),
-          SizedBox(
-            width: 38,
-            child: Text('${r.gwPoints}',
+                style: Uni.title(12, color: me ? Uni.accent : Uni.text),
+              ),
+            ),
+            SizedBox(
+              width: 38,
+              child: Text(
+                '${r.gwPoints}',
                 textAlign: TextAlign.center,
-                style: Uni.num(11, color: Uni.dim)),
-          ),
-          SizedBox(
-            width: 54,
-            child: Text('${r.totalPoints}',
+                style: Uni.num(11, color: Uni.dim),
+              ),
+            ),
+            SizedBox(
+              width: 54,
+              child: Text(
+                '${r.totalPoints}',
                 textAlign: TextAlign.center,
-                style: Uni.num(12.5,
-                    color: me ? Uni.accent : Uni.text,
-                    weight: FontWeight.w800)),
-          ),
-        ],
+                style: Uni.num(
+                  12.5,
+                  color: me ? Uni.accent : Uni.text,
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

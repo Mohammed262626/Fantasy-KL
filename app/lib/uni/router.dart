@@ -10,6 +10,7 @@ import 'fixtures/fixtures_screen.dart';
 import 'home/home_screen.dart';
 import 'leagues/league_detail_screen.dart';
 import 'leagues/leagues_screen.dart';
+import 'leagues/rival_team_screen.dart';
 import 'more/more_screen.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -118,11 +119,18 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const LeaguesScreen(),
               ),
               GoRoute(
+                path: '/leagues/team/:squadId',
+                name: 'rival-team',
+                builder: (context, state) => RivalTeamScreen(
+                  squadId: state.pathParameters['squadId']!,
+                  teamName: state.uri.queryParameters['name'],
+                ),
+              ),
+              GoRoute(
                 path: '/leagues/:id',
                 name: 'league-detail',
-                builder: (context, state) => LeagueDetailScreen(
-                  leagueId: state.pathParameters['id']!,
-                ),
+                builder: (context, state) =>
+                    LeagueDetailScreen(leagueId: state.pathParameters['id']!),
               ),
             ],
           ),

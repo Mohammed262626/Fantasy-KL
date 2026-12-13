@@ -21,6 +21,11 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   String? _gwId;
 
   int _defaultIndex(List<UniGameweek> gws) {
+    // Prefer the gameweek being played right now (its deadline has passed but
+    // it is not scored yet), then the last finished one.
+    for (var i = gws.length - 1; i >= 0; i--) {
+      if (gws[i].isLive) return i;
+    }
     for (var i = gws.length - 1; i >= 0; i--) {
       if (gws[i].isFinished) return i;
     }
@@ -37,16 +42,17 @@ class _PointsTabState extends ConsumerState<PointsTab> {
     final squadAsync = ref.watch(uniSquadProvider);
 
     return gwsAsync.when(
-      loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.accent),
-      ),
+      loading: () =>
+          Center(child: CircularProgressIndicator(color: Uni.accent)),
       error: (e, _) => _retry(() => ref.invalidate(uniGameweeksProvider)),
       data: (gws) {
         if (gws.isEmpty) {
           return UniStub(
             icon: Icons.event_busy_rounded,
             title: s.t('No gameweeks yet'),
-            message: s.t('The season schedule appears here once it is published.'),
+            message: s.t(
+              'The season schedule appears here once it is published.',
+            ),
           );
         }
         var index = gws.indexWhere((g) => g.id == _gwId);
@@ -54,9 +60,8 @@ class _PointsTabState extends ConsumerState<PointsTab> {
         final gw = gws[index];
 
         return squadAsync.when(
-          loading: () => Center(
-            child: CircularProgressIndicator(color: Uni.accent),
-          ),
+          loading: () =>
+              Center(child: CircularProgressIndicator(color: Uni.accent)),
           error: (e, _) => _retry(() => ref.invalidate(uniSquadProvider)),
           data: (squad) {
             if (squad == null) {
@@ -67,82 +72,100 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               );
             }
             final finished = gw.isFinished;
-            final stats = finished
+            final live = gw.isLive;
+            final showPoints = finished || live;
+            final stats = showPoints
                 ? ref.watch(uniPlayerStatsProvider(gw.id)).value ??
-                    const <String, UniPlayerStats>{}
+                      const <String, UniPlayerStats>{}
                 : const <String, UniPlayerStats>{};
             final summary = finished
                 ? ref.watch(uniGwSummaryProvider(gw.id)).value
                 : null;
             final transfers =
                 ref.watch(uniTransfersProvider(squad.id)).value ??
-                    const <UniTransfer>[];
-            final gwTransfers =
-                transfers.where((t) => t.gameweekId == gw.id).toList();
+                const <UniTransfer>[];
+            final gwTransfers = transfers
+                .where((t) => t.gameweekId == gw.id)
+                .toList();
             final cost = gwTransfers.fold<int>(0, (s, t) => s + t.pointsHit);
 
             var total = 0;
             for (final p in squad.starters) {
-              total += (stats[p.player.id]?.points ?? 0) *
-                  (p.isCaptain ? 2 : 1);
+              total +=
+                  (stats[p.player.id]?.points ?? 0) * (p.isCaptain ? 2 : 1);
             }
 
             return LayoutBuilder(
               builder: (context, box) {
-                final pitchHeight =
-                    box.maxHeight - (finished ? 190 : 236);
+                final pitchHeight = box.maxHeight - (finished ? 190 : 236);
                 return ListView(
-              padding: const EdgeInsets.only(top: 2, bottom: 18),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                  child: _selector(gws, index),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-                  child: _summary(
-                    gw: gw,
-                    total: total,
-                    average: summary?.avgPoints,
-                    highest: summary?.topPoints,
-                    transfers: gwTransfers.length,
-                    cost: cost,
-                  ),
-                ),
-                if (!finished)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Uni.surface2,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Uni.line),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.hourglass_top_rounded,
-                              size: 16, color: Uni.dim),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              s.t('Points will appear after the matches.'),
-                              style: Uni.body(11, color: Uni.dim),
-                            ),
-                          ),
-                        ],
+                  padding: const EdgeInsets.only(top: 2, bottom: 18),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                      child: _selector(gws, index),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                      child: _summary(
+                        gw: gw,
+                        total: total,
+                        showPoints: showPoints,
+                        live: live,
+                        average: summary?.avgPoints,
+                        highest: summary?.topPoints,
+                        transfers: gwTransfers.length,
+                        cost: cost,
                       ),
                     ),
-                  ),
-                UniPitch(
-                  squad: squad,
-                  mode: PitchMode.points,
-                  stats: stats,
-                  availableHeight: pitchHeight,
-                  onTap: (sp) => _breakdown(gw, sp, stats[sp.player.id]),
-                ),
-              ],
-            );
+                    if (!finished)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Uni.surface2,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Uni.line),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                live
+                                    ? Icons.bolt_rounded
+                                    : Icons.hourglass_top_rounded,
+                                size: 16,
+                                color: live ? Uni.accent : Uni.dim,
+                              ),
+                              const SizedBox(width: 7),
+                              Expanded(
+                                child: Text(
+                                  live
+                                      ? s.t(
+                                          'Points update live while the gameweek is being played.',
+                                        )
+                                      : s.t(
+                                          'Points will appear after the matches.',
+                                        ),
+                                  style: Uni.body(
+                                    11,
+                                    color: live ? Uni.text : Uni.dim,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    UniPitch(
+                      squad: squad,
+                      mode: PitchMode.points,
+                      stats: stats,
+                      availableHeight: pitchHeight,
+                      onTap: (sp) => _breakdown(gw, sp, stats[sp.player.id]),
+                    ),
+                  ],
+                );
               },
             );
           },
@@ -160,21 +183,26 @@ class _PointsTabState extends ConsumerState<PointsTab> {
         children: [
           IconButton(
             tooltip: s.t('Previous gameweek'),
-            onPressed:
-                index > 0 ? () => setState(() => _gwId = gws[index - 1].id) : null,
+            onPressed: index > 0
+                ? () => setState(() => _gwId = gws[index - 1].id)
+                : null,
             icon: const Icon(Icons.chevron_left_rounded, size: 24),
           ),
           Expanded(
             child: Column(
               children: [
-                Text('${s.t('Gameweek')} ${gws[index].number}',
-                    style: Uni.title(15)),
+                Text(
+                  '${s.t('Gameweek')} ${gws[index].number}',
+                  style: Uni.title(15),
+                ),
                 Text(
                   gws[index].isFinished
                       ? s.t('Finished')
+                      : gws[index].isLive
+                      ? s.t('Live')
                       : gws[index].isCurrent
-                          ? s.t('In progress')
-                          : s.t('Upcoming'),
+                      ? s.t('Open window')
+                      : s.t('Upcoming'),
                   style: Uni.body(9.5, color: Uni.faint),
                 ),
               ],
@@ -195,6 +223,8 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   Widget _summary({
     required UniGameweek gw,
     required int total,
+    required bool showPoints,
+    required bool live,
     required double? average,
     required int? highest,
     required int transfers,
@@ -212,28 +242,37 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('GW${gw.number} ${s.t('POINTS')}',
-                        style: Uni.num(8, color: Uni.faint)),
+                    Text(
+                      'GW${gw.number} ${s.t('POINTS')}',
+                      style: Uni.num(8, color: Uni.faint),
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      gw.isFinished ? '$total' : '—',
-                      style: Uni.num(30,
-                          color: gw.isFinished ? Uni.accent : Uni.dim,
-                          weight: FontWeight.w800),
+                      showPoints ? '$total' : '—',
+                      style: Uni.num(
+                        30,
+                        color: showPoints ? Uni.accent : Uni.dim,
+                        weight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Uni.accent.withValues(alpha: 0.1),
+                  color: (live ? Uni.amber : Uni.accent).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Uni.accent.withValues(alpha: 0.35)),
+                  border: Border.all(
+                    color: (live ? Uni.amber : Uni.accent).withValues(
+                      alpha: 0.35,
+                    ),
+                  ),
                 ),
-                child: Text('${s.t('CAPTAIN')} x2',
-                    style: Uni.num(7.5, color: Uni.accent)),
+                child: Text(
+                  live ? s.t('Live') : '${s.t('CAPTAIN')} x2',
+                  style: Uni.num(7.5, color: live ? Uni.amber : Uni.accent),
+                ),
               ),
             ],
           ),
@@ -243,8 +282,11 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               _metric(s.t('AVERAGE'), gw.isFinished ? _num(average) : '—'),
               _metric(s.t('HIGHEST'), gw.isFinished ? _num(highest) : '—'),
               _metric(s.t('TRANSFERS'), '$transfers'),
-              _metric(s.t('COST'), cost > 0 ? '-$cost' : '0',
-                  color: cost > 0 ? Uni.warn : Uni.text),
+              _metric(
+                s.t('COST'),
+                cost > 0 ? '-$cost' : '0',
+                color: cost > 0 ? Uni.warn : Uni.text,
+              ),
             ],
           ),
         ],
@@ -262,9 +304,14 @@ class _PointsTabState extends ConsumerState<PointsTab> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: Uni.num(12, color: color ?? Uni.text,
-                    weight: FontWeight.w700)),
+            child: Text(
+              value,
+              style: Uni.num(
+                12,
+                color: color ?? Uni.text,
+                weight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -319,8 +366,10 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(row.$1,
-                            style: Uni.body(12, color: Uni.dim)),
+                        child: Text(
+                          row.$1,
+                          style: Uni.body(12, color: Uni.dim),
+                        ),
                       ),
                       Text(row.$2, style: Uni.num(12, weight: FontWeight.w600)),
                     ],
@@ -330,28 +379,45 @@ class _PointsTabState extends ConsumerState<PointsTab> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(l.t('Total'),
-                        style: Uni.title(13, color: Uni.accent)),
+                    child: Text(
+                      l.t('Total'),
+                      style: Uni.title(13, color: Uni.accent),
+                    ),
                   ),
-                  Text('$total',
-                      style: Uni.num(18,
-                          color: Uni.accent, weight: FontWeight.w800)),
+                  Text(
+                    '$total',
+                    style: Uni.num(
+                      18,
+                      color: Uni.accent,
+                      weight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
               if (sp.isCaptain) ...[
                 const SizedBox(height: 4),
-                Text('${l.t('Captain doubled')} ($base × 2)',
-                    style: Uni.body(10, color: Uni.gold)),
+                Text(
+                  '${l.t('Captain doubled')} ($base × 2)',
+                  style: Uni.body(10, color: Uni.gold),
+                ),
               ],
               if (bench) ...[
                 const SizedBox(height: 4),
-                Text(l.t('Bench points are not counted in the GW total.'),
-                    style: Uni.body(10, color: Uni.faint)),
+                Text(
+                  l.t('Bench points are not counted in the GW total.'),
+                  style: Uni.body(10, color: Uni.faint),
+                ),
               ],
               if (!gw.isFinished) ...[
                 const SizedBox(height: 8),
-                Text(l.t('Points will appear after the matches.'),
-                    style: Uni.body(10.5, color: Uni.dim)),
+                Text(
+                  gw.isLive
+                      ? l.t(
+                          'Points update live while the gameweek is being played.',
+                        )
+                      : l.t('Points will appear after the matches.'),
+                  style: Uni.body(10.5, color: Uni.dim),
+                ),
               ],
             ],
           ),
@@ -361,8 +427,9 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   }
 
   Widget _retry(VoidCallback onRetry) => Center(
-        child: TextButton(
-            onPressed: onRetry,
-            child: Text(AppStrings.of(context).t('Retry'))),
-      );
+    child: TextButton(
+      onPressed: onRetry,
+      child: Text(AppStrings.of(context).t('Retry')),
+    ),
+  );
 }

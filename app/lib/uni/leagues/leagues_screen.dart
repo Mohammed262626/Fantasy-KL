@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models.dart';
 import '../providers.dart';
@@ -51,16 +52,19 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
                   ? _standings(
                       ref.watch(uniGeneralStandingsProvider),
                       mySquad,
-                      empty: s.t('No results yet — standings appear after the '
-                          'first gameweek is scored.'),
+                      empty: s.t(
+                        'No results yet — standings appear after the '
+                        'first gameweek is scored.',
+                      ),
                     )
                   : batch.isEmpty
-                      ? _message(s.t('Your batch is not set in your profile.'))
-                      : _standings(
-                          ref.watch(uniBatchStandingsProvider(batch)),
-                          mySquad,
-                          empty: '${s.t('No results in')} ${s.t('Batch')} $batch ${s.t('yet.')}',
-                        ),
+                  ? _message(s.t('Your batch is not set in your profile.'))
+                  : _standings(
+                      ref.watch(uniBatchStandingsProvider(batch)),
+                      mySquad,
+                      empty:
+                          '${s.t('No results in')} ${s.t('Batch')} $batch ${s.t('yet.')}',
+                    ),
             ),
           ),
         ],
@@ -70,29 +74,26 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
 
   Widget _tabs(AppStrings s, String batch) {
     Widget tab(String label, int index) => Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => _tab = index),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: Uni.motion(context, 170),
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(
-                color: _tab == index ? Uni.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                index == 1 && batch.isNotEmpty ? '$label · $batch' : label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Uni.title(12,
-                    color: _tab == index
-                        ? Uni.onAccent
-                        : Uni.dim),
-              ),
-            ),
+      child: GestureDetector(
+        onTap: () => setState(() => _tab = index),
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: Uni.motion(context, 170),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: _tab == index ? Uni.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
           ),
-        );
+          alignment: Alignment.center,
+          child: Text(
+            index == 1 && batch.isNotEmpty ? '$label · $batch' : label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Uni.title(12, color: _tab == index ? Uni.onAccent : Uni.dim),
+          ),
+        ),
+      ),
+    );
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -101,12 +102,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: Uni.line),
       ),
-      child: Row(
-        children: [
-          tab(s.t('General'), 0),
-          tab(s.t('My Batch'), 1),
-        ],
-      ),
+      child: Row(children: [tab(s.t('General'), 0), tab(s.t('My Batch'), 1)]),
     );
   }
 
@@ -116,14 +112,14 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     required String empty,
   }) {
     return async.when(
-      loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.accent),
-      ),
+      loading: () =>
+          Center(child: CircularProgressIndicator(color: Uni.accent)),
       error: (e, _) => _message(
         _t('Could not load the standings.'),
         onRetry: () {
           ref.invalidate(uniGeneralStandingsProvider);
-          final batch = (ref.read(uniProfileProvider).value?.batch ?? '').trim();
+          final batch = (ref.read(uniProfileProvider).value?.batch ?? '')
+              .trim();
           if (batch.isNotEmpty) {
             ref.invalidate(uniBatchStandingsProvider(batch));
           }
@@ -156,20 +152,23 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
           const SizedBox(width: 34, child: Text('#')),
           const SizedBox(width: 22),
           Expanded(
-            child: Text(_t('TEAM'),
-                style: Uni.num(8, color: Uni.faint)),
+            child: Text(_t('TEAM'), style: Uni.num(8, color: Uni.faint)),
           ),
           SizedBox(
             width: 40,
-            child: Text(_t('GW'),
-                textAlign: TextAlign.right,
-                style: Uni.num(8, color: Uni.faint)),
+            child: Text(
+              _t('GW'),
+              textAlign: TextAlign.right,
+              style: Uni.num(8, color: Uni.faint),
+            ),
           ),
           SizedBox(
             width: 52,
-            child: Text(_t('TOTAL'),
-                textAlign: TextAlign.right,
-                style: Uni.num(8, color: Uni.faint)),
+            child: Text(
+              _t('TOTAL'),
+              textAlign: TextAlign.right,
+              style: Uni.num(8, color: Uni.faint),
+            ),
           ),
         ],
       ),
@@ -181,60 +180,80 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
     final arrow = change > 0
         ? Icons.arrow_upward_rounded
         : change < 0
-            ? Icons.arrow_downward_rounded
-            : Icons.remove_rounded;
+        ? Icons.arrow_downward_rounded
+        : Icons.remove_rounded;
     final arrowColor = change > 0
         ? Uni.green
         : change < 0
-            ? Uni.warn
-            : Uni.faint;
+        ? Uni.warn
+        : Uni.faint;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-      decoration: BoxDecoration(
-        color: mine ? Uni.accent.withValues(alpha: 0.08) : Uni.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-            color: mine ? Uni.accent.withValues(alpha: 0.45) : Uni.line),
+    return GestureDetector(
+      onTap: () => context.pushNamed(
+        'rival-team',
+        pathParameters: {'squadId': s.squadId},
+        queryParameters: {'name': s.teamName},
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text('${s.rank}',
-                style: Uni.num(12,
-                    color: mine ? Uni.accent : Uni.text,
-                    weight: FontWeight.w800)),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+        decoration: BoxDecoration(
+          color: mine ? Uni.accent.withValues(alpha: 0.08) : Uni.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: mine ? Uni.accent.withValues(alpha: 0.45) : Uni.line,
           ),
-          SizedBox(
-            width: 22,
-            child: Icon(arrow, size: 14, color: arrowColor),
-          ),
-          Expanded(
-            child: Text(
-              s.teamName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Uni.body(12,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 34,
+              child: Text(
+                '${s.rank}',
+                style: Uni.num(
+                  12,
                   color: mine ? Uni.accent : Uni.text,
-                  weight: mine ? FontWeight.w700 : FontWeight.w500),
+                  weight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
-          SizedBox(
-            width: 40,
-            child: Text('${s.gwPoints}',
+            SizedBox(
+              width: 22,
+              child: Icon(arrow, size: 14, color: arrowColor),
+            ),
+            Expanded(
+              child: Text(
+                s.teamName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Uni.body(
+                  12,
+                  color: mine ? Uni.accent : Uni.text,
+                  weight: mine ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 40,
+              child: Text(
+                '${s.gwPoints}',
                 textAlign: TextAlign.right,
-                style: Uni.num(11, color: Uni.dim)),
-          ),
-          SizedBox(
-            width: 52,
-            child: Text('${s.totalPoints}',
+                style: Uni.num(11, color: Uni.dim),
+              ),
+            ),
+            SizedBox(
+              width: 52,
+              child: Text(
+                '${s.totalPoints}',
                 textAlign: TextAlign.right,
-                style: Uni.num(12,
-                    color: mine ? Uni.accent : Uni.text,
-                    weight: FontWeight.w800)),
-          ),
-        ],
+                style: Uni.num(
+                  12,
+                  color: mine ? Uni.accent : Uni.text,
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -250,8 +269,11 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
             children: [
               Icon(Icons.emoji_events_outlined, size: 34, color: Uni.dim),
               const SizedBox(height: 10),
-              Text(text, textAlign: TextAlign.center,
-                  style: Uni.body(12, color: Uni.dim)),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: Uni.body(12, color: Uni.dim),
+              ),
               if (onRetry != null) ...[
                 const SizedBox(height: 8),
                 TextButton(onPressed: onRetry, child: Text(_t('Retry'))),

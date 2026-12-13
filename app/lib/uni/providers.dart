@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
 
-final uniDbProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
+final uniDbProvider = Provider<SupabaseClient>(
+  (ref) => Supabase.instance.client,
+);
 
 final uniEmailProvider = Provider<String>((ref) {
   return ref.watch(uniDbProvider).auth.currentUser?.email ?? '—';
@@ -16,7 +18,8 @@ final uniEmailProvider = Provider<String>((ref) {
 final uniTeamNameProvider = Provider<String>((ref) {
   final user = ref.watch(uniDbProvider).auth.currentUser;
   final meta = user?.userMetadata ?? const {};
-  final name = ((meta['team_name'] ?? meta['display_name'] ?? '') as String).trim();
+  final name = ((meta['team_name'] ?? meta['display_name'] ?? '') as String)
+      .trim();
   return name.isEmpty ? 'My Club' : name;
 });
 
@@ -71,8 +74,9 @@ final uniCurrentGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
 });
 
 /// Last gameweek whose results are in (Points tab).
-final uniLastFinishedGameweekProvider =
-    FutureProvider<UniGameweek?>((ref) async {
+final uniLastFinishedGameweekProvider = FutureProvider<UniGameweek?>((
+  ref,
+) async {
   final gws = await ref.watch(uniGameweeksProvider.future);
   UniGameweek? last;
   for (final g in gws) {
@@ -81,44 +85,50 @@ final uniLastFinishedGameweekProvider =
   return last;
 });
 
+/// The in-progress gameweek: its deadline has passed but it is not yet
+/// scored. Points read from it are live/provisional.
+final uniLiveGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
+  final gws = await ref.watch(uniGameweeksProvider.future);
+  UniGameweek? live;
+  for (final g in gws) {
+    if (g.isLive) live = g;
+  }
+  return live;
+});
+
 /// Opponent short code + home/away for every club in the current gameweek.
 typedef UniOpponent = ({String shortName, bool home});
 
-final uniNextOpponentsProvider =
-    FutureProvider<Map<String, UniOpponent>>((ref) async {
+final uniNextOpponentsProvider = FutureProvider<Map<String, UniOpponent>>((
+  ref,
+) async {
   final gw = await ref.watch(uniCurrentGameweekProvider.future);
   if (gw == null) return const {};
   final fixtures = await ref.watch(uniFixturesProvider(gw.id).future);
   return {
     for (final f in fixtures)
-      f.homeClubId:
-          (shortName: f.awayClub?.shortName ?? '—', home: true),
+      f.homeClubId: (shortName: f.awayClub?.shortName ?? '—', home: true),
     for (final f in fixtures)
-      f.awayClubId:
-          (shortName: f.homeClub?.shortName ?? '—', home: false),
+      f.awayClubId: (shortName: f.homeClub?.shortName ?? '—', home: false),
   };
 });
 
 /// 1 = easy (green), 2 = medium (amber), 3 = hard (red).
 /// Derived from each club's average player price — no extra table needed.
-final uniClubDifficultyProvider =
-    FutureProvider<Map<String, int>>((ref) async {
+final uniClubDifficultyProvider = FutureProvider<Map<String, int>>((ref) async {
   final players = await ref.watch(uniPlayersProvider.future);
   final sums = <String, (double sum, int count)>{};
   for (final p in players) {
     final prev = sums[p.clubId] ?? (0.0, 0);
     sums[p.clubId] = (prev.$1 + p.price, prev.$2 + 1);
   }
-  final avgs = {
-    for (final e in sums.entries) e.key: e.value.$1 / e.value.$2,
-  };
+  final avgs = {for (final e in sums.entries) e.key: e.value.$1 / e.value.$2};
   final sorted = avgs.entries.toList()
     ..sort((a, b) => a.value.compareTo(b.value));
   final n = sorted.length;
   if (n == 0) return const {};
   return {
-    for (var i = 0; i < n; i++)
-      sorted[i].key: ((i * 3) ~/ n + 1).clamp(1, 3),
+    for (var i = 0; i < n; i++) sorted[i].key: ((i * 3) ~/ n + 1).clamp(1, 3),
   };
 });
 
@@ -148,13 +158,17 @@ final uniHasSquadProvider = Provider<bool>((ref) {
 
 // ---------------------------------------------------------------- fixtures
 
-final uniFixturesProvider =
-    FutureProvider.family<List<UniFixture>, String>((ref, gameweekId) async {
+final uniFixturesProvider = FutureProvider.family<List<UniFixture>, String>((
+  ref,
+  gameweekId,
+) async {
   final rows = await ref
       .watch(uniDbProvider)
       .from('uni_fixtures')
-      .select('*, home_club:uni_clubs!uni_fixtures_home_club_id_fkey(*), '
-          'away_club:uni_clubs!uni_fixtures_away_club_id_fkey(*)')
+      .select(
+        '*, home_club:uni_clubs!uni_fixtures_home_club_id_fkey(*), '
+        'away_club:uni_clubs!uni_fixtures_away_club_id_fkey(*)',
+      )
       .eq('gameweek_id', gameweekId)
       .order('kickoff_at');
   return rows
@@ -166,22 +180,27 @@ final uniFixturesProvider =
 
 /// GW points keyed by player id.
 final uniPlayerStatsProvider =
-    FutureProvider.family<Map<String, UniPlayerStats>, String>((ref, gameweekId) async {
-  final rows = await ref
-      .watch(uniDbProvider)
-      .from('uni_player_stats')
-      .select()
-      .eq('gameweek_id', gameweekId);
-  return {
-    for (final r in rows)
-      (r['player_id'] as String):
-          UniPlayerStats.fromJson((r as Map).cast<String, dynamic>()),
-  };
-});
+    FutureProvider.family<Map<String, UniPlayerStats>, String>((
+      ref,
+      gameweekId,
+    ) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .from('uni_player_stats')
+          .select()
+          .eq('gameweek_id', gameweekId);
+      return {
+        for (final r in rows)
+          (r['player_id'] as String): UniPlayerStats.fromJson(
+            (r as Map).cast<String, dynamic>(),
+          ),
+      };
+    });
 
 /// Season aggregates (points/goals/assists/clean sheets) + form (last GW).
-final uniPlayerTotalsProvider =
-    FutureProvider<Map<String, UniPlayerTotals>>((ref) async {
+final uniPlayerTotalsProvider = FutureProvider<Map<String, UniPlayerTotals>>((
+  ref,
+) async {
   final gws = await ref.watch(uniGameweeksProvider.future);
   UniGameweek? last;
   for (final g in gws) {
@@ -216,8 +235,10 @@ final uniPlayerTotalsProvider =
 });
 
 /// League-wide average / highest score for a finished gameweek.
-final uniGwSummaryProvider =
-    FutureProvider.family<UniGwSummary?, String>((ref, gameweekId) async {
+final uniGwSummaryProvider = FutureProvider.family<UniGwSummary?, String>((
+  ref,
+  gameweekId,
+) async {
   final rows = await ref
       .watch(uniDbProvider)
       .rpc('uni_gw_summary', params: {'p_gw': gameweekId});
@@ -244,10 +265,84 @@ final uniOwnershipProvider = FutureProvider<Map<String, double>>((ref) async {
   };
 });
 
+// ------------------------------------------------------------ squad history
+
+/// A squad's frozen lineup for one (already started) gameweek, via the
+/// `uni_squad_lineup` RPC. Rivals are readable once the deadline has passed.
+final uniSquadPicksProvider =
+    FutureProvider.family<List<UniPick>, ({String squadId, String gameweekId})>(
+      (ref, key) async {
+        final rows = await ref
+            .watch(uniDbProvider)
+            .rpc(
+              'uni_squad_lineup',
+              params: {'p_squad': key.squadId, 'p_gw': key.gameweekId},
+            );
+        return (rows as List)
+            .map((j) => UniPick.fromJson((j as Map).cast<String, dynamic>()))
+            .toList();
+      },
+    );
+
+/// Every gameweek a squad has a frozen lineup for, with its points
+/// (`uni_squad_weeks` RPC) — newest last.
+final uniSquadWeeksProvider = FutureProvider.family<List<UniSquadWeek>, String>(
+  (ref, squadId) async {
+    final rows = await ref
+        .watch(uniDbProvider)
+        .rpc('uni_squad_weeks', params: {'p_squad': squadId});
+    return (rows as List)
+        .map((j) => UniSquadWeek.fromJson((j as Map).cast<String, dynamic>()))
+        .toList();
+  },
+);
+
+/// A rival's frozen lineup for one gameweek, rebuilt as a [UniSquad] so the
+/// shared [UniPitch] can render it exactly like the manager's own team.
+final uniRivalSquadProvider =
+    FutureProvider.family<UniSquad?, ({String squadId, String gameweekId})>((
+      ref,
+      key,
+    ) async {
+      final picks = await ref.watch(uniSquadPicksProvider(key).future);
+      if (picks.isEmpty) return null;
+      final players = await ref.watch(uniPlayersProvider.future);
+      final byId = {for (final p in players) p.id: p};
+
+      final list = <UniSquadPlayer>[];
+      for (final pk in picks) {
+        final player = byId[pk.playerId];
+        if (player == null) continue;
+        list.add(
+          UniSquadPlayer(
+            id: pk.playerId,
+            player: player,
+            isStarter: pk.isStarter,
+            isCaptain: pk.isCaptain,
+            isVice: pk.isVice,
+            subOrder: pk.subOrder,
+            slot: pk.slot,
+            purchasePrice: pk.purchasePrice,
+          ),
+        );
+      }
+      if (list.isEmpty) return null;
+      return UniSquad(
+        id: key.squadId,
+        userId: '',
+        name: '',
+        bank: 0,
+        freeTransfers: 0,
+        players: list,
+      );
+    });
+
 // ---------------------------------------------------------------- transfers
 
-final uniTransfersProvider =
-    FutureProvider.family<List<UniTransfer>, String>((ref, squadId) async {
+final uniTransfersProvider = FutureProvider.family<List<UniTransfer>, String>((
+  ref,
+  squadId,
+) async {
   final rows = await ref
       .watch(uniDbProvider)
       .from('uni_transfers')
@@ -272,8 +367,9 @@ final uniLeaguesProvider = FutureProvider<List<UniLeague>>((ref) async {
       .toList();
 });
 
-final uniMembershipsProvider =
-    FutureProvider<List<UniLeagueMember>>((ref) async {
+final uniMembershipsProvider = FutureProvider<List<UniLeagueMember>>((
+  ref,
+) async {
   final squad = await ref.watch(uniSquadProvider.future);
   if (squad == null) return const [];
   final rows = await ref
@@ -288,13 +384,13 @@ final uniMembershipsProvider =
 
 final uniLeagueStandingsProvider =
     FutureProvider.family<List<UniStanding>, String>((ref, leagueId) async {
-  final rows = await ref
-      .watch(uniDbProvider)
-      .rpc('uni_league_standings', params: {'p_league': leagueId});
-  return (rows as List)
-      .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
-      .toList();
-});
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_league_standings', params: {'p_league': leagueId});
+      return (rows as List)
+          .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
 
 /// The signed-in manager's row in app.profiles (batch powers the batch league).
 final uniProfileProvider = FutureProvider<UniProfile?>((ref) async {
@@ -311,10 +407,10 @@ final uniProfileProvider = FutureProvider<UniProfile?>((ref) async {
 });
 
 /// Every squad plays the General league automatically.
-final uniGeneralStandingsProvider =
-    FutureProvider<List<UniStanding>>((ref) async {
-  final rows =
-      await ref.watch(uniDbProvider).rpc('uni_general_standings');
+final uniGeneralStandingsProvider = FutureProvider<List<UniStanding>>((
+  ref,
+) async {
+  final rows = await ref.watch(uniDbProvider).rpc('uni_general_standings');
   return (rows as List)
       .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
       .toList();
@@ -323,13 +419,13 @@ final uniGeneralStandingsProvider =
 /// Same, restricted to managers whose profile batch matches.
 final uniBatchStandingsProvider =
     FutureProvider.family<List<UniStanding>, String>((ref, batch) async {
-  final rows = await ref
-      .watch(uniDbProvider)
-      .rpc('uni_batch_standings', params: {'p_batch': batch});
-  return (rows as List)
-      .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
-      .toList();
-});
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_batch_standings', params: {'p_batch': batch});
+      return (rows as List)
+          .map((j) => UniStanding.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    });
 
 final uniPostsProvider = FutureProvider<List<UniPost>>((ref) async {
   final rows = await ref
@@ -363,6 +459,7 @@ void invalidateUniUserData(void Function(ProviderOrFamily) invalidate) {
   invalidate(uniMembershipsProvider);
   invalidate(uniTransfersProvider);
 }
+
 class _TotalsBuilder {
   int points = 0;
   int goals = 0;

@@ -194,8 +194,7 @@ class AppStrings {
     'Squad refreshed.': 'تم تحديث التشكيلة.',
     'No squad yet': 'لا يوجد فريق بعد',
     'No squad yet.': 'لا يوجد فريق بعد.',
-    'Pick your squad to start scoring points.':
-        'اختر تشكيلتك لبدء جمع النقاط.',
+    'Pick your squad to start scoring points.': 'اختر تشكيلتك لبدء جمع النقاط.',
     'Could not load your squad.': 'تعذّر تحميل تشكيلتك.',
     'Squad': 'التشكيلة',
     'Bench': 'البدلاء',
@@ -216,8 +215,7 @@ class AppStrings {
     'Make vice-captain': 'اجعله نائب القائد',
     'Remove vice-captain': 'إزالة نائب القائد',
     'Player info': 'معلومات اللاعب',
-    'Only a starter can wear the armband.':
-        'لا يرتدي الشارة إلا لاعب أساسي.',
+    'Only a starter can wear the armband.': 'لا يرتدي الشارة إلا لاعب أساسي.',
     'Locked — deadline passed': 'مقفلة — انتهى الموعد',
     'Unsaved changes': 'تغييرات غير محفوظة',
     'Reset unsaved changes': 'إلغاء التغييرات غير المحفوظة',
@@ -307,13 +305,13 @@ class AppStrings {
     'The deadline has passed.': 'انتهى الموعد.',
     'Deals exceed your bank.': 'الانتقالات تتجاوز رصيدك.',
     'Max 4 players from one club.': 'بحد أقصى 4 لاعبين من نادٍ واحد.',
-    'Replacement must play the same position.': 'يجب أن يلعب البديل في المركز نفسه.',
+    'Replacement must play the same position.':
+        'يجب أن يلعب البديل في المركز نفسه.',
     'That player is already in your squad.': 'هذا اللاعب في تشكيلتك بالفعل.',
     'A player you are selling is no longer in your squad.':
         'أحد اللاعبين الذين تبيعهم لم يعد في تشكيلتك.',
     'A replacement is no longer available.': 'أحد البدلاء لم يعد متاحاً.',
-    'The same player appears twice in the deal.':
-        'اللاعب نفسه مكرر في الصفقة.',
+    'The same player appears twice in the deal.': 'اللاعب نفسه مكرر في الصفقة.',
     'Sell one player for each replacement.': 'بِع لاعباً مقابل كل بديل.',
 
     // ---- replacement picker ----
@@ -362,8 +360,7 @@ class AppStrings {
         'تعذّر حفظ التشكيلة. تحقّق من اتصالك.',
     'You already have a squad. Reload the app.':
         'لديك تشكيلة بالفعل. أعد تحميل التطبيق.',
-    'Your session expired. Sign in again.':
-        'انتهت جلستك. سجّل الدخول مجدداً.',
+    'Your session expired. Sign in again.': 'انتهت جلستك. سجّل الدخول مجدداً.',
     'Squad exceeds the 100.0m budget.': 'التشكيلة تتجاوز ميزانية 100.0 مليون.',
     'Pick exactly 15 players.': 'اختر 15 لاعباً بالضبط.',
     'The same player was picked twice.': 'تم اختيار اللاعب نفسه مرتين.',
@@ -371,7 +368,8 @@ class AppStrings {
         'أحد اللاعبين ناقص من قائمة التشكيلة.',
     'A player cannot be a starter and a substitute.':
         'لا يمكن أن يكون اللاعب أساسياً وبديلاً.',
-    'The starting XI must contain 11 players.': 'يجب أن تضم التشكيلة 11 لاعباً.',
+    'The starting XI must contain 11 players.':
+        'يجب أن تضم التشكيلة 11 لاعباً.',
     'The bench must contain 4 players.': 'يجب أن يضم مقعد البدلاء 4 لاعبين.',
     'A player is no longer available.': 'أحد اللاعبين لم يعد متاحاً.',
     'Pick exactly 2 goalkeepers.': 'اختر حارسين بالضبط.',
@@ -478,7 +476,7 @@ class AppStrings {
     'Download the new APK directly. Android will ask you to '
             'allow installs from this app the first time.':
         'نزّل ملف APK الجديد مباشرة. سيسألك أندرويد مرة واحدة عن السماح '
-            'بالتثبيت من هذا التطبيق.',
+        'بالتثبيت من هذا التطبيق.',
     'What is new': 'الجديد',
     'No release notes were provided.': 'لم تُقدَّم ملاحظات إصدار.',
     'Open the releases page': 'افتح صفحة الإصدارات',
@@ -495,7 +493,8 @@ class AppStrings {
         'تعذّر فتح المثبّت. جرّب صفحة الإصدارات.',
 
     // ---- admin panel ----
-    'Manage players, gameweeks and scoring': 'إدارة اللاعبين والجولات والاحتساب',
+    'Manage players, gameweeks and scoring':
+        'إدارة اللاعبين والجولات والاحتساب',
     'Could not verify admin access.': 'تعذّر التحقق من صلاحية المشرف.',
     'This area is for league admins only.': 'هذه المنطقة لمشرفي الدوري فقط.',
     'GWs': 'الجولات',
@@ -592,21 +591,22 @@ class AppStrings {
     'Make sure every fixture is marked Played and every player has a '
             'stat line — missing rows are scored as 0 minutes.':
         'تأكد من تعليم كل مباراة كمُلعِبة ومن وجود سطر إحصائي لكل لاعب — '
-            'الأسطر الناقصة تُحتسب بصفر دقيقة.',
+        'الأسطر الناقصة تُحتسب بصفر دقيقة.',
     'Results already exist. Recalculation overwrites them with the latest '
             'stats; the calendar and free transfers are untouched.':
         'النتائج موجودة بالفعل. إعادة الاحتساب تستبدلها بأحدث الإحصاءات؛ '
-            'دون المساس بالتقويم أو الانتقالات المجانية.',
+        'دون المساس بالتقويم أو الانتقالات المجانية.',
     'This scores every stat line, applies captain x2 and auto-subs, stores '
             'squad results, then opens the next gameweek.':
         'هذا يحتسب كل سطر إحصائي، ويطبق مضاعفة القائد والتبديلات التلقائية، '
-            'ويخزّن نتائج التشكيلات، ثم يفتح الجولة التالية.',
+        'ويخزّن نتائج التشكيلات، ثم يفتح الجولة التالية.',
     'calculated — results stored for': 'تم احتسابها — خُزّنت النتائج لـ',
     'squad(s).': 'تشكيلة.',
     'Admins only.': 'للمشرفين فقط.',
     'That gameweek no longer exists.': 'تلك الجولة لم تعد موجودة.',
     'Could not calculate the gameweek.': 'تعذّر احتساب الجولة.',
-    'Use whole numbers only (0 or more).': 'استخدم أعداداً صحيحة فقط (0 أو أكثر).',
+    'Use whole numbers only (0 or more).':
+        'استخدم أعداداً صحيحة فقط (0 أو أكثر).',
     'Minutes cannot exceed 120.': 'الدقائق لا تتجاوز 120.',
     'Goals and assists cannot exceed 10 each.':
         'الأهداف والتمريرات الحاسمة لا تتجاوز 10 لكل منها.',
@@ -614,7 +614,7 @@ class AppStrings {
         'اللاعب يمكن أن ينال بطاقتين صفراوين أو حمراء واحدة كحد أقصى.',
     'A player with 0 minutes cannot score, assist or keep a clean sheet.':
         'اللاعب بصفر دقيقة لا يمكنه التسجيل أو التمرير أو الحفاظ على '
-            'نظافة الشباك.',
+        'نظافة الشباك.',
     'A clean sheet needs at least 60 minutes.':
         'نظافة الشباك تتطلب 60 دقيقة على الأقل.',
     'Yellow': 'أصفر',
@@ -693,6 +693,19 @@ class AppStrings {
     // misc student-facing
     'Build step': 'خطوة البناء',
     'Points will appear after the matches.': 'ستظهر النقاط بعد المباريات.',
+
+    // ---- rival team history ----
+    'Live': 'مباشر',
+    'Final': 'نهائي',
+    'Open window': 'نافذة مفتوحة',
+    'Could not load this team.': 'تعذّر تحميل هذا الفريق.',
+    'No lineup recorded for this gameweek.':
+        'لا توجد تشكيلة مسجّلة لهذه الجولة.',
+    'No lineups recorded yet': 'لا توجد تشكيلات مسجّلة بعد',
+    "A team's lineups appear here after its first deadline.":
+        'تظهر تشكيلات الفريق هنا بعد أول موعد نهائي.',
+    'Points update live while the gameweek is being played.':
+        'تُحدّث النقاط مباشرةً أثناء لعب الجولة.',
   };
 }
 

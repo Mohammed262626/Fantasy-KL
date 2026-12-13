@@ -44,14 +44,13 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   // ------------------------------------------------------------------ sync
 
   String _signature(UniSquad s) => [
-        for (final p in s.starters) '${p.player.id}:${p.slot}',
-        '|',
-        for (final p in s.bench)
-          '${p.player.id}:${p.subOrder}:${p.slot}',
-        '|',
-        s.captain?.player.id ?? '',
-        s.vice?.player.id ?? '',
-      ].join(',');
+    for (final p in s.starters) '${p.player.id}:${p.slot}',
+    '|',
+    for (final p in s.bench) '${p.player.id}:${p.subOrder}:${p.slot}',
+    '|',
+    s.captain?.player.id ?? '',
+    s.vice?.player.id ?? '',
+  ].join(',');
 
   void _syncFromSquad(UniSquad s) {
     final sig = _signature(s);
@@ -219,8 +218,9 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     return true;
   }
 
-  Map<String, UniSquadPlayer> _byId(UniSquad s) =>
-      {for (final p in s.players) p.player.id: p};
+  Map<String, UniSquadPlayer> _byId(UniSquad s) => {
+    for (final p in s.players) p.player.id: p,
+  };
 
   /// A copy of [s] with the staged XI/bench/captain applied, so the pitch
   /// reflects drags immediately (before saving).
@@ -265,18 +265,17 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     int? subOrder,
     bool? captain,
     bool? vice,
-  }) =>
-      UniSquadPlayer(
-        id: p.id,
-        player: p.player,
-        isStarter: starter,
-        isCaptain: captain ?? false,
-        isVice: vice ?? false,
-        subOrder: subOrder,
-        slot: slot,
-        createdAt: p.createdAt,
-        purchasePrice: p.purchasePrice,
-      );
+  }) => UniSquadPlayer(
+    id: p.id,
+    player: p.player,
+    isStarter: starter,
+    isCaptain: captain ?? false,
+    isVice: vice ?? false,
+    subOrder: subOrder,
+    slot: slot,
+    createdAt: p.createdAt,
+    purchasePrice: p.purchasePrice,
+  );
 
   // -------------------------------------------------------------- drag/drop
 
@@ -290,11 +289,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     };
   }
 
-  bool _swapLegal(
-    Map<String, UniSquadPlayer> byId,
-    String aId,
-    String bId,
-  ) {
+  bool _swapLegal(Map<String, UniSquadPlayer> byId, String aId, String bId) {
     final aStarter = _starters!.contains(aId);
     final bStarter = _starters!.contains(bId);
     if (aStarter == bStarter) return false; // starter <-> bench only
@@ -373,9 +368,7 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
       if (_captain != null && !_starters!.contains(_captain)) {
         _captain = _starters!.first;
       }
-      if (_vice == null ||
-          _vice == _captain ||
-          !_starters!.contains(_vice)) {
+      if (_vice == null || _vice == _captain || !_starters!.contains(_vice)) {
         _vice = _nextStarter(_captain);
       }
       _draggingId = null;
@@ -425,16 +418,19 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
 
     try {
       final client = Supabase.instance.client;
-      await client.rpc('uni_set_lineup', params: {
-        'p_starters': starters,
-        'p_bench': bench,
-      });
+      await client.rpc(
+        'uni_set_lineup',
+        params: {'p_starters': starters, 'p_bench': bench},
+      );
       if (resolvedCap != squad.captain?.player.id ||
           resolvedVice != squad.vice?.player.id) {
-        await client.rpc('uni_set_captain', params: {
-          'p_captain': resolvedCap,
-          'p_vice': resolvedVice == resolvedCap ? null : resolvedVice,
-        });
+        await client.rpc(
+          'uni_set_captain',
+          params: {
+            'p_captain': resolvedCap,
+            'p_vice': resolvedVice == resolvedCap ? null : resolvedVice,
+          },
+        );
       }
       await _clearDraft();
       ref.invalidate(uniSquadProvider);
@@ -453,7 +449,10 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
       if (mounted) _snack(context, _friendly(_t, e.message));
     } catch (_) {
       if (mounted) {
-        _snack(context, _t('Could not save the lineup. Check your connection.'));
+        _snack(
+          context,
+          _t('Could not save the lineup. Check your connection.'),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -583,28 +582,39 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   }
 
   Widget _badge(String letter, Color bg) => Container(
-        width: 22,
-        height: 22,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          shape: BoxShape.circle,
-          border: Border.all(color: Uni.line),
-        ),
-        child: Text(letter,
-            style: Uni.num(10,
-                color: bg == Uni.gold ? Uni.onAccent : Uni.text,
-                weight: FontWeight.w800)),
-      );
+    width: 22,
+    height: 22,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: bg,
+      shape: BoxShape.circle,
+      border: Border.all(color: Uni.line),
+    ),
+    child: Text(
+      letter,
+      style: Uni.num(
+        10,
+        color: bg == Uni.gold ? Uni.onAccent : Uni.text,
+        weight: FontWeight.w800,
+      ),
+    ),
+  );
 
-  Widget _action(BuildContext ctx, IconData icon, String label, String value,
-      {bool enabled = true}) {
+  Widget _action(
+    BuildContext ctx,
+    IconData icon,
+    String label,
+    String value, {
+    bool enabled = true,
+  }) {
     return ListTile(
       enabled: enabled,
       dense: true,
       leading: Icon(icon, size: 20, color: enabled ? Uni.accent : Uni.faint),
-      title: Text(label,
-          style: Uni.body(13, color: enabled ? Uni.text : Uni.faint)),
+      title: Text(
+        label,
+        style: Uni.body(13, color: enabled ? Uni.text : Uni.faint),
+      ),
       onTap: enabled ? () => Navigator.of(ctx).pop(value) : null,
     );
   }
@@ -619,9 +629,8 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     final difficulty = ref.watch(uniClubDifficultyProvider).value ?? const {};
 
     return squadAsync.when(
-      loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.accent),
-      ),
+      loading: () =>
+          Center(child: CircularProgressIndicator(color: Uni.accent)),
       error: (e, _) => _Message(
         icon: Icons.cloud_off_rounded,
         text: _t('Could not load your squad.'),
@@ -641,22 +650,28 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         final star = squad.players.isEmpty
             ? null
             : (squad.players.toList()
-                  ..sort((a, b) => b.player.price.compareTo(a.player.price)))
-                .first
-                .player
-                .id;
+                    ..sort((a, b) => b.player.price.compareTo(a.player.price)))
+                  .first
+                  .player
+                  .id;
 
         return Column(
           children: [
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final pitchHeight = box.maxHeight -
+                  final pitchHeight =
+                      box.maxHeight -
                       18 - // list padding
+                      26 - // gameweek header
                       (locked ? 58 : 0); // locked banner
                   return ListView(
                     padding: const EdgeInsets.only(top: 4, bottom: 18),
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                        child: _gwHeader(gw),
+                      ),
                       if (locked)
                         const Padding(
                           padding: EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -690,6 +705,58 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
     );
   }
 
+  Widget _gwHeader(UniGameweek? gw) {
+    if (gw == null) return const SizedBox.shrink();
+    final isOpen = gw.isNextWindow;
+    final label = gw.isFinished
+        ? _t('Finished')
+        : gw.isLive
+        ? _t('Live')
+        : isOpen
+        ? _t('Open window')
+        : _t('Locked');
+    final color = gw.isFinished
+        ? Uni.faint
+        : gw.isLive
+        ? Uni.amber
+        : isOpen
+        ? Uni.accent
+        : Uni.warn;
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            '${_t('Gameweek')} ${gw.number}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Uni.num(11, color: Uni.faint),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+          ),
+          child: Text(label, style: Uni.num(7.5, color: color)),
+        ),
+        const Spacer(),
+        if (isOpen)
+          Flexible(
+            child: Text(
+              _t('Next gameweek'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: Uni.body(9.5, color: Uni.faint),
+            ),
+          ),
+      ],
+    );
+  }
+
   Future<void> _discard(UniSquad squad) async {
     await _clearDraft();
     if (!mounted) return;
@@ -717,14 +784,17 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
         top: false,
         child: Row(
           children: [
-            Icon(locked ? Icons.lock_clock : Icons.edit_note_rounded,
-                size: 18, color: locked ? Uni.warn : Uni.amber),
+            Icon(
+              locked ? Icons.lock_clock : Icons.edit_note_rounded,
+              size: 18,
+              color: locked ? Uni.warn : Uni.amber,
+            ),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                  locked ? _t('Locked — deadline passed') : _t('Unsaved changes'),
-                  style: Uni.body(12,
-                      color: locked ? Uni.warn : Uni.amber)),
+                locked ? _t('Locked — deadline passed') : _t('Unsaved changes'),
+                style: Uni.body(12, color: locked ? Uni.warn : Uni.amber),
+              ),
             ),
             IconButton(
               tooltip: _t('Reset unsaved changes'),
@@ -735,8 +805,10 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
             FilledButton(
               onPressed: _saving || locked ? null : () => _save(squad),
               style: FilledButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 11,
+                ),
               ),
               child: _saving
                   ? SizedBox(
@@ -772,16 +844,21 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
               const SizedBox(height: 6),
               _infoRow(_t('Position'), sp.player.position),
               _infoRow(_t('Club'), sp.player.club?.name ?? '—'),
-              _infoRow(_t('Status'),
-                  sp.player.isActive ? _t('Available') : _t('Unavailable')),
               _infoRow(
-                  _t('Role'),
-                  _starters!.contains(sp.player.id)
-                      ? _t('Starting XI')
-                      : _t('Substitute')),
+                _t('Status'),
+                sp.player.isActive ? _t('Available') : _t('Unavailable'),
+              ),
+              _infoRow(
+                _t('Role'),
+                _starters!.contains(sp.player.id)
+                    ? _t('Starting XI')
+                    : _t('Substitute'),
+              ),
               const SizedBox(height: 10),
-              Text(_t('Points and prices live in the Points and Transfers tabs.'),
-                  style: Uni.body(10.5, color: Uni.faint)),
+              Text(
+                _t('Points and prices live in the Points and Transfers tabs.'),
+                style: Uni.body(10.5, color: Uni.faint),
+              ),
             ],
           ),
         ),
@@ -790,36 +867,38 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
   }
 
   Widget _infoRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 100,
-              child: Text(label, style: Uni.body(11.5, color: Uni.dim)),
-            ),
-            Expanded(child: Text(value, style: Uni.body(12))),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 100,
+          child: Text(label, style: Uni.body(11.5, color: Uni.dim)),
         ),
-      );
+        Expanded(child: Text(value, style: Uni.body(12))),
+      ],
+    ),
+  );
 
-  static String _friendly(String Function(String) t, String raw) =>
-      switch (raw) {
-        'deadline_passed' => t('The deadline has passed — your squad is locked.'),
-        'no_squad' => t('No squad found. Reload and try again.'),
-        'captain_not_starting' => t('The captain must be in the starting XI.'),
-        'vice_not_starting' =>
-          t('The vice-captain must be in the starting XI.'),
-        'same_player' => t('Captain and vice must be different players.'),
-        'invalid_formation' => t('Invalid formation'),
-        'invalid_player' => t('One of the players is no longer in your squad.'),
-        'duplicate_player' => t('The same player appears twice in the lineup.'),
-        'starters_size' => t('The starting XI must contain exactly 11 players.'),
-        'bench_size' => t('The bench must contain exactly 4 players.'),
-        'player_in_both' =>
-          t('A player cannot be both a starter and a substitute.'),
-        // Never surface the raw database message to the manager.
-        _ => t('Something went wrong. Please try again.'),
-      };
+  static String _friendly(
+    String Function(String) t,
+    String raw,
+  ) => switch (raw) {
+    'deadline_passed' => t('The deadline has passed — your squad is locked.'),
+    'no_squad' => t('No squad found. Reload and try again.'),
+    'captain_not_starting' => t('The captain must be in the starting XI.'),
+    'vice_not_starting' => t('The vice-captain must be in the starting XI.'),
+    'same_player' => t('Captain and vice must be different players.'),
+    'invalid_formation' => t('Invalid formation'),
+    'invalid_player' => t('One of the players is no longer in your squad.'),
+    'duplicate_player' => t('The same player appears twice in the lineup.'),
+    'starters_size' => t('The starting XI must contain exactly 11 players.'),
+    'bench_size' => t('The bench must contain exactly 4 players.'),
+    'player_in_both' => t(
+      'A player cannot be both a starter and a substitute.',
+    ),
+    // Never surface the raw database message to the manager.
+    _ => t('Something went wrong. Please try again.'),
+  };
 
   String _t(String key) => AppStrings.of(context).t(key);
 
@@ -844,9 +923,11 @@ class _LockedBanner extends StatelessWidget {
           const SizedBox(width: 7),
           Expanded(
             child: Text(
-                AppStrings.of(context)
-                    .t('Deadline passed — swaps and captain changes are locked.'),
-                style: Uni.body(11, color: Uni.amber)),
+              AppStrings.of(
+                context,
+              ).t('Deadline passed — swaps and captain changes are locked.'),
+              style: Uni.body(11, color: Uni.amber),
+            ),
           ),
         ],
       ),
@@ -875,8 +956,9 @@ class _Message extends StatelessWidget {
             if (onRetry != null) ...[
               const SizedBox(height: 8),
               TextButton(
-                  onPressed: onRetry,
-                  child: Text(AppStrings.of(context).t('Retry'))),
+                onPressed: onRetry,
+                child: Text(AppStrings.of(context).t('Retry')),
+              ),
             ],
           ],
         ),

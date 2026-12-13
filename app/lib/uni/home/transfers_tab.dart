@@ -30,7 +30,9 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
   String? _squadId;
 
   double get _netSpend => _pending.fold<double>(
-      0, (s, p) => s + p.inPlayer.price - p.out.purchasePrice);
+    0,
+    (s, p) => s + p.inPlayer.price - p.out.purchasePrice,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +41,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     final gw = ref.watch(uniCurrentGameweekProvider).value;
 
     return squadAsync.when(
-      loading: () => Center(
-        child: CircularProgressIndicator(color: Uni.accent),
-      ),
+      loading: () =>
+          Center(child: CircularProgressIndicator(color: Uni.accent)),
       error: (e, _) => Center(
         child: TextButton(
           onPressed: () => ref.invalidate(uniSquadProvider),
@@ -65,8 +66,9 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
 
         // keep pending pairs whose OUT is still in the squad
         final squadIds = squad.players.map((p) => p.player.id).toSet();
-        final validPending =
-            _pending.where((p) => squadIds.contains(p.out.player.id)).toList();
+        final validPending = _pending
+            .where((p) => squadIds.contains(p.out.player.id))
+            .toList();
         if (validPending.length != _pending.length) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -84,54 +86,69 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final pitchHeight = box.maxHeight -
+                  final pitchHeight =
+                      box.maxHeight -
                       16 -
+                      26 - // gameweek header
                       (locked ? 58 : 0) -
                       (_pending.isNotEmpty ? 150 : 0);
                   return ListView(
-                padding: const EdgeInsets.only(top: 2, bottom: 12),
-                children: [
-                  if (locked)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Uni.amber.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Uni.amber.withValues(alpha: 0.35)),
+                    padding: const EdgeInsets.only(top: 2, bottom: 12),
+                    children: [
+                      if (gw != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                          child: _gwLabel(s, gw),
                         ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.lock_clock, size: 16, color: Uni.amber),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: Text(
-                                s.t('Deadline passed — transfers are disabled until the next gameweek opens.'),
-                                style: Uni.body(11, color: Uni.amber),
+                      if (locked)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Uni.amber.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Uni.amber.withValues(alpha: 0.35),
                               ),
                             ),
-                          ],
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.lock_clock,
+                                  size: 16,
+                                  color: Uni.amber,
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    s.t(
+                                      'Deadline passed — transfers are disabled until the next gameweek opens.',
+                                    ),
+                                    style: Uni.body(11, color: Uni.amber),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
+                      UniPitch(
+                        squad: squad,
+                        mode: PitchMode.price,
+                        pendingOut: pendingOut,
+                        allPlayers: true,
+                        showBench: false,
+                        availableHeight: pitchHeight,
+                        onTap: locked
+                            ? null
+                            : (sp) => _pickReplacement(context, squad, sp),
                       ),
-                    ),
-                  UniPitch(
-                    squad: squad,
-                    mode: PitchMode.price,
-                    pendingOut: pendingOut,
-                    allPlayers: true,
-                    showBench: false,
-                    availableHeight: pitchHeight,
-                    onTap: locked
-                        ? null
-                        : (sp) => _pickReplacement(context, squad, sp),
-                  ),
-                  if (_pending.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _pendingList(),
-                  ],
-                ],
-              );
+                      if (_pending.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _pendingList(),
+                      ],
+                    ],
+                  );
                 },
               ),
             ),
@@ -213,7 +230,10 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                   const SizedBox(width: 6),
                   Text(_t('Pending transfers'), style: Uni.title(12.5)),
                   const Spacer(),
-                  Text('${_pending.length}', style: Uni.num(12, color: Uni.accent)),
+                  Text(
+                    '${_pending.length}',
+                    style: Uni.num(12, color: Uni.accent),
+                  ),
                 ],
               ),
             ),
@@ -238,17 +258,20 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.arrow_downward,
-                        size: 12, color: Uni.warn),
+                    Icon(Icons.arrow_downward, size: 12, color: Uni.warn),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(p.out.player.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Uni.body(11.5)),
+                      child: Text(
+                        p.out.player.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Uni.body(11.5),
+                      ),
                     ),
-                    Text('£${p.out.purchasePrice.toStringAsFixed(1)}',
-                        style: Uni.num(10.5, color: Uni.dim)),
+                    Text(
+                      '£${p.out.purchasePrice.toStringAsFixed(1)}',
+                      style: Uni.num(10.5, color: Uni.dim),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 5),
@@ -257,13 +280,17 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                     Icon(Icons.arrow_upward, size: 12, color: Uni.green),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(p.inPlayer.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Uni.body(11.5, color: Uni.accent)),
+                      child: Text(
+                        p.inPlayer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Uni.body(11.5, color: Uni.accent),
+                      ),
                     ),
-                    Text('£${p.inPlayer.price.toStringAsFixed(1)}',
-                        style: Uni.num(10.5, color: Uni.accent)),
+                    Text(
+                      '£${p.inPlayer.price.toStringAsFixed(1)}',
+                      style: Uni.num(10.5, color: Uni.accent),
+                    ),
                   ],
                 ),
               ],
@@ -305,9 +332,16 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
             Row(
               children: [
                 _cell(_t('FREE'), '$free'),
-                _cell(_t('COST'), '-$cost', color: cost > 0 ? Uni.warn : Uni.text),
-                _cell(_t('BANK'), '£${bank.toStringAsFixed(1)}',
-                    color: bank < 0 ? Uni.warn : Uni.accent),
+                _cell(
+                  _t('COST'),
+                  '-$cost',
+                  color: cost > 0 ? Uni.warn : Uni.text,
+                ),
+                _cell(
+                  _t('BANK'),
+                  '£${bank.toStringAsFixed(1)}',
+                  color: bank < 0 ? Uni.warn : Uni.accent,
+                ),
                 _cell(
                   _t('DEADLINE'),
                   gw == null ? '—' : _deadline(gw.deadline),
@@ -336,16 +370,67 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                         locked
                             ? _t('Deadline passed')
                             : _pending.isEmpty
-                                ? _t('Stage a transfer first')
-                                : _pending.length == 1
-                                    ? _t('Confirm 1 transfer')
-                                    : '${_t('Confirm')} ${_pending.length} ${_t('transfers')}',
+                            ? _t('Stage a transfer first')
+                            : _pending.length == 1
+                            ? _t('Confirm 1 transfer')
+                            : '${_t('Confirm')} ${_pending.length} ${_t('transfers')}',
                       ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _gwLabel(AppStrings s, UniGameweek gw) {
+    final isOpen = gw.isNextWindow;
+    final color = gw.isFinished
+        ? Uni.faint
+        : gw.isLive
+        ? Uni.amber
+        : isOpen
+        ? Uni.accent
+        : Uni.warn;
+    final label = gw.isFinished
+        ? s.t('Finished')
+        : gw.isLive
+        ? s.t('Live')
+        : isOpen
+        ? s.t('Open window')
+        : s.t('Locked');
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            '${s.t('Gameweek')} ${gw.number}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Uni.num(11, color: Uni.faint),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+          ),
+          child: Text(label, style: Uni.num(7.5, color: color)),
+        ),
+        const Spacer(),
+        if (isOpen)
+          Flexible(
+            child: Text(
+              s.t('Next gameweek'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: Uni.body(9.5, color: Uni.faint),
+            ),
+          ),
+      ],
     );
   }
 
@@ -359,11 +444,15 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value,
-                maxLines: 1,
-                style: Uni.num(small ? 9 : 12,
-                    color: color ?? Uni.text,
-                    weight: FontWeight.w700)),
+            child: Text(
+              value,
+              maxLines: 1,
+              style: Uni.num(
+                small ? 9 : 12,
+                color: color ?? Uni.text,
+                weight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -388,18 +477,22 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         if (mounted) {
           setState(() => _saving = false);
           showUniToast(
-              context,
-              _t('The deadline has passed — these transfers were not saved.'),
-              error: true);
+            context,
+            _t('The deadline has passed — these transfers were not saved.'),
+            error: true,
+          );
         }
         return;
       }
 
       final squad = await ref.read(uniSquadProvider.future);
-      await Supabase.instance.client.rpc('uni_apply_transfers', params: {
-        'p_out': _pending.map((p) => p.out.player.id).toList(),
-        'p_in': _pending.map((p) => p.inPlayer.id).toList(),
-      });
+      await Supabase.instance.client.rpc(
+        'uni_apply_transfers',
+        params: {
+          'p_out': _pending.map((p) => p.out.player.id).toList(),
+          'p_in': _pending.map((p) => p.inPlayer.id).toList(),
+        },
+      );
       if (!mounted) return;
       setState(() => _pending.clear());
       ref.invalidate(uniSquadProvider);
@@ -413,8 +506,10 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     } catch (_) {
       if (mounted) {
         showUniToast(
-            context, _t('Could not confirm the transfers. Check your connection.'),
-            error: true);
+          context,
+          _t('Could not confirm the transfers. Check your connection.'),
+          error: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -430,8 +525,9 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         'max_3_per_club' => t('Max 4 players from one club.'),
         'position_mismatch' => t('Replacement must play the same position.'),
         'player_already_owned' => t('That player is already in your squad.'),
-        'invalid_player_out' =>
-          t('A player you are selling is no longer in your squad.'),
+        'invalid_player_out' => t(
+          'A player you are selling is no longer in your squad.',
+        ),
         'invalid_player_in' => t('A replacement is no longer available.'),
         'duplicate_player' => t('The same player appears twice in the deal.'),
         'transfer_shape' => t('Sell one player for each replacement.'),
@@ -445,7 +541,20 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
 
   static String _deadline(DateTime d) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
     final m = d.minute.toString().padLeft(2, '0');
     return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]} · $h:$m ${d.hour >= 12 ? 'PM' : 'AM'}';

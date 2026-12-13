@@ -21,7 +21,8 @@ Color? _hexColor(String? hex) {
 /// the automatic batch league.
 const List<String> kUniBatches = ['12', '30', '31', '33', '34', '35'];
 
-class UniClub {  final String id;
+class UniClub {
+  final String id;
   final String name;
   final String shortName;
   final Color color;
@@ -36,12 +37,12 @@ class UniClub {  final String id;
   });
 
   factory UniClub.fromJson(Map<String, dynamic> j) => UniClub(
-        id: j['id'] as String,
-        name: (j['name'] ?? '') as String,
-        shortName: (j['short_name'] ?? '') as String,
-        color: _hexColor(j['color'] as String?) ?? const Color(0xFF1D4630),
-        logoUrl: j['logo_url'] as String?,
-      );
+    id: j['id'] as String,
+    name: (j['name'] ?? '') as String,
+    shortName: (j['short_name'] ?? '') as String,
+    color: _hexColor(j['color'] as String?) ?? const Color(0xFF1D4630),
+    logoUrl: j['logo_url'] as String?,
+  );
 }
 
 class UniPlayer {
@@ -73,7 +74,9 @@ class UniPlayer {
 
   /// The player's batch, derived from the club name ("Batch 30" → "30").
   String get batch {
-    final match = RegExp(r'\d+').firstMatch(club?.shortName ?? club?.name ?? '');
+    final match = RegExp(
+      r'\d+',
+    ).firstMatch(club?.shortName ?? club?.name ?? '');
     return match?.group(0) ?? '—';
   }
 
@@ -88,7 +91,9 @@ class UniPlayer {
       priceChange: _d(j['price_change']),
       photoUrl: j['photo_url'] as String?,
       isActive: (j['is_active'] ?? true) as bool,
-      club: clubJson is Map<String, dynamic> ? UniClub.fromJson(clubJson) : null,
+      club: clubJson is Map<String, dynamic>
+          ? UniClub.fromJson(clubJson)
+          : null,
     );
   }
 }
@@ -117,19 +122,20 @@ class UniSquadPlayer {
   });
 
   factory UniSquadPlayer.fromJson(Map<String, dynamic> j) => UniSquadPlayer(
-        id: j['id'] as String,
-        player: UniPlayer.fromJson(
-            (j['uni_players'] as Map).cast<String, dynamic>()),
-        isStarter: (j['is_starter'] ?? false) as bool,
-        isCaptain: (j['is_captain'] ?? false) as bool,
-        isVice: (j['is_vice'] ?? false) as bool,
-        subOrder: j['sub_order'] == null ? null : _i(j['sub_order']),
-        slot: j['slot'] == null ? null : _i(j['slot']),
-        createdAt: j['created_at'] == null
-            ? null
-            : DateTime.tryParse(j['created_at'] as String),
-        purchasePrice: _d(j['purchase_price']),
-      );
+    id: j['id'] as String,
+    player: UniPlayer.fromJson(
+      (j['uni_players'] as Map).cast<String, dynamic>(),
+    ),
+    isStarter: (j['is_starter'] ?? false) as bool,
+    isCaptain: (j['is_captain'] ?? false) as bool,
+    isVice: (j['is_vice'] ?? false) as bool,
+    subOrder: j['sub_order'] == null ? null : _i(j['sub_order']),
+    slot: j['slot'] == null ? null : _i(j['slot']),
+    createdAt: j['created_at'] == null
+        ? null
+        : DateTime.tryParse(j['created_at'] as String),
+    purchasePrice: _d(j['purchase_price']),
+  );
 }
 
 class UniSquad {
@@ -154,8 +160,9 @@ class UniSquad {
   List<UniSquadPlayer> get starters {
     final list = players.where((p) => p.isStarter).toList();
     list.sort((a, b) {
-      final byPos = _posOrder(a.player.position)
-          .compareTo(_posOrder(b.player.position));
+      final byPos = _posOrder(
+        a.player.position,
+      ).compareTo(_posOrder(b.player.position));
       if (byPos != 0) return byPos;
       final bySlot = (a.slot ?? 999).compareTo(b.slot ?? 999);
       if (bySlot != 0) return bySlot;
@@ -170,8 +177,9 @@ class UniSquad {
   List<UniSquadPlayer> get bench {
     final list = players.where((p) => !p.isStarter).toList();
     list.sort((a, b) {
-      final byPos = _posOrder(a.player.position)
-          .compareTo(_posOrder(b.player.position));
+      final byPos = _posOrder(
+        a.player.position,
+      ).compareTo(_posOrder(b.player.position));
       if (byPos != 0) return byPos;
       final bySub = (a.subOrder ?? 99).compareTo(b.subOrder ?? 99);
       if (bySub != 0) return bySub;
@@ -183,8 +191,7 @@ class UniSquad {
   static int _createdKey(UniSquadPlayer p) =>
       p.createdAt?.millisecondsSinceEpoch ?? 0;
 
-  UniSquadPlayer? get captain =>
-      players.where((p) => p.isCaptain).firstOrNull;
+  UniSquadPlayer? get captain => players.where((p) => p.isCaptain).firstOrNull;
 
   UniSquadPlayer? get vice => players.where((p) => p.isVice).firstOrNull;
 
@@ -197,18 +204,20 @@ class UniSquad {
       bank: _d(j['bank'], 100),
       freeTransfers: _i(j['free_transfers'], 1),
       players: raw
-          .map((e) => UniSquadPlayer.fromJson((e as Map).cast<String, dynamic>()))
+          .map(
+            (e) => UniSquadPlayer.fromJson((e as Map).cast<String, dynamic>()),
+          )
           .toList(),
     );
   }
 
   static int _posOrder(String pos) => switch (pos) {
-        'GK' => 0,
-        'DEF' => 1,
-        'MID' => 2,
-        'FWD' => 3,
-        _ => 4,
-      };
+    'GK' => 0,
+    'DEF' => 1,
+    'MID' => 2,
+    'FWD' => 3,
+    _ => 4,
+  };
 }
 
 class UniGameweek {
@@ -233,14 +242,21 @@ class UniGameweek {
   bool get isLocked =>
       isFinished || transfersLocked || !deadline.isAfter(DateTime.now());
 
+  /// The gameweek is being played: its deadline has passed but it is not yet
+  /// scored. Points read from it are live/provisional.
+  bool get isLive => !isFinished && !deadline.isAfter(DateTime.now());
+
+  /// The open transfer window — the next gameweek managers are building for.
+  bool get isNextWindow => isCurrent && !isLive && !isFinished;
+
   factory UniGameweek.fromJson(Map<String, dynamic> j) => UniGameweek(
-        id: j['id'] as String,
-        number: _i(j['number']),
-        deadline: DateTime.parse(j['deadline'] as String).toLocal(),
-        isFinished: (j['is_finished'] ?? false) as bool,
-        isCurrent: (j['is_current'] ?? false) as bool,
-        transfersLocked: (j['transfers_locked'] ?? false) as bool,
-      );
+    id: j['id'] as String,
+    number: _i(j['number']),
+    deadline: DateTime.parse(j['deadline'] as String).toLocal(),
+    isFinished: (j['is_finished'] ?? false) as bool,
+    isCurrent: (j['is_current'] ?? false) as bool,
+    transfersLocked: (j['transfers_locked'] ?? false) as bool,
+  );
 }
 
 class UniFixture {
@@ -315,16 +331,16 @@ class UniPlayerStats {
   });
 
   factory UniPlayerStats.fromJson(Map<String, dynamic> j) => UniPlayerStats(
-        gameweekId: j['gameweek_id'] as String,
-        playerId: j['player_id'] as String,
-        minutes: _i(j['minutes']),
-        goals: _i(j['goals']),
-        assists: _i(j['assists']),
-        cleanSheet: (j['clean_sheet'] ?? false) as bool,
-        yellowCards: _i(j['yellow_cards']),
-        redCards: _i(j['red_cards']),
-        points: _i(j['points']),
-      );
+    gameweekId: j['gameweek_id'] as String,
+    playerId: j['player_id'] as String,
+    minutes: _i(j['minutes']),
+    goals: _i(j['goals']),
+    assists: _i(j['assists']),
+    cleanSheet: (j['clean_sheet'] ?? false) as bool,
+    yellowCards: _i(j['yellow_cards']),
+    redCards: _i(j['red_cards']),
+    points: _i(j['points']),
+  );
 }
 
 /// Season aggregates for the transfer market.
@@ -352,11 +368,7 @@ class UniGwSummary {
   final double? avgPoints;
   final int? topPoints;
 
-  const UniGwSummary({
-    required this.managers,
-    this.avgPoints,
-    this.topPoints,
-  });
+  const UniGwSummary({required this.managers, this.avgPoints, this.topPoints});
 }
 
 class UniTransfer {
@@ -383,16 +395,16 @@ class UniTransfer {
   });
 
   factory UniTransfer.fromJson(Map<String, dynamic> j) => UniTransfer(
-        id: j['id'] as String,
-        squadId: j['squad_id'] as String,
-        gameweekId: j['gameweek_id'] as String?,
-        playerOutId: j['player_out_id'] as String?,
-        playerInId: j['player_in_id'] as String,
-        priceOut: j['price_out'] == null ? null : _d(j['price_out']),
-        priceIn: _d(j['price_in']),
-        pointsHit: _i(j['points_hit']),
-        createdAt: DateTime.parse(j['created_at'] as String),
-      );
+    id: j['id'] as String,
+    squadId: j['squad_id'] as String,
+    gameweekId: j['gameweek_id'] as String?,
+    playerOutId: j['player_out_id'] as String?,
+    playerInId: j['player_in_id'] as String,
+    priceOut: j['price_out'] == null ? null : _d(j['price_out']),
+    priceIn: _d(j['price_in']),
+    pointsHit: _i(j['points_hit']),
+    createdAt: DateTime.parse(j['created_at'] as String),
+  );
 }
 
 class UniLeague {
@@ -411,12 +423,12 @@ class UniLeague {
   });
 
   factory UniLeague.fromJson(Map<String, dynamic> j) => UniLeague(
-        id: j['id'] as String,
-        name: (j['name'] ?? '') as String,
-        code: (j['code'] ?? '') as String,
-        isPrivate: (j['is_private'] ?? true) as bool,
-        ownerId: j['owner_id'] as String?,
-      );
+    id: j['id'] as String,
+    name: (j['name'] ?? '') as String,
+    code: (j['code'] ?? '') as String,
+    isPrivate: (j['is_private'] ?? true) as bool,
+    ownerId: j['owner_id'] as String?,
+  );
 }
 
 class UniLeagueMember {
@@ -433,11 +445,11 @@ class UniLeagueMember {
   });
 
   factory UniLeagueMember.fromJson(Map<String, dynamic> j) => UniLeagueMember(
-        id: j['id'] as String,
-        leagueId: j['league_id'] as String,
-        squadId: j['squad_id'] as String,
-        joinedAt: DateTime.parse(j['joined_at'] as String),
-      );
+    id: j['id'] as String,
+    leagueId: j['league_id'] as String,
+    squadId: j['squad_id'] as String,
+    joinedAt: DateTime.parse(j['joined_at'] as String),
+  );
 }
 
 class UniStanding {
@@ -458,13 +470,74 @@ class UniStanding {
   });
 
   factory UniStanding.fromJson(Map<String, dynamic> j) => UniStanding(
-        rank: _i(j['rank']),
-        rankChange: _i(j['rank_change']),
-        squadId: j['squad_id'] as String,
-        teamName: (j['team_name'] ?? '') as String,
-        gwPoints: _i(j['gw_points']),
-        totalPoints: _i(j['total_points']),
-      );
+    rank: _i(j['rank']),
+    rankChange: _i(j['rank_change']),
+    squadId: j['squad_id'] as String,
+    teamName: (j['team_name'] ?? '') as String,
+    gwPoints: _i(j['gw_points']),
+    totalPoints: _i(j['total_points']),
+  );
+}
+
+/// One player in a squad's frozen lineup for a past gameweek
+/// (`uni_squad_lineup` RPC — FPL-style immutable picks).
+class UniPick {
+  final String playerId;
+  final bool isStarter;
+  final bool isCaptain;
+  final bool isVice;
+  final int? slot;
+  final int? subOrder;
+  final double purchasePrice;
+
+  UniPick({
+    required this.playerId,
+    required this.isStarter,
+    required this.isCaptain,
+    required this.isVice,
+    this.slot,
+    this.subOrder,
+    required this.purchasePrice,
+  });
+
+  factory UniPick.fromJson(Map<String, dynamic> j) => UniPick(
+    playerId: j['player_id'] as String,
+    isStarter: (j['is_starter'] ?? false) as bool,
+    isCaptain: (j['is_captain'] ?? false) as bool,
+    isVice: (j['is_vice'] ?? false) as bool,
+    slot: j['slot'] == null ? null : _i(j['slot']),
+    subOrder: j['sub_order'] == null ? null : _i(j['sub_order']),
+    purchasePrice: _d(j['purchase_price']),
+  );
+}
+
+/// One gameweek a squad has a frozen lineup for, with the points it scored
+/// (`uni_squad_weeks` RPC).
+class UniSquadWeek {
+  final String gameweekId;
+  final int number;
+  final bool isFinished;
+  final int totalPoints;
+
+  /// True once the gameweek has been scored (stored); false means the points
+  /// shown are live/provisional while the matches are being played.
+  final bool isFinal;
+
+  UniSquadWeek({
+    required this.gameweekId,
+    required this.number,
+    required this.isFinished,
+    required this.totalPoints,
+    required this.isFinal,
+  });
+
+  factory UniSquadWeek.fromJson(Map<String, dynamic> j) => UniSquadWeek(
+    gameweekId: j['gameweek_id'] as String,
+    number: _i(j['number']),
+    isFinished: (j['is_finished'] ?? false) as bool,
+    totalPoints: _i(j['total_points']),
+    isFinal: (j['is_final'] ?? false) as bool,
+  );
 }
 
 class UniProfile {
@@ -483,12 +556,12 @@ class UniProfile {
   });
 
   factory UniProfile.fromJson(Map<String, dynamic> j) => UniProfile(
-        id: j['id'] as String,
-        username: (j['username'] ?? '') as String,
-        displayName: (j['display_name'] ?? '') as String,
-        batch: (j['batch'] ?? '') as String,
-        role: (j['role'] ?? 'manager') as String,
-      );
+    id: j['id'] as String,
+    username: (j['username'] ?? '') as String,
+    displayName: (j['display_name'] ?? '') as String,
+    batch: (j['batch'] ?? '') as String,
+    role: (j['role'] ?? 'manager') as String,
+  );
 }
 
 class UniPost {
