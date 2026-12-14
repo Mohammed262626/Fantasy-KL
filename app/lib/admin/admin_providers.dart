@@ -123,6 +123,72 @@ final adminPlayerStatsProvider = FutureProvider.family<
   };
 });
 
+// ------------------------------------------------------------------ News
+
+final adminPostsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('uni_posts')
+      .select('id, title, body, image_url, is_pinned, created_at')
+      .order('is_pinned', ascending: false)
+      .order('created_at', ascending: false);
+  return rows.map(Map<String, dynamic>.from).toList();
+});
+
+// --------------------------------------------------------------- Reports
+
+final adminReportsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('uni_reports')
+      .select(
+          'id, subject, message, email, app_version, platform, status, created_at, resolved_at')
+      .order('created_at', ascending: false);
+  return rows.map(Map<String, dynamic>.from).toList();
+});
+
+// -------------------------------------------------------------- Managers
+
+/// Managers (`profiles.role='manager'`), each flagged with `pending_reset`
+/// when a temporary password is still unused.
+final adminManagersProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('profiles')
+      .select('id, username, display_name, batch, role')
+      .eq('role', 'manager')
+      .order('display_name');
+  final managers = rows.map(Map<String, dynamic>.from).toList();
+  final ids = managers.map((m) => m['id'] as String).toList();
+  final pendingIds = <String>{};
+  if (ids.isNotEmpty) {
+    final pending = await Supabase.instance.client
+        .from('uni_password_resets')
+        .select('user_id')
+        .isFilter('used_at', null)
+        .inFilter('user_id', ids);
+    for (final r in pending) {
+      pendingIds.add(r['user_id'] as String);
+    }
+  }
+  for (final m in managers) {
+    m['pending_reset'] = pendingIds.contains(m['id']);
+  }
+  return managers;
+});
+
+/// Issues a one-time temporary password for a manager (server RPC).
+typedef AdminPasswordResetSender = Future<String> Function(String userId);
+
+final adminPasswordResetSenderProvider =
+    Provider<AdminPasswordResetSender>((ref) {
+  return (userId) async {
+    final value = await Supabase.instance.client
+        .rpc('uni_admin_reset_password', params: {'p_user_id': userId});
+    return (value as String?) ?? '';
+  };
+});
+
 /// Currently selected gameweek (shared by all sections).
 class SelectedGw extends Notifier<String?> {
   @override

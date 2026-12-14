@@ -8,7 +8,10 @@ import 'admin_providers.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/fixtures_page.dart';
 import 'pages/gameweeks_page.dart';
+import 'pages/managers_page.dart';
+import 'pages/news_page.dart';
 import 'pages/players_page.dart';
+import 'pages/reports_page.dart';
 import 'pages/stats_page.dart';
 
 class AdminApp extends StatelessWidget {
@@ -248,6 +251,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     'المباريات',
     'اللاعبون',
     'إدخال الإحصائيات',
+    'الأخبار',
+    'البلاغات',
+    'المدراء',
   ];
 
   static const _icons = [
@@ -256,6 +262,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
     Icons.sports_soccer,
     Icons.groups_outlined,
     Icons.assignment_outlined,
+    Icons.campaign_outlined,
+    Icons.flag_outlined,
+    Icons.manage_accounts_outlined,
   ];
 
   @override
@@ -267,6 +276,9 @@ class _AdminShellState extends ConsumerState<AdminShell> {
       FixturesPage(),
       PlayersPage(),
       StatsPage(),
+      NewsPage(),
+      ReportsPage(),
+      ManagersPage(),
     ];
 
     return Scaffold(
