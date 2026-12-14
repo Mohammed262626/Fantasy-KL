@@ -22,6 +22,13 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **إصدار v2.6.3 (2026-12-14)**: بُني APK الإصدار (`./tool/build_apk.sh full 2.6.3`، arm64،
+  23.9MB، versionCode `2063` / versionName `2.6.3`) ونُشر على GitHub
+  (`https://github.com/Mohammed262626/Fantasy-KL/releases/tag/v2.6.3`) بالملفّين
+  `uni-v2.6.3-arm64.apk` + `.sha256`
+  (`aacb429b6262b5d21e1d46787b5a416bc2f44a442ba9ed5ebcd0534486e94483`). هذا أول إصدار يحمل
+  الورشات الست + التخزين المؤقت/الترقيم + تغيير الأسعار + أيقونة الإشعار (كلّها بعد وسم
+  v2.6.2 الذي كان بناءً فقط). **لم يُطبَّق أي تغيير سعر حيّ ولم يُرسَل أي بثّ.**
 - **تغيير أسعار جماعي + إشعار «تغيّر السعر» (2026-12-14)**: `supabase/migrations/0064_uni_price_change.sql`
   (**مطبّق حيّاً**، نسخة `0064`).
   - نوع إشعار جديد `price_change` (تحديث `uni_notifications_kind_check`) + عمود
