@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/push.dart';
 import '../../l10n/app_strings.dart';
@@ -33,6 +34,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
 
     final posts = postsAsync.value ?? const <UniPost>[];
     final unread = posts.where((p) => !read.contains(p.id)).length;
+    final notifUnread = ref.watch(uniUnreadCountProvider).value ?? 0;
 
     return UniPage(
       title: s.t('Feed'),
@@ -42,6 +44,17 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ? '${s.t('All caught up')} · ${posts.length} ${s.t('posts')}'
               : '$unread ${s.t('unread')} · ${posts.length} ${s.t('posts')}'),
       actions: [
+        IconButton(
+          tooltip: s.t('Notifications'),
+          onPressed: () => context.push('/notifications'),
+          icon: Badge(
+            isLabelVisible: notifUnread > 0,
+            label: Text('$notifUnread'),
+            backgroundColor: Uni.warnDot,
+            child: Icon(Icons.notifications_none_rounded,
+                size: 21, color: Uni.dim),
+          ),
+        ),
         IconButton(
           tooltip: s.t('Mark all as read'),
           onPressed: unread == 0

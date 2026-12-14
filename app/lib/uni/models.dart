@@ -650,6 +650,56 @@ class UniPost {
   }
 }
 
+// ------------------------------------------------- Notifications (0059)
+
+/// One row of the manager's in-app inbox.
+///
+/// [kind] is one of `news`, `message`, `goal`, `red_card`, `result`; the server
+/// generates the rows (see migration 0059) and the app only reads them and
+/// marks them read.
+class UniNotification {
+  final String id;
+  final String kind;
+  final String title;
+  final String body;
+  final String? route;
+  final DateTime createdAt;
+  final DateTime? readAt;
+
+  UniNotification({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.body = '',
+    this.route,
+    required this.createdAt,
+    this.readAt,
+  });
+
+  bool get isRead => readAt != null;
+
+  factory UniNotification.fromJson(Map<String, dynamic> j) => UniNotification(
+        id: j['id'] as String,
+        kind: (j['kind'] ?? 'news') as String,
+        title: (j['title'] ?? '') as String,
+        body: (j['body'] ?? '') as String,
+        route: j['route'] as String?,
+        createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+        readAt: j['read_at'] == null
+            ? null
+            : DateTime.parse(j['read_at'] as String).toLocal(),
+      );
+}
+
+/// The five notification kinds, in display order, with their icon.
+const List<(String, IconData)> kUniNotificationKinds = [
+  ('news', Icons.campaign_outlined),
+  ('message', Icons.mark_email_unread_outlined),
+  ('goal', Icons.sports_soccer_outlined),
+  ('red_card', Icons.style_outlined),
+  ('result', Icons.emoji_events_outlined),
+];
+
 // ----------------------------------------------------- More > Status (0048)
 
 /// The manager's own line for one gameweek (`uni_manager_status`).

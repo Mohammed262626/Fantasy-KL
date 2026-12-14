@@ -488,6 +488,42 @@ final uniIsAdminProvider = FutureProvider<bool>((ref) async {
   return value == true;
 });
 
+// ------------------------------------------------------------ Notifications
+
+/// The manager's in-app inbox, newest first. RLS scopes it to the caller.
+final uniNotificationsProvider =
+    FutureProvider<List<UniNotification>>((ref) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_notifications')
+      .select()
+      .order('created_at', ascending: false)
+      .limit(100);
+  return rows
+      .map((j) => UniNotification.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
+
+/// How many inbox rows are still unread — drives the Feed badge.
+final uniUnreadCountProvider = FutureProvider<int>((ref) async {
+  final list = await ref.watch(uniNotificationsProvider.future);
+  return list.where((n) => !n.isRead).length;
+});
+
+/// Per-type delivery switches (server-side, so push honours them). A missing
+/// row means "on", matching the database default.
+final uniNotificationPrefsProvider =
+    FutureProvider<Map<String, bool>>((ref) async {
+  final row = await ref
+      .watch(uniDbProvider)
+      .from('uni_notification_prefs')
+      .select()
+      .maybeSingle();
+  return {
+    for (final k in kUniNotificationKinds) k.$1: ((row?[k.$1] as bool?) ?? true),
+  };
+});
+
 // ------------------------------------------------------------ More > Status
 
 /// The gameweek the Status tab describes: the latest finished one, falling

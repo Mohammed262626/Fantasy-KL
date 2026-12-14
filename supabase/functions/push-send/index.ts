@@ -9,6 +9,8 @@
 //   { "kind": "deadline-scan" }                       5-min timer: next GW in
 //                                                     both leagues, whichever
 //                                                     windows are due
+//   { "kind": "uni-notify-scan" }                     5-min timer: push the
+//                                                     university in-app inbox
 //   { "kind": "broadcast", "title": "…", "body": "…", "route": "/" }
 //
 // Secrets:
@@ -393,6 +395,65 @@ Deno.serve(async (req: Request) => {
         (row) => resultMessage(gw.number, pointsByUser.get(row.user_id) ?? 0),
       );
       return json({ ok: true, kind, gameweek: gw.number, ...summarise(targets.length, sent) });
+    }
+
+    // ---- uni-notify-scan: deliver the university in-app notifications that
+    // have not been pushed yet, honouring each manager's per-type switches.
+    // Called by the systemd timer (like deadline-scan); marking pushed_at keeps
+    // a repeat run a no-op.
+    if (kind === "uni-notify-scan") {
+      const { data: rows, error } = await db
+        .from("uni_notifications")
+        .select("id, user_id, kind, title, body, route")
+        .is("pushed_at", null)
+        .order("created_at", { ascending: true })
+        .limit(200);
+      if (error) return json({ error: error.message }, 500);
+
+      const pending = (rows ?? []) as any[];
+      if (pending.length === 0) return json({ ok: true, kind, sent: 0 });
+
+      const { data: prefRows } = await db
+        .from("uni_notification_prefs").select("*");
+      const prefsByUser = new Map<string, Record<string, boolean>>();
+      for (const p of (prefRows ?? []) as any[]) prefsByUser.set(p.user_id, p);
+
+      const { data: tokenRows } = await db
+        .from("device_tokens").select("token, user_id");
+      const tokensByUser = new Map<string, string[]>();
+      for (const t of (tokenRows ?? []) as any[]) {
+        const list = tokensByUser.get(t.user_id) ?? [];
+        list.push(t.token);
+        tokensByUser.set(t.user_id, list);
+      }
+
+      const handled: string[] = [];
+      let sent = 0;
+      let muted = 0;
+      for (const n of pending) {
+        const pref = prefsByUser.get(n.user_id);
+        const enabled = !pref || pref[n.kind] !== false;
+        const tokens = tokensByUser.get(n.user_id) ?? [];
+        if (enabled && tokens.length > 0) {
+          await sendToTokens(
+            db,
+            tokens.map((token) => ({ token, user_id: n.user_id })),
+            () => ({ title: n.title, body: n.body ?? "", route: n.route ?? "/" }),
+          );
+          sent++;
+        } else if (!enabled) {
+          muted++;
+        }
+        handled.push(n.id);
+      }
+
+      if (handled.length > 0) {
+        await db
+          .from("uni_notifications")
+          .update({ pushed_at: new Date().toISOString() })
+          .in("id", handled);
+      }
+      return json({ ok: true, kind, pending: pending.length, sent, muted });
     }
 
     // ---- broadcast

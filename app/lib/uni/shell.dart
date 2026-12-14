@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/app_strings.dart';
+import 'providers.dart';
 import 'theme.dart';
 import 'update/update_banner.dart';
 
@@ -33,6 +34,7 @@ class UniShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasUpdate =
         ref.watch(uniPendingUpdateProvider).asData?.value != null;
+    final notifUnread = ref.watch(uniUnreadCountProvider).value ?? 0;
 
     return Scaffold(
       backgroundColor: Uni.bg,
@@ -56,6 +58,7 @@ class UniShell extends ConsumerWidget {
       ),
       bottomNavigationBar: UniBottomNav(
         currentIndex: navigationShell.currentIndex,
+        unread: notifUnread,
         onTap: (i) => navigationShell.goBranch(
           i,
           initialLocation: i == navigationShell.currentIndex,
@@ -80,10 +83,14 @@ class UniBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.unread = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+
+  /// Unread notification count shown on the Feed tab.
+  final int unread;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +123,7 @@ class UniBottomNav extends StatelessWidget {
                         label: kUniNavItems[i].$2,
                         icon: kUniNavItems[i].$3,
                         active: currentIndex == i,
+                        badge: kUniNavItems[i].$1 == '/feed' ? unread : 0,
                         onTap: () => onTap(i),
                       ),
                     ),
@@ -135,12 +143,14 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.active,
     required this.onTap,
+    this.badge = 0,
   });
 
   final String label;
   final IconData icon;
   final bool active;
   final VoidCallback onTap;
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +181,32 @@ class _NavItem extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: color),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  if (badge > 0)
+                    Positioned(
+                      top: -5,
+                      right: -7,
+                      child: Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        constraints: const BoxConstraints(minWidth: 15),
+                        decoration: BoxDecoration(
+                          color: Uni.warnDot,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          badge > 9 ? '9+' : '$badge',
+                          textAlign: TextAlign.center,
+                          style: Uni.num(8.5,
+                              color: Colors.white, weight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 3),
               Text(
                 s.t(label),

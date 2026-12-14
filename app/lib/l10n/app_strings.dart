@@ -519,6 +519,15 @@ class AppStrings {
     'Quiet hours': 'ساعات الهدوء',
     'Silence alerts between 22:00 and 08:00.':
         'إسكات التنبيهات بين 22:00 و08:00.',
+    'Notifications': 'الإشعارات',
+    'Notification settings': 'إعدادات الإشعارات',
+    'Mark all read': 'تعليم الكل كمقروء',
+    'No notifications yet': 'لا توجد إشعارات بعد',
+    'News, messages and results': 'أخبار ورسائل ونتائج',
+    'News, results and match events will appear here.':
+        'ستظهر هنا الأخبار والنتائج وأحداث المباريات.',
+    'Messages': 'رسائل',
+    'Results': 'النتائج',
     'PINNED': 'مثبّت',
 
     // ---- splash / update ----

@@ -11,6 +11,9 @@
 #      whichever reminder windows (24h / 1h before the deadline) have become due.
 #      De-duplication lives server-side in app.push_marks, so running this often
 #      is harmless.
+#   3. Asks push-send to deliver the university in-app notifications (news,
+#      messages, goals, red cards, results) that have not been pushed yet.
+#      `pushed_at` makes a repeat run a no-op.
 #
 # The shared secret is read from the functions env file; the public HTTPS
 # endpoint is fronted by Kong, same as publish-gameweek uses internally.
@@ -35,3 +38,9 @@ curl -fsS -X POST "$URL/push-send" \
   -H 'Content-Type: application/json' \
   -H "x-kamsa-secret: $SECRET" \
   -d '{"kind":"deadline-scan"}'
+
+# 3. university in-app notification pushes
+curl -fsS -X POST "$URL/push-send" \
+  -H 'Content-Type: application/json' \
+  -H "x-kamsa-secret: $SECRET" \
+  -d '{"kind":"uni-notify-scan"}'
