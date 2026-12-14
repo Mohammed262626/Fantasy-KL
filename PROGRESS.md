@@ -13,6 +13,28 @@
 
 ## ما تم
 
+- **إصلاح عاجل: «تغيير القائد لا يعمل» — وكل الكتابات في تطبيق الجامعة (2026-12-14، `0056`
+  مطبّق حيّاً)**: العَرَض الذي أبلغ عنه المستخدم: تغيير القائد (وأيضاً حفظ التشكيلة، الانتقالات،
+  وزر «احتساب الجولة» في لوحة الإدارة) يفشل عبر التطبيق الحقيقي. **السبب الجذري**: كل هذه
+  المسارات تنادي `uni_assert_editable()` → `uni_advance_gameweeks()`، وهذه الدالة كانت تنفّذ
+  جملتي UPDATE **بلا WHERE**:
+  `update uni_gameweeks set is_current = (id = v_new_id);` و
+  `update uni_squads set free_transfers = least(5, free_transfers + 1);`.
+  PostgREST يتصل بدور `authenticator` الذي يُحمِّل مكتبة **`safeupdate`** (من `pg_roles.rolconfig`:
+  `supautils, safeupdate`)، وهي ترفض أي UPDATE/DELETE بلا WHERE — حتى داخل دالة SECURITY DEFINER.
+  فتظهر `21000 "UPDATE requires a WHERE clause"` قبل أن تُنفَّذ أي كتابة. القراءات سليمة، ولهذا
+  بدا التطبيق حيّاً. لم يُكتشف سابقاً لأن `psql` (superuser) لا يُحمِّل `safeupdate`، فالعطل يظهر
+  عبر HTTP فقط. **الإصلاح** (`supabase/migrations/0056_uni_advance_gameweeks_safeupdate.sql`):
+  إعادة إنشاء الدالة بجملتي WHERE حقيقيتين ومُحافظتين على نفس النتيجة النهائية:
+  `where is_current is distinct from (id = v_new_id)` و`where free_transfers < 5`.
+  مسحٌ لكل دوال `public`/`app` (وكل المخططات غير النظامية) أكّد أن `uni_advance_gameweeks`
+  **هي الوحيدة** ذات DML بلا WHERE، فالـmigration الواحد يغلق المشكلة كلها. لا يحتاج بناء تطبيق
+  (خادمي). **تحقّق حيّ عبر HTTP**: `uni_advance_gameweeks` و`uni_set_lineup` صارا 204، وتغيير قائد
+  فعلي (swap ثم استرجاع الأصل) ثبَت في القاعدة، والتحقق ما زال يعمل (`captain_not_starting`)،
+  ورصيد الانتقالات لم يتغيّر (1..4، 96 فريقاً)، وGW2 ما زال الحالي. محرّر مباريات الأدمن غير
+  متأثّر (يستعمل `app.is_admin()` لا `uni_assert_editable`). نسخة احتياطية:
+  `backups/pre_0056_20261214_063725.dump`.
+
 - **إصدار v2.6.0 (2026-12-14)**: نُشر على GitHub (و`latest-release` تُرجِع `2.6.0`) مع
   `uni-v2.6.0-arm64.apk` (23,666,407 بايت، بصمة `886ab83d…`) و`.sha256`. أُرسل إشعاران
   («تحديث جديد قريباً» ثم «تحديث متوفر» لمسار `/update`): **95 جهازاً، 0 فشل** (بعد `0055`
