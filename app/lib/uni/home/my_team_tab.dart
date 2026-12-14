@@ -511,6 +511,15 @@ class _MyTeamTabState extends ConsumerState<MyTeamTab> {
                           '${opp == null ? '' : ' · vs ${opp.shortName} (${opp.home ? 'H' : 'A'})'}',
                           style: Uni.body(11, color: Uni.dim),
                         ),
+                        if (sp.player.hasFlag) ...[
+                          const SizedBox(height: 6),
+                          UniAvailabilityLine(
+                            status: sp.player.status,
+                            reason: sp.player.availabilityReason,
+                            returnGameweek: sp.player.returnGameweek,
+                            textSize: 11,
+                          ),
+                        ],
                       ],
                     ),
                   ),

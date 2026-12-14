@@ -799,6 +799,9 @@ class AppStrings {
     'Load more': 'المزيد',
     'Newly added players': 'لاعبون مضافون حديثاً',
     'Doubtful': 'مشكوك',
+    'Injured': 'مصاب',
+    'Suspended': 'موقوف',
+    'Back for GW': 'يعود في الجولة',
     'Nothing here yet.': 'لا يوجد شيء بعد.',
     'Could not load this card.': 'تعذّر تحميل هذه البطاقة.',
     'Match day': 'يوم المباريات',
@@ -810,6 +813,13 @@ class AppStrings {
     'Members': 'الأعضاء',
     'Value': 'القيمة',
     'Injury status': 'حالة الإصابة',
+    'Reason (optional)': 'السبب (اختياري)',
+    'Return gameweek (optional)': 'جولة العودة (اختياري)',
+    'e.g. Hamstring injury': 'مثال: إصابة في العضلة الخلفية',
+    'e.g. 5': 'مثال: 5',
+    'Suspend this player for the next gameweek?':
+        'إيقاف هذا اللاعب للجولة القادمة؟',
+    'Set suspended': 'تعيينه موقوفاً',
     'News (optional)': 'الخبر (اختياري)',
     'e.g. Hamstring — 75% chance of playing':
         'مثال: إصابة في العضلة الخلفية — فرصة اللعب 75%',

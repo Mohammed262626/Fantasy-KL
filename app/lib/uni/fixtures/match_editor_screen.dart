@@ -1033,7 +1033,10 @@ class _EventSheetState extends ConsumerState<_EventSheet> {
           context,
           s.t(widget.editing == null ? 'Event added.' : 'Event updated.'),
         );
-        Navigator.of(context).pop(true);
+        if (widget.editing == null && _kind == 'red') {
+          await _offerBan(s);
+        }
+        if (mounted) Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (mounted) {
@@ -1045,6 +1048,28 @@ class _EventSheetState extends ConsumerState<_EventSheet> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// A red card *suggests* a ban, but never blocks: the admin is offered the
+  /// suspension here and can always set it later in Teams &amp; players.
+  Future<void> _offerBan(AppStrings s) async {
+    final player = _playerId;
+    if (player == null) return;
+    final ok = await showUniConfirm(
+      context,
+      title: s.t('Red card'),
+      message: s.t('Suspend this player for the next gameweek?'),
+      confirmLabel: s.t('Set suspended'),
+    );
+    if (!ok || !mounted) return;
+    try {
+      await ref
+          .read(uniDbProvider)
+          .from('uni_players')
+          .update({'status': 'suspended'}).eq('id', player);
+    } catch (_) {
+      // Warn-only: a failed nudge must not stop the admin from publishing.
     }
   }
 

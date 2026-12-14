@@ -359,6 +359,15 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 ' · GW${gw.number}${bench ? ' · bench' : ''}',
                 style: Uni.body(11, color: Uni.dim),
               ),
+              if (sp.player.hasFlag) ...[
+                const SizedBox(height: 6),
+                UniAvailabilityLine(
+                  status: sp.player.status,
+                  reason: sp.player.availabilityReason,
+                  returnGameweek: sp.player.returnGameweek,
+                  textSize: 11,
+                ),
+              ],
               const SizedBox(height: 12),
               for (final row in rows)
                 Padding(

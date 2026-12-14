@@ -58,6 +58,157 @@ void showUniToast(
   );
 }
 
+/// The availability vocabulary, shared by the app and the database.
+///
+/// Mirrors `public.uni_player_status_code` / `uni_player_status_rank`:
+/// `available` → `doubtful` → `injured` → `suspended` → `unavailable`.
+const uniAvailabilityStatuses = <String>[
+  'available',
+  'doubtful',
+  'injured',
+  'suspended',
+  'unavailable',
+];
+
+/// Short code shown on a shirt badge: S / I / D / OUT (OK when available).
+String uniStatusCode(String status) => switch (status) {
+  'suspended' => 'S',
+  'injured' => 'I',
+  'doubtful' => 'D',
+  'unavailable' => 'OUT',
+  _ => 'OK',
+};
+
+/// The colour an availability state renders in, wherever it appears.
+Color uniStatusColor(String status) => switch (status) {
+  'suspended' => Uni.warnDot,
+  'injured' => Uni.warn,
+  'unavailable' => Uni.warnDot,
+  'doubtful' => Uni.amber,
+  _ => Uni.green,
+};
+
+/// The icon an availability state renders with (icon + reason everywhere).
+IconData uniStatusIcon(String status) => switch (status) {
+  'suspended' => Icons.gavel_rounded,
+  'injured' => Icons.medical_services_rounded,
+  'unavailable' => Icons.cancel_rounded,
+  'doubtful' => Icons.warning_amber_rounded,
+  _ => Icons.check_circle_rounded,
+};
+
+/// Localised label for an availability state.
+String uniStatusLabel(AppStrings s, String status) => switch (status) {
+  'suspended' => s.t('Suspended'),
+  'injured' => s.t('Injured'),
+  'unavailable' => s.t('Unavailable'),
+  'doubtful' => s.t('Doubtful'),
+  _ => s.t('Available'),
+};
+
+/// Small pill showing a player's availability code in its state colour.
+///
+/// Used on shirt overlays and compact rows. Nothing is drawn for fully
+/// available players, so callers can drop it in unconditionally.
+class UniStatusBadge extends StatelessWidget {
+  const UniStatusBadge({
+    super.key,
+    required this.status,
+    this.width = 18,
+    this.height = 18,
+    this.fontSize,
+  });
+
+  final String status;
+  final double width;
+  final double height;
+  final double? fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'available') return const SizedBox.shrink();
+    final color = uniStatusColor(status);
+    final code = uniStatusCode(status);
+    return Container(
+      width: code.length > 1 ? null : width,
+      height: height,
+      padding: code.length > 1
+          ? const EdgeInsets.symmetric(horizontal: 4)
+          : null,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(height / 2),
+        border: Border.all(color: Uni.bg, width: 1.2),
+      ),
+      child: Text(
+        code,
+        style: Uni.num(
+          fontSize ?? (height * 0.5).clamp(6.5, 11).toDouble(),
+          color: Colors.white,
+          weight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+/// One-line availability readout: icon + label + reason (+ return gameweek).
+///
+/// The brief asks for "icon + reason everywhere" and for the app to warn
+/// rather than block, so this is purely informational.
+class UniAvailabilityLine extends StatelessWidget {
+  const UniAvailabilityLine({
+    super.key,
+    required this.status,
+    this.reason,
+    this.returnGameweek,
+    this.textSize = 10,
+    this.alignEnd = false,
+  });
+
+  final String status;
+  final String? reason;
+  final int? returnGameweek;
+  final double textSize;
+  final bool alignEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    if (status == 'available' &&
+        (reason == null || reason!.trim().isEmpty) &&
+        returnGameweek == null) {
+      return const SizedBox.shrink();
+    }
+    final s = AppStrings.of(context);
+    final color = uniStatusColor(status);
+    final detail = <String>[
+      if (reason != null && reason!.trim().isNotEmpty) reason!.trim(),
+      if (returnGameweek != null) '${s.t('Back for GW')} $returnGameweek',
+    ].join(' · ');
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment:
+          alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: [
+        Icon(uniStatusIcon(status), size: textSize + 2, color: color),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            detail.isEmpty
+                ? uniStatusLabel(s, status)
+                : '${uniStatusLabel(s, status)} · $detail',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+            style: Uni.body(textSize, color: color, weight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A modal sheet that becomes a centred card on wide screens (≥700px).
 ///
 /// Below 700px it is a normal bottom sheet; at or above it renders a floating

@@ -965,11 +965,7 @@ class _NewsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final statusLabel = switch (item.status) {
-      'doubtful' => s.t('Doubtful'),
-      'unavailable' => s.t('Unavailable'),
-      _ => s.t('Available'),
-    };
+    final reason = item.reason;
     return _PlayerTile(
       player: UniStatusPlayer(
         playerId: item.playerId,
@@ -979,19 +975,22 @@ class _NewsRow extends StatelessWidget {
       ),
       status: item.status,
       trailing: SizedBox(
-        width: 132,
+        width: 150,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(statusLabel, style: Uni.num(10.5, color: _statusColor(item.status))),
-            if ((item.news ?? '').trim().isNotEmpty) ... [
+            Text(
+              uniStatusLabel(s, item.status),
+              style: Uni.num(10.5, color: uniStatusColor(item.status)),
+            ),
+            if (reason != null || item.returnGameweek != null) ...[
               const SizedBox(height: 3),
-              Text(
-                item.news!.trim(),
-                maxLines: 3,
-                textAlign: TextAlign.end,
-                overflow: TextOverflow.ellipsis,
-                style: Uni.body(10, color: Uni.dim),
+              UniAvailabilityLine(
+                status: item.status,
+                reason: reason,
+                returnGameweek: item.returnGameweek,
+                textSize: 10,
+                alignEnd: true,
               ),
             ],
           ],
@@ -999,12 +998,6 @@ class _NewsRow extends StatelessWidget {
       ),
     );
   }
-
-  static Color _statusColor(String status) => switch (status) {
-    'doubtful' => Uni.amber,
-    'unavailable' => Uni.red,
-    _ => Uni.green,
-  };
 }
 
 // -------------------------------------------------------------- shirt tile
@@ -1061,17 +1054,15 @@ class _Shirt extends StatelessWidget {
               ),
             ),
           ),
-          if (status == 'doubtful')
+          if (status != 'available')
             Positioned(
               top: -4,
               right: -5,
-              child: Icon(Icons.warning_amber_rounded, size: 14, color: Uni.amber),
-            ),
-          if (status == 'unavailable')
-            Positioned(
-              top: -4,
-              right: -5,
-              child: Icon(Icons.cancel_rounded, size: 14, color: Uni.red),
+              child: Icon(
+                uniStatusIcon(status),
+                size: 14,
+                color: uniStatusColor(status),
+              ),
             ),
           if (star)
             Positioned(

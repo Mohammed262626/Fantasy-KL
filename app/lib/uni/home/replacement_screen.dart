@@ -6,6 +6,7 @@ import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 enum _Sort {
   price('Price'),
@@ -357,6 +358,11 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                           _tag('B${p.batch}', Uni.blue),
                           const SizedBox(width: 4),
                           _tag(p.position, Uni.green),
+                          if (p.hasFlag) ...[
+                            const SizedBox(width: 4),
+                            _tag(uniStatusCode(p.status),
+                                uniStatusColor(p.status)),
+                          ],
                           if (reason != null) ...[
                             const SizedBox(width: 4),
                             Flexible(
@@ -368,6 +374,15 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
                           ],
                         ],
                       ),
+                      if (p.hasFlag && p.availabilityReason != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          p.availabilityReason!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Uni.body(8.5, color: uniStatusColor(p.status)),
+                        ),
+                      ],
                     ],
                   ),
                 ),

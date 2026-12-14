@@ -9,6 +9,7 @@ import '../../l10n/app_strings.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 enum PitchMode { opponent, points, price }
 
@@ -296,6 +297,15 @@ class UniPitch extends StatelessWidget {
                             color: Uni.onAccent)),
                   ),
                 ),
+              if (p.hasFlag)
+                Positioned(
+                  bottom: -1,
+                  right: 0,
+                  child: UniStatusBadge(
+                    status: p.status,
+                    height: (badge * 0.8).clamp(12, 18).toDouble(),
+                  ),
+                ),
             ],
           ),
         ),
@@ -350,6 +360,16 @@ class UniPitch extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Uni.num((tileW * 0.1).clamp(5.5, 8).toDouble(),
                     color: Colors.white)),
+          ),
+        if (p.hasFlag && !isOut)
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: UniAvailabilityLine(
+              status: p.status,
+              reason: p.availabilityReason,
+              returnGameweek: p.returnGameweek,
+              textSize: (tileW * 0.14).clamp(6.5, 9.5).toDouble(),
+            ),
           ),
       ],
     );

@@ -193,18 +193,20 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
                       const SizedBox(width: 4),
                       Text(_t('OFF'), style: Uni.num(7, color: Uni.warn)),
                     ],
-                    if (p.isDoubtful || p.isUnavailable) ...[
+                    if (p.hasFlag) ...[
                       const SizedBox(width: 4),
                       Text(
-                        p.isDoubtful ? 'D' : 'OUT',
-                        style: Uni.num(7,
-                            color: p.isDoubtful ? Uni.amber : Uni.warn),
+                        p.statusCode,
+                        style: Uni.num(7, color: uniStatusColor(p.status)),
                       ),
                     ],
                   ],
                 ),
                 Text(
-                  'B${_batchOf(p.club)} · £${p.price.toStringAsFixed(1)}m',
+                  'B${_batchOf(p.club)} · £${p.price.toStringAsFixed(1)}m'
+                  '${p.availabilityReason == null ? '' : ' · ${p.availabilityReason}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Uni.body(9, color: Uni.dim),
                 ),
               ],
@@ -316,6 +318,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
   late final TextEditingController _name;
   late final TextEditingController _price;
   late final TextEditingController _news;
+  late final TextEditingController _note;
+  late final TextEditingController _returnGw;
   late String _position;
   late String _clubId;
   late bool _active;
@@ -331,6 +335,9 @@ class _PlayerDialogState extends State<_PlayerDialog> {
     _price = TextEditingController(
         text: (p?.price ?? 5.0).toStringAsFixed(1));
     _news = TextEditingController(text: p?.news ?? '');
+    _note = TextEditingController(text: p?.statusNote ?? '');
+    _returnGw =
+        TextEditingController(text: p?.returnGameweek?.toString() ?? '');
     _position = p?.position ?? 'MID';
     _clubId = p?.clubId ?? widget.clubs.first.id;
     _active = p?.isActive ?? true;
@@ -342,6 +349,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
     _name.dispose();
     _price.dispose();
     _news.dispose();
+    _note.dispose();
+    _returnGw.dispose();
     super.dispose();
   }
 
@@ -381,6 +390,10 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         return;
       }
       final news = _news.text.trim();
+      final note = _note.text.trim();
+      final gw = _status == 'available'
+          ? null
+          : int.tryParse(_returnGw.text.trim());
       Navigator.of(context).pop({
         'name': name,
         'club_id': _clubId,
@@ -389,6 +402,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         'is_active': _active,
         'status': _status,
         'news': news.isEmpty ? null : news,
+        'status_note': note.isEmpty ? null : note,
+        'return_gameweek': gw,
       });
     } on PostgrestException {
       if (mounted) {
@@ -461,15 +476,36 @@ class _PlayerDialogState extends State<_PlayerDialog> {
             decoration: InputDecoration(labelText: s.t('Injury status')),
             dropdownColor: Uni.surface2,
             items: [
-              DropdownMenuItem(
-                  value: 'available', child: Text(s.t('Available'))),
-              DropdownMenuItem(
-                  value: 'doubtful', child: Text(s.t('Doubtful'))),
-              DropdownMenuItem(
-                  value: 'unavailable', child: Text(s.t('Unavailable'))),
+              for (final st in uniAvailabilityStatuses)
+                DropdownMenuItem(
+                    value: st, child: Text(uniStatusLabel(s, st))),
             ],
             onChanged: (v) => setState(() => _status = v ?? _status),
           ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _note,
+            maxLines: 2,
+            maxLength: 200,
+            style: Uni.body(13),
+            decoration: InputDecoration(
+              labelText: s.t('Reason (optional)'),
+              hintText: s.t('e.g. Hamstring injury'),
+              counterText: '',
+            ),
+          ),
+          if (_status != 'available') ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _returnGw,
+              keyboardType: TextInputType.number,
+              style: Uni.body(13),
+              decoration: InputDecoration(
+                labelText: s.t('Return gameweek (optional)'),
+                hintText: s.t('e.g. 5'),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           TextField(
             controller: _news,

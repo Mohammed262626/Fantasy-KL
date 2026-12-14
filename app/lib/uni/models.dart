@@ -55,9 +55,16 @@ class UniPlayer {
   final String? photoUrl;
   final bool isActive;
 
-  /// availability / injury news ('available' | 'doubtful' | 'unavailable').
+  /// availability / injury news:
+  /// 'available' | 'doubtful' | 'injured' | 'suspended' | 'unavailable'.
   final String status;
   final String? news;
+
+  /// Short reason shown next to the badge (e.g. "Hamstring").
+  final String? statusNote;
+
+  /// Expected return gameweek number (null = no date known).
+  final int? returnGameweek;
   final UniClub? club;
 
   UniPlayer({
@@ -71,6 +78,8 @@ class UniPlayer {
     this.isActive = true,
     this.status = 'available',
     this.news,
+    this.statusNote,
+    this.returnGameweek,
     this.club,
   });
 
@@ -78,6 +87,37 @@ class UniPlayer {
 
   bool get isDoubtful => status == 'doubtful';
   bool get isUnavailable => status == 'unavailable';
+  bool get isInjured => status == 'injured';
+  bool get isSuspended => status == 'suspended';
+
+  /// True whenever the player carries a problem flag (not fully available).
+  bool get hasFlag => status != 'available';
+
+  /// Shirt badge code: S / I / D / OUT (OK when available). Mirrors
+  /// `public.uni_player_status_code` on the server.
+  String get statusCode => switch (status) {
+        'suspended' => 'S',
+        'injured' => 'I',
+        'doubtful' => 'D',
+        'unavailable' => 'OUT',
+        _ => 'OK',
+      };
+
+  /// The reason line to show under a badge: the admin note, falling back to
+  /// the free-text news, plus the return gameweek when known.
+  String? get availabilityReason {
+    final reason = (statusNote?.trim().isNotEmpty ?? false)
+        ? statusNote!.trim()
+        : (news?.trim().isNotEmpty ?? false)
+            ? news!.trim()
+            : null;
+    if (returnGameweek != null) {
+      return reason == null
+          ? 'GW$returnGameweek'
+          : '$reason · GW$returnGameweek';
+    }
+    return reason;
+  }
 
   String get positionShort => position;
 
@@ -102,6 +142,8 @@ class UniPlayer {
       isActive: (j['is_active'] ?? true) as bool,
       status: (j['status'] ?? 'available') as String,
       news: j['news'] as String?,
+      statusNote: j['status_note'] as String?,
+      returnGameweek: (j['return_gameweek'] as num?)?.toInt(),
       club: clubJson is Map<String, dynamic>
           ? UniClub.fromJson(clubJson)
           : null,
@@ -819,6 +861,12 @@ class UniNewsItem {
   final String status;
   final String? news;
 
+  /// Short reason from the admin (`status_note`).
+  final String? statusNote;
+
+  /// Expected return gameweek number, when known.
+  final int? returnGameweek;
+
   UniNewsItem({
     required this.playerId,
     required this.name,
@@ -826,6 +874,8 @@ class UniNewsItem {
     required this.clubShort,
     required this.status,
     this.news,
+    this.statusNote,
+    this.returnGameweek,
   });
 
   factory UniNewsItem.fromJson(Map<String, dynamic> j) => UniNewsItem(
@@ -835,7 +885,18 @@ class UniNewsItem {
     clubShort: (j['club_short'] ?? '') as String,
     status: (j['status'] ?? 'available') as String,
     news: j['news'] as String?,
+    statusNote: j['status_note'] as String?,
+    returnGameweek: (j['return_gameweek'] as num?)?.toInt(),
   );
+
+  /// The reason to show under the badge: the admin note, falling back to the
+  /// free-text news.
+  String? get reason {
+    final note = statusNote?.trim();
+    if (note != null && note.isNotEmpty) return note;
+    final n = news?.trim();
+    return (n != null && n.isNotEmpty) ? n : null;
+  }
 }
 
 // ----------------------------------------------------------------- match layer
