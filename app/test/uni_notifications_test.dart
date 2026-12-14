@@ -78,6 +78,24 @@ void main() {
     expect(find.text('Results'), findsOneWidget);
   });
 
+  testWidgets('the update kind is offered and rendered', (tester) async {
+    await _pumpScreen(tester, items: [
+      _n('1', 'update', 'Update 2.6.3 available',
+          body: 'A new version is ready. Tap to update.'),
+    ]);
+
+    // The inbox renders the row with the stored title.
+    expect(find.text('Update 2.6.3 available'), findsOneWidget);
+
+    // Settings offer a mute switch for it, labelled in the active locale.
+    await tester.tap(find.byTooltip('Notification settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('App updates'), findsOneWidget);
+
+    expect(uniNotificationLabel('update'), 'App updates');
+    expect(uniNotificationIcon('update'), isNotNull);
+  });
+
   testWidgets('the nav badge shows the unread count on the Feed tab',
       (tester) async {
     await tester.pumpWidget(

@@ -699,6 +699,7 @@ const List<(String, IconData)> kUniNotificationKinds = [
   ('red_card', Icons.style_outlined),
   ('result', Icons.emoji_events_outlined),
   ('price_change', Icons.trending_up_rounded),
+  ('update', Icons.system_update_alt_rounded),
 ];
 
 // ----------------------------------------------------- More > Status (0048)

@@ -168,6 +168,7 @@ String uniNotificationLabel(String kind) => switch (kind) {
       'red_card' => 'Red cards',
       'result' => 'Results',
       'price_change' => 'Price changes',
+      'update' => 'App updates',
       _ => 'Notifications',
     };
 
@@ -179,6 +180,7 @@ Color uniNotificationColor(String kind) => switch (kind) {
       'red_card' => Uni.red,
       'result' => Uni.accent,
       'price_change' => Uni.green,
+      'update' => Uni.blue,
       _ => Uni.accent,
     };
 
@@ -189,6 +191,7 @@ IconData uniNotificationIcon(String kind) => switch (kind) {
       'red_card' => Icons.style_outlined,
       'result' => Icons.emoji_events_outlined,
       'price_change' => Icons.trending_up_rounded,
+      'update' => Icons.system_update_alt_rounded,
       _ => Icons.notifications_none_rounded,
     };
 

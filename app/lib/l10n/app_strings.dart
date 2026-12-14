@@ -252,6 +252,7 @@ class AppStrings {
     // ---- price change (0064) ----
     'Price change': 'تغيير الأسعار',
     'Price changes': 'تغيّرات الأسعار',
+    'App updates': 'تحديثات التطبيق',
     'Raise every active player by a percentage.':
         'ارفع سعر كل لاعب نشط بنسبة مئوية.',
     'Prices are capped at 15.0m and every manager is notified.':
