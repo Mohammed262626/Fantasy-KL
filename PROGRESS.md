@@ -22,6 +22,29 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **تغيير أسعار جماعي + إشعار «تغيّر السعر» (2026-12-14)**: `supabase/migrations/0064_uni_price_change.sql`
+  (**مطبّق حيّاً**، نسخة `0064`).
+  - نوع إشعار جديد `price_change` (تحديث `uni_notifications_kind_check`) + عمود
+    `price_change boolean default true` في `uni_notification_prefs` + تحديث قائمة
+    `uni_set_notification_pref` المسموحة. `push-send` يقرأ التفضيلات بالأعمدة تلقائياً فلا
+    يحتاج تعديلاً.
+  - RPC جديد `public.uni_admin_apply_price_change(p_percent numeric)` (للمشرف فقط): يرفض ما
+    خارج **5–20%**، يرفع سعر كل لاعب **نشط** بالنسبة المختارة، **يقصّ عند سقف 15.0**،
+    ويسجّل الفرق في `price_change` (يظهر في الملعب)، ثم يُشعر كل مالك تشكيلة **مرة واحدة**
+    عبر `app.uni_notify_managers('price_change', …)` (مفتاح دفعة فريد). يُعيد عدد اللاعبين
+    المتأثّرين. **لا يغيّر الأسعار تلقائياً** — القرار في يد المشرف من الواجهة.
+  - التطبيق: زر **Price change** في Admin › Teams & players يفتح ورقة فيها شريط تمرير
+    **5–20%** + تأكيد قبل التنفيذ (`admin_players_tab.dart`). أيقونة/لون/تسمية النوع الجديد
+    في `models.dart` + `notifications_screen.dart`، ونصوص عربية في `app_strings.dart`.
+  - **أيقونة الإشعار صارت شعار التطبيق**: أُضيف `@drawable/ic_notification` (نسخة بيضاء
+    أحادية من شعار KaMSA بكل الكثافات mdpi…xxxhdpi) + `com.google.firebase.messaging.default_notification_icon`
+    في `AndroidManifest.xml`، وصارت الإشعارات المحلية (`core/notifications.dart`) تستخدم
+    الأيقونة الجديدة بدل `@mipmap/ic_launcher`.
+  - **الفحوص**: pgTAP `supabase/tests/uni_price_change_test.sql` (**15/15**: منع المدير
+    العادي، رفض ما خارج 5–20%، الحساب الدقيق، القص عند 15.0، إشعار واحد لكل مالك، تفضيل
+    النوع الجديد). Flutter `app/test/uni_price_change_test.dart` (3/3). المجموع الحيّ
+    **259 pgTAP** و**190 Flutter**، و`flutter analyze` نظيف.
+
 - **جولة المتابعة — ذاكرة قراءة داخل Postgres + ترقيم الصفحات (2026-12-14)**: لا يوجد Redis
   في هذه البيئة (لا حاوية، لا ثنائي، ولا امتداد Redis لـ Postgres)، فالذاكرة نُفّذت داخل
   Postgres نفسه بدل خدمة جديدة.

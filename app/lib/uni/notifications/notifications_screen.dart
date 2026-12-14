@@ -167,6 +167,7 @@ String uniNotificationLabel(String kind) => switch (kind) {
       'goal' => 'Goals',
       'red_card' => 'Red cards',
       'result' => 'Results',
+      'price_change' => 'Price changes',
       _ => 'Notifications',
     };
 
@@ -177,6 +178,7 @@ Color uniNotificationColor(String kind) => switch (kind) {
       'goal' => Uni.green,
       'red_card' => Uni.red,
       'result' => Uni.accent,
+      'price_change' => Uni.green,
       _ => Uni.accent,
     };
 
@@ -186,6 +188,7 @@ IconData uniNotificationIcon(String kind) => switch (kind) {
       'goal' => Icons.sports_soccer_outlined,
       'red_card' => Icons.style_outlined,
       'result' => Icons.emoji_events_outlined,
+      'price_change' => Icons.trending_up_rounded,
       _ => Icons.notifications_none_rounded,
     };
 

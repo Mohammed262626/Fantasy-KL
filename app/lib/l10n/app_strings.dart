@@ -237,6 +237,8 @@ class AppStrings {
     // ---- common ----
     'Cancel': 'إلغاء',
     'Confirm': 'تأكيد',
+    'Continue': 'متابعة',
+    'Apply': 'تطبيق',
     'You are on the latest version.': 'لديك أحدث إصدار.',
     'My Club': 'ناديي',
     'Refresh': 'تحديث',
@@ -246,6 +248,20 @@ class AppStrings {
     'Yes': 'نعم',
     'No': 'لا',
     'Search': 'بحث',
+
+    // ---- price change (0064) ----
+    'Price change': 'تغيير الأسعار',
+    'Price changes': 'تغيّرات الأسعار',
+    'Raise every active player by a percentage.':
+        'ارفع سعر كل لاعب نشط بنسبة مئوية.',
+    'Prices are capped at 15.0m and every manager is notified.':
+        'الأسعار محدودة بـ 15.0 مليون ويُبلَّغ كل مدير.',
+    'Raise all prices by': 'ارفع كل الأسعار بنسبة',
+    'Every active player rises by this percentage, capped at 15.0m. Managers are notified.':
+        'يرتفع سعر كل لاعب نشط بهذه النسبة (بحد أقصى 15.0 مليون)، ويُبلَّغ كل مدير.',
+    'Prices updated': 'حُدّثت الأسعار',
+    'Could not update prices.': 'تعذّر تحديث الأسعار.',
+    'Choose a percentage between 5 and 20.': 'اختر نسبة بين 5 و20.',
 
     // ---- home tabs ----
     'My Team': 'فريقي',

@@ -691,13 +691,14 @@ class UniNotification {
       );
 }
 
-/// The five notification kinds, in display order, with their icon.
+/// The notification kinds, in display order, with their icon.
 const List<(String, IconData)> kUniNotificationKinds = [
   ('news', Icons.campaign_outlined),
   ('message', Icons.mark_email_unread_outlined),
   ('goal', Icons.sports_soccer_outlined),
   ('red_card', Icons.style_outlined),
   ('result', Icons.emoji_events_outlined),
+  ('price_change', Icons.trending_up_rounded),
 ];
 
 // ----------------------------------------------------- More > Status (0048)

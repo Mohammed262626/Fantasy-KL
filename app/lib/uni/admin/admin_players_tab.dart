@@ -118,14 +118,32 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+          padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
           child: Row(
             children: [
               Text('${list.length} ${_t('of')} ${players.length}',
                   style: Uni.num(9, color: Uni.faint)),
-              const Spacer(),
-              Text('${_t('Price')} 2.0 – 15.0',
-                  style: Uni.body(9, color: Uni.faint)),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text('${_t('Price')} 2.0 – 15.0',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Uni.body(9, color: Uni.faint)),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: players.isEmpty ? null : _priceChange,
+                icon: const Icon(Icons.trending_up_rounded, size: 15),
+                label: Text(_t('Price change'), style: Uni.body(10.5)),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 28),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
             ],
           ),
         ),
@@ -301,6 +319,97 @@ class _AdminPlayersTabState extends ConsumerState<AdminPlayersTab> {
 
   void _snack(String text) {
     showUniToast(context, text);
+  }
+
+  /// Raise every active player's price by a chosen 5–20%, after a confirmation.
+  /// The server clamps at the 15.0m ceiling and tells every manager.
+  Future<void> _priceChange() async {
+    final percent = await showUniSheet<double>(
+      context: context,
+      builder: (_) => const _PriceChangeDialog(),
+    );
+    if (percent == null || !mounted) return;
+
+    final pct = percent.toStringAsFixed(0);
+    final ok = await showUniConfirm(
+      context,
+      title: '${_t('Raise all prices by')} $pct%?',
+      message: _t(
+          'Every active player rises by this percentage, capped at 15.0m. Managers are notified.'),
+      confirmLabel: _t('Apply'),
+    );
+    if (!ok || !mounted) return;
+
+    try {
+      final count = await Supabase.instance.client
+          .rpc('uni_admin_apply_price_change', params: {'p_percent': percent});
+      if (!mounted) return;
+      ref.invalidate(uniPlayersProvider);
+      _snack('${_t('Prices updated')} · $count ${_t('players')}');
+    } on PostgrestException catch (e) {
+      _snack(e.message.contains('percent')
+          ? _t('Choose a percentage between 5 and 20.')
+          : _t('Could not update prices.'));
+    }
+  }
+}
+
+/// A 5–20% slider for the bulk price rise. Pops the chosen percentage.
+class _PriceChangeDialog extends StatefulWidget {
+  const _PriceChangeDialog();
+
+  @override
+  State<_PriceChangeDialog> createState() => _PriceChangeDialogState();
+}
+
+class _PriceChangeDialogState extends State<_PriceChangeDialog> {
+  double _percent = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return UniSheetFrame(
+      title: s.t('Price change'),
+      subtitle: s.t('Raise every active player by a percentage.'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${_percent.toStringAsFixed(0)}%',
+              textAlign: TextAlign.center,
+              style: Uni.num(26, color: Uni.accent)),
+          Slider(
+            value: _percent,
+            min: 5,
+            max: 20,
+            divisions: 15,
+            label: '${_percent.toStringAsFixed(0)}%',
+            activeColor: Uni.accent,
+            onChanged: (v) => setState(() => _percent = v),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('5%', style: Uni.body(10, color: Uni.faint)),
+              Text('20%', style: Uni.body(10, color: Uni.faint)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(s.t('Prices are capped at 15.0m and every manager is notified.'),
+              style: Uni.body(10.5, color: Uni.dim)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(s.t('Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_percent),
+          child: Text(s.t('Continue')),
+        ),
+      ],
+    );
   }
 }
 

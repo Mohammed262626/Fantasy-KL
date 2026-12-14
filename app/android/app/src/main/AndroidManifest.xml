@@ -38,6 +38,13 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- Push notifications use the KaMSA app logo as their small icon
+             instead of the default Android glyph. Android renders it as a
+             monochrome (alpha-masked) icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+
         <!-- flutter_local_notifications: scheduled reminders survive reboots -->
         <receiver
             android:exported="false"
