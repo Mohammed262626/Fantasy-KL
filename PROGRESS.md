@@ -64,6 +64,20 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   - `app/lib/uni/settings.dart`: `kUniWebAppUrl` = `https://mohammed262626.github.io/Fantasy-KL/app/`.
     `tool/apply_auth_smtp.sh` صار يقبل `ALLOW_URLS` و`MAILER_HOSTS` (استُعملا لتمرير رابط Pages).
     `docs/index.html`: زر «العب في المتصفح» → `app/`.
+  - **توقيع الـAPK**: أول بناء في CI خرج موقّعاً بمفتاح **مولَّد حديثاً** (AGP لم يجد
+    `~/.android/debug.keystore` المُستعاد فأنشأ واحداً جديداً) — لكان رفض أندرويد تركيبه
+    فوق التطبيق المثبّت. الحل: `android/app/build.gradle.kts` يقرأ `android/key.properties`
+    (متجاهَل في git) لتعريف `signingConfigs.release` صراحةً، ويعود لمفتاح debug عند غيابه
+    (فلا يتغيّر البناء المحلي)، و`android.yml` يكتب الملف من السرّ ثم **يتحقّق** من بصمة
+    شهادة الـAPK الناتج ويفشل إن اختلفت. وأُصلح مسار أصول الإصدار (خطوات `run` تعمل من `app/`).
+  - **الإصدار `v2.6.4`** (2026-12-14): `uni-v2.6.4-arm64.apk` (23,914,057 بايت،
+    sha256 `bcd0b1f0…`)، versionCode **2064**، بصمة الشهادة
+    `5C:45:AF:42:…:F3` = نفس مفتاح debug القديم (متوافق للترقية فوق المثبّت).
+  - **التحقّق**: CORS لـSupabase يعيد `*` لكل من `/auth/v1` و`/rest/v1` (مع preflight)
+    فتعمل نسخة Pages. أُعيد نشر نسخة الخادم الاحتياطية بـ`./tool/fetch_web.sh` (منفذة من أحدث
+    تشغيل `web.yml`) وأُرسل بريد استرجاع تجريبي إلى `muhasalahms+kamsatest@gmail.com`.
+  - **ملاحظة**: `tool/release.sh` ما زال يبني محلياً على السيرفر (خطر OOM)؛ الإصدارات
+    القادمة تُنشأ بـ`gh workflow run android.yml -f version=X.Y.Z` بدل تشغيله.
 
 - **بناء الويب أخفّ عبر GitHub Actions (2026-12-14)**: `.github/workflows/web.yml` جديد يبني
   حزمتَي الويب (الجامعة `web_main.dart` + لوحة `admin_main.dart`) على عدّاء GitHub مع
