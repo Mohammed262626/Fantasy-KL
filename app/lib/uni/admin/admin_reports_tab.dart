@@ -6,11 +6,74 @@ import '../providers.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../../l10n/app_strings.dart';
+import 'admin_managers_tab.dart';
 
-/// Admin > Reports — problem reports filed from More > Report a problem.
-/// Read/resolve/delete. Newest first; open reports float to the top.
-class AdminReportsTab extends ConsumerWidget {
+/// Admin > Reports — two related jobs in one place:
+///   • Reports  — problem reports filed from More > Report a problem
+///                (read/resolve/delete; newest first, open reports float up).
+///   • Managers — the "forgot password" side: issue a one-time temporary
+///                password for a manager who messaged the admins on WhatsApp.
+class AdminReportsTab extends ConsumerStatefulWidget {
   const AdminReportsTab({super.key});
+
+  @override
+  ConsumerState<AdminReportsTab> createState() => _AdminReportsTabState();
+}
+
+class _AdminReportsTabState extends ConsumerState<AdminReportsTab> {
+  int _view = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+          child: Row(
+            children: [
+              _subChip(0, s.t('Reports'), Icons.flag_outlined),
+              const SizedBox(width: 6),
+              _subChip(1, s.t('Managers'), Icons.manage_accounts_rounded),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _view == 0 ? const _ReportsView() : const AdminManagersTab(),
+        ),
+      ],
+    );
+  }
+
+  Widget _subChip(int index, String label, IconData icon) {
+    final active = _view == index;
+    return GestureDetector(
+      onTap: () => setState(() => _view = index),
+      child: AnimatedContainer(
+        duration: Uni.motion(context, 170),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: active ? Uni.accent.withValues(alpha: 0.16) : Uni.surface2,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: active ? Uni.accent.withValues(alpha: 0.5) : Uni.line),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 13, color: active ? Uni.accent : Uni.dim),
+            const SizedBox(width: 5),
+            Text(label,
+                style: Uni.title(10.5, color: active ? Uni.accent : Uni.dim)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The problem-report list.
+class _ReportsView extends ConsumerWidget {
+  const _ReportsView();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +84,7 @@ class AdminReportsTab extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
           child: Row(
             children: [
               Text('${reports.length} ${s.t('reports')}',

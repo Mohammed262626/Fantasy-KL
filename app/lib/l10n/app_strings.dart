@@ -119,6 +119,7 @@ class AppStrings {
     'Gameweeks': 'الجولات',
     'Teams & players': 'الفرق واللاعبون',
     'Reports': 'البلاغات',
+    'Managers': 'المدراء',
 
     // ---- reports ----
     'Report': 'بلاغ',

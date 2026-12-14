@@ -33,3 +33,10 @@ desktop.ini
 # Firebase keys — never commit
 google-services*.json
 *adminsdk*.json
+
+# --- Local artefacts (not source) ------------------------------------------
+# DB dumps / snapshots taken before risky migrations, plus ad-hoc captures.
+backups/
+Screenshot_*.jpg
+*.xlsx
+*.apk.sha256

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:fantasy_kl/uni/admin/admin_managers_tab.dart';
+import 'package:fantasy_kl/uni/admin/admin_reports_tab.dart';
 import 'package:fantasy_kl/uni/auth/auth_screen.dart';
 import 'package:fantasy_kl/uni/auth/change_password_screen.dart';
 import 'package:fantasy_kl/uni/providers.dart';
@@ -103,6 +103,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          uniReportsProvider
+              .overrideWith((ref) async => const <Map<String, dynamic>>[]),
           uniManagersProvider.overrideWith((ref) async => [
                 {
                   'id': 'u1',
@@ -120,12 +122,16 @@ void main() {
         ],
         child: MaterialApp(
           theme: buildUniTheme(),
-          home: const Scaffold(body: AdminManagersTab()),
+          home: const Scaffold(body: AdminReportsTab()),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    // The reset lives in the Managers sub-tab inside Reports.
+    expect(find.text('No reports yet.'), findsOneWidget);
+    await tester.tap(find.text('Managers'));
+    await tester.pumpAndSettle();
     expect(find.text('Sara FC'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.key_rounded));

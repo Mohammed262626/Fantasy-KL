@@ -45,13 +45,14 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
     `/change-password` (`auth/change_password_screen.dart`) تُستدعى قسرياً عبر redirect في
     `router.dart` عند وجود إعادة تعيين معلّقة (فشل الفحص = لا حجب)؛ مزوّدات
     `uniPasswordResetPendingProvider` و`uniPasswordChangerProvider` و`uniManagersProvider`
-    و`uniPasswordResetSenderProvider`؛ قسم أدمن سادس **Managers**
-    (`admin/admin_managers_tab.dart`) يعرض المدراء وزرّ إصدار كلمة مؤقتة + نسخها. ترجمات
+    و`uniPasswordResetSenderProvider`؛ قسم الأدمن **Reports** صار فيه تبويب فرعي
+    **Reports | Managers** (`admin/admin_reports_tab.dart` + `admin/admin_managers_tab.dart`)
+    يعرض المدراء وزرّ إصدار كلمة مؤقتة + نسخها (نُقل داخل Reports بدل قسم سادس منفصل). ترجمات
     EN/AR. اختبار `app/test/uni_password_reset_test.dart` (**3/3**)، والمجموع **184 اختبار
     Flutter خضراء**، `flutter analyze` نظيف. **لا بناء APK/ويب.**
-  - **ملاحظة جانبية**: شريحة أقسام الأدمن صارت 6 فتُمرَّر أفقياً؛ أُضيف مفتاح
-    `ValueKey('admin-sections')` للشريط، وحُدّث مساعد `_openSection` في `uni_admin_test.dart`
-    ليتمرّر بوعي RTL.
+  - **ملاحظة جانبية**: أُضيف مفتاح `ValueKey('admin-sections')` لشريط أقسام الأدمن،
+    وحُدّث مساعد `_openSection` في `uni_admin_test.dart` ليتمرّر بوعي RTL (يفيد عند
+    تمرير الشريط). الأقسام بقيت خمسة.
 
 - **المرحلة 5 — الإبلاغ عن مشكلة (2026-12-14)**: الخادم
   `supabase/migrations/0060_uni_reports.sql` (**مطبّق حيّاً**، نسخة `0060`، نسخة احتياطية

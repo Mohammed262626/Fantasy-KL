@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:fantasy_kl/uni/admin/admin_reports_tab.dart';
 import 'package:fantasy_kl/uni/admin/admin_screen.dart';
 import 'package:fantasy_kl/uni/models.dart';
 import 'package:fantasy_kl/uni/providers.dart';
@@ -67,7 +68,6 @@ const _sections = [
   'Matches',
   'News',
   'Reports',
-  'Managers',
 ];
 
 Future<void> _pump(
@@ -170,6 +170,22 @@ void main() {
     await _openSection(tester, 'Reports');
 
     expect(find.text('No reports yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the reports section also hosts the managers reset view',
+      (tester) async {
+    await _pump(tester, admin: true);
+
+    await _openSection(tester, 'Reports');
+    // A second sub-tab inside Reports switches to manager password resets.
+    await tester.tap(find.descendant(
+      of: find.byType(AdminReportsTab),
+      matching: find.text('Managers'),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No managers yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
