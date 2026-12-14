@@ -18,6 +18,7 @@ import 'more/more_screen.dart';
 import 'more/report_problem.dart';
 import 'notifications/notifications_screen.dart';
 import 'providers.dart';
+import 'settings.dart';
 import 'shell.dart';
 import 'splash_screen.dart';
 import 'squad/squad_screen.dart';
@@ -26,9 +27,10 @@ import 'update/update_screen.dart';
 /// Router for the university app. Session gate + the five-tab shell.
 final uniRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  final sub = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+  final sub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
     // A different user (or a sign-out) must not inherit any of the previous
     // account's cached data — squad, profile, admin flag, staged transfers…
+    if (data.event == AuthChangeEvent.signedOut) uniRecoveryPending = false;
     invalidateUniUserData(ref.invalidate);
     refresh.value++;
   });
@@ -48,8 +50,18 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
       // The splash owns its own short timer, then routes by session.
       if (loc == '/splash') return null;
 
-      if (session == null) return loc == '/login' ? null : '/login';
+      if (session == null) {
+        // A reset link that failed to verify leaves no session: drop the flag
+        // so a later normal sign-in is not forced back to change-password.
+        uniRecoveryPending = false;
+        return loc == '/login' ? null : '/login';
+      }
       if (loc == '/login') return '/';
+
+      // Opened from a password-reset e-mail link: set a new password first.
+      if (uniRecoveryPending) {
+        return loc == '/change-password' ? null : '/change-password';
+      }
 
       // A temporary password from the admins must be replaced before anything
       // else opens. The check is cheap and cached; a backend hiccup must never

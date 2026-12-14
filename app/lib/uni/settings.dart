@@ -19,6 +19,17 @@ const kUniLanguageKey = 'uni_language';
 /// app left-to-right. The user can switch either way from More → Language.
 const String kUniDefaultLanguage = 'ar';
 
+/// Public web app. Password-reset e-mails redirect here, and the app then shows
+/// its change-password screen (see [uniRecoveryPending]). The root is used on
+/// purpose: the web build routes with URL hashes, so a deep path like
+/// /change-password would need server-side fallback handling.
+const String kUniWebAppUrl = 'https://kamsa.162.35.15.216.nip.io';
+const String kUniRecoveryRedirect = kUniWebAppUrl;
+
+/// Set when the web app is opened from a password-reset e-mail link. The router
+/// keeps the user on /change-password until a new password is saved.
+bool uniRecoveryPending = false;
+
 bool isSupportedLanguage(String? code) =>
     code == 'en' || code == 'ar';
 

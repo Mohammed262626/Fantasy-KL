@@ -35,12 +35,24 @@ Future<void> main() async {
     return;
   }
 
+  // A password-reset e-mail redirects to /change-password#...&type=recovery.
+  // Record it before Supabase consumes (and clears) the URL, so the router can
+  // hold the user on the change-password screen.
+  final boot = Uri.base;
+  if (boot.fragment.contains('type=recovery') ||
+      boot.queryParameters['type'] == 'recovery') {
+    uniRecoveryPending = true;
+  }
+
   await Supabase.initialize(
     url: _supabaseUrl,
     publishableKey: _supabaseKey,
     authOptions: const FlutterAuthClientOptions(
       autoRefreshToken: true,
       persistSession: true,
+      // Implicit flow so a reset link requested in the Android app works when
+      // opened in this browser (PKCE would need the requesting device).
+      authFlowType: AuthFlowType.implicit,
     ),
   );
 

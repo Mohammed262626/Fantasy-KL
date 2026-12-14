@@ -22,6 +22,32 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **إعادة تعيين كلمة المرور بالبريد (Gmail SMTP) (2026-12-14)**: بدل مسار واتساب فقط،
+  صار «نسيت كلمة المرور» يرسل **رابط إعادة تعيين** عبر Supabase Auth.
+  - **الخادم**: `supabase/config.toml` → `[auth.email.smtp]` = `smtp.gmail.com:587`،
+    المرسل = `muhasalahms@gmail.com`؛ `site_url`/`additional_redirect_urls` = تطبيق الويب.
+    بيانات الدخول في `supabase/.env` (وضع 600، متجاهَل في git) كـ`SMTP_USER`/`SMTP_PASS`
+    (كلمة مرور تطبيق Gmail، 16 حرفاً).
+  - **التطبيق بلا إعادة تشغيل كامل**: `tool/apply_auth_smtp.sh` يعيد إنشاء حاوية
+    `supabase_auth_Fantasy-KL` **وحدها** (نفس الصورة/الشبكة/الوسوم/الـhealthcheck) مع
+    متغيّرات SMTP، ويحوّل روابط البريد من `127.0.0.1:54321` إلى
+    `https://supabase.162.35.15.216.nip.io/auth/v1/verify`. لا `supabase start` (خطر OOM).
+  - **التدفّق**: تحويل المصادقة إلى **implicit** (بدل PKCE) كي يعمل الرابط المطلوب من
+    تطبيق أندرويد عند فتحه في أي متصفّح. الرابط يعيد التوجيه إلى جذر تطبيق الويب
+    (`https://kamsa.162.35.15.216.nip.io`) لأن توجيه الويب hash-based؛ `uniRecoveryPending`
+    في `settings.dart` يُلتقط من `Uri.base` في `web_main.dart` ثم يوجّه الراوتر إلى
+    `/change-password` حتى حفظ كلمة المرور.
+  - الملفات: `app/lib/uni/auth/auth_screen.dart` (إرسال البريد + ورقة تأكيد مع واتساب كبديل)،
+    `app/lib/uni/router.dart`، `app/lib/web_main.dart`، `app/lib/core/supabase.dart`،
+    `app/lib/uni/auth/change_password_screen.dart`، `app/lib/uni/widgets.dart` (أزرار الورقة
+    `Wrap` بدل `Row` لتفادي الفيض)، `app/lib/l10n/app_strings.dart` (نصوص عربية).
+  - **الفحوص**: `flutter analyze` نظيف؛ **193 اختبار Flutter** خضراء (حُدّث
+    `uni_password_reset_test.dart` + حالة «أدخل بريدك أولاً»). تحقّق SMTP مباشر (250)،
+    وإرسال فعلي إلى `muhasalahms+kamsatest@gmail.com` (مستخدم اختبار)، و`/auth/v1/verify`
+    أعاد **303** إلى `https://kamsa...#access_token=…&type=recovery`.
+  - **ملاحظات**: `GOTRUE_MAILER_EXTERNAL_HOSTS=kamsa.162.35.15.216.nip.io` أُضيف لإسكات
+    تحذير GoTrue. خطأ أولي `535 BadCredentials` سببه حرف ناقص في كلمة المرور المخزّنة (15 بدل 16).
+
 - **بناء الويب أخفّ عبر GitHub Actions (2026-12-14)**: `.github/workflows/web.yml` جديد يبني
   حزمتَي الويب (الجامعة `web_main.dart` + لوحة `admin_main.dart`) على عدّاء GitHub مع
   `--no-wasm-dry-run` لتخطّي تمريرة wasm، ويرفع أثرَين `kamsa-web`/`kamsa-admin`. سكربت الخادم

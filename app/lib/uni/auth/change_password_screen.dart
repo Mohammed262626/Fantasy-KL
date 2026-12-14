@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/app_strings.dart';
 import '../providers.dart';
+import '../settings.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -66,6 +67,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     }
 
     // The reset is finished — let the router move on.
+    uniRecoveryPending = false;
     ref.invalidate(uniPasswordResetPendingProvider);
     if (!mounted) return;
     setState(() => _saving = false);
@@ -90,7 +92,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 Text(s.t('Choose a new password'), style: Uni.title(22)),
                 const SizedBox(height: 6),
                 Text(
-                  s.t('The admins gave you a temporary password. Set your own to continue.'),
+                  uniRecoveryPending
+                      ? s.t('Set a new password for your account to continue.')
+                      : s.t('The admins gave you a temporary password. Set your own to continue.'),
                   textAlign: TextAlign.center,
                   style: Uni.body(11.5, color: Uni.dim),
                 ),

@@ -340,14 +340,13 @@ class UniSheetFrame extends StatelessWidget {
             Flexible(child: SingleChildScrollView(child: content)),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  actions[i],
-                ],
-              ],
+            // Wrap, not Row: a long action label (e.g. a WhatsApp fallback)
+            // must flow onto a second line instead of overflowing the sheet.
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: actions,
             ),
           ],
         ],

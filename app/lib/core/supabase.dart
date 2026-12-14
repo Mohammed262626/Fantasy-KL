@@ -9,6 +9,10 @@ Future<void> initSupabase() async {
     authOptions: const FlutterAuthClientOptions(
       autoRefreshToken: true,
       persistSession: true,
+      // Implicit flow: a reset link requested in the Android app must work when
+      // opened in any browser. PKCE stores its verifier on the requesting
+      // device and fails cross-device.
+      authFlowType: AuthFlowType.implicit,
     ),
   );
 }

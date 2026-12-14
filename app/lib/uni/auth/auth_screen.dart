@@ -83,52 +83,67 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _forgot() async {
     final s = AppStrings.of(context);
     final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error =
+          s.t('Enter your email first, then tap "Forgot password".'));
+      return;
+    }
 
-    // No email reset: the admins issue a one-time temporary password over
-    // WhatsApp, and the app forces a change at the next sign-in.
-    final go = await showUniSheet<bool>(
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    try {
+      // Sends a reset link that opens the web app's change-password screen.
+      // The call reports success whether or not the address has an account, so
+      // it never reveals which e-mails are registered.
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: kUniRecoveryRedirect,
+      );
+    } catch (_) {
+      // Ignored on purpose — see above.
+    }
+    if (!mounted) return;
+    setState(() => _loading = false);
+    await _showResetSent(email);
+  }
+
+  /// Confirms the reset e-mail and offers the WhatsApp fallback for managers
+  /// who would rather have the admins issue a temporary password.
+  Future<void> _showResetSent(String email) async {
+    final s = AppStrings.of(context);
+    final toWhatsApp = await showUniSheet<bool>(
       context: context,
       builder: (ctx) => UniSheetFrame(
-        title: s.t('Forgot your password?'),
+        title: s.t('Check your email'),
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(s.resetLinkSent(email), style: Uni.body(12, color: Uni.dim)),
+            const SizedBox(height: 10),
             Text(
-              s.t('Message the league admins on WhatsApp and they will give you a one-time temporary password. You will set your own when you sign in.'),
-              style: Uni.body(12, color: Uni.dim),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: Uni.card(color: Uni.surface2),
-              child: Row(
-                children: [
-                  Icon(Icons.chat_rounded, size: 17, color: Uni.accent),
-                  const SizedBox(width: 10),
-                  Text(kUniAdminWhatsAppDisplay, style: Uni.num(12)),
-                ],
-              ),
+              s.t('Open the link and set a new password. The link expires in one hour — check your spam folder if you do not see it.'),
+              style: Uni.body(11, color: Uni.faint),
             ),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(s.t('Cancel')),
-          ),
-          FilledButton.icon(
             onPressed: () => Navigator.of(ctx).pop(true),
-            icon: const Icon(Icons.chat_rounded, size: 18),
-            label: Text(s.t('Message on WhatsApp')),
+            child: Text(s.t('Message on WhatsApp')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(s.t('OK')),
           ),
         ],
       ),
     );
-    if (go != true || !mounted) return;
+    if (toWhatsApp != true || !mounted) return;
 
-    final message = email.isEmpty
-        ? s.t('Hello, I forgot my password and need a temporary one.')
-        : '${s.t('Hello, I forgot my password and need a temporary one.')}\n$email';
+    final message =
+        '${s.t('Hello, I forgot my password and need help signing in.')}\n$email';
     try {
       await ref.read(uniUrlOpenerProvider)(uniWhatsAppUri(text: message));
     } catch (_) {

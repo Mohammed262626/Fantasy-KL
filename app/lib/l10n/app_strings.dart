@@ -579,6 +579,14 @@ class AppStrings {
     'Message on WhatsApp': 'راسلنا على واتساب',
     'Hello, I forgot my password and need a temporary one.':
         'مرحباً، نسيت كلمة المرور وأحتاج كلمة مؤقتة.',
+    'Check your email': 'تفقّد بريدك الإلكتروني',
+    'Open the link and set a new password. The link expires in one hour — check your spam folder if you do not see it.':
+        'افتح الرابط وضع كلمة مرور جديدة. ينتهي الرابط خلال ساعة — تحقّق من مجلد البريد المزعج إن لم تجده.',
+    'Set a new password for your account to continue.':
+        'ضع كلمة مرور جديدة لحسابك للمتابعة.',
+    'Hello, I forgot my password and need help signing in.':
+        'مرحباً، نسيت كلمة المرور وأحتاج مساعدة في تسجيل الدخول.',
+    'OK': 'حسناً',
     'Could not open WhatsApp. Contact the admins on 00249967827496.':
         'تعذّر فتح واتساب. راسل الإدارة على 00249967827496.',
     'Choose a new password': 'اختر كلمة مرور جديدة',

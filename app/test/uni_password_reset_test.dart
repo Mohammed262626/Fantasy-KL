@@ -10,7 +10,7 @@ import 'package:fantasy_kl/uni/providers.dart';
 import 'package:fantasy_kl/uni/theme.dart';
 
 void main() {
-  testWidgets('Forgot password points the manager to the admins on WhatsApp',
+  testWidgets('Forgot password e-mails a reset link, with WhatsApp as fallback',
       (tester) async {
     final opened = <Uri>[];
 
@@ -31,8 +31,13 @@ void main() {
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
 
-    // The sheet shows the admins' WhatsApp number.
-    expect(find.text('00249967827496'), findsOneWidget);
+    // A reset e-mail is sent (no Supabase instance in tests, so the call is a
+    // no-op) and the sheet confirms it, offering WhatsApp as a fallback.
+    expect(find.text('Check your email'), findsOneWidget);
+    expect(
+      find.text('A password reset link was sent to me@kamsa.test.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Message on WhatsApp'));
     await tester.pumpAndSettle();
@@ -42,6 +47,21 @@ void main() {
     expect(uri.host, 'wa.me');
     expect(uri.path, '/249967827496');
     expect(uri.queryParameters['text'], contains('me@kamsa.test'));
+  });
+
+  testWidgets('forgot password asks for the e-mail first', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: AuthScreen())),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Enter your email first, then tap "Forgot password".'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a temporary password must be replaced before the app opens',
