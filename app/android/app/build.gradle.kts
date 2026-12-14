@@ -27,6 +27,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Sign with every scheme (v1 JAR + v2 + v3) instead of AGP's v2-only
+        // default. Some OEM installers (MIUI/HyperOS in particular) reject a
+        // v2-only package when it is sideloaded, reporting "package is invalid"
+        // even though the file is intact. Keeping v1 also covers older devices;
+        // v3 is the standard on Android 9+. Android 7+ prefers v2/v3 and ignores
+        // v1, so this only widens compatibility.
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
