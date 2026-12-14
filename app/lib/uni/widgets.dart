@@ -214,6 +214,43 @@ class UniAvailabilityLine extends StatelessWidget {
 /// Below 700px it is a normal bottom sheet; at or above it renders a floating
 /// card capped at 560px so the same content reads well on tablets. The route
 /// is modal, so focus is trapped and Esc/backdrop dismissal still works.
+/// A "load more" footer for a paged list. Renders only when the current window
+/// is full (so there may be more rows), and disables itself while loading.
+class UniLoadMore extends StatelessWidget {
+  const UniLoadMore({
+    super.key,
+    required this.visible,
+    required this.onTap,
+    this.loading = false,
+  });
+
+  final bool visible;
+  final VoidCallback onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return const SizedBox.shrink();
+    final s = AppStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 14),
+      child: Center(
+        child: loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : TextButton.icon(
+                onPressed: onTap,
+                icon: const Icon(Icons.expand_more_rounded, size: 18),
+                label: Text(s.t('Load more')),
+              ),
+      ),
+    );
+  }
+}
+
 Future<T?> showUniSheet<T>({
   required BuildContext context,
   required Widget Function(BuildContext context) builder,

@@ -20,8 +20,9 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
     final async = ref.watch(uniNotificationsProvider);
-    final items = async.value ?? const <UniNotification>[];
-    final unread = items.where((n) => !n.isRead).length;
+    // Counted on the server so "Mark all read" is right even when the inbox
+    // has only loaded its first page.
+    final unread = ref.watch(uniUnreadCountProvider).value ?? 0;
 
     return Scaffold(
       backgroundColor: Uni.bg,
@@ -56,6 +57,7 @@ class NotificationsScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
+        skipLoadingOnReload: true,
         loading: () => Center(child: CircularProgressIndicator(color: Uni.accent)),
         error: (e, _) => Center(
           child: TextButton(
@@ -82,6 +84,12 @@ class NotificationsScreen extends ConsumerWidget {
                     onTap: () => _open(context, ref, n),
                   ),
                 ),
+              UniLoadMore(
+                visible: all.length >= ref.watch(uniNotificationsPageProvider),
+                onTap: () => ref
+                    .read(uniNotificationsPageProvider.notifier)
+                    .state += uniListPageSize,
+              ),
             ],
           );
         },

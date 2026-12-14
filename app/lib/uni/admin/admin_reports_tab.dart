@@ -101,6 +101,7 @@ class _ReportsView extends ConsumerWidget {
         ),
         Expanded(
           child: reportsAsync.when(
+            skipLoadingOnReload: true,
             loading: () =>
                 Center(child: CircularProgressIndicator(color: Uni.accent)),
             error: (e, _) => Center(
@@ -119,11 +120,23 @@ class _ReportsView extends ConsumerWidget {
               final open = list.where((r) => r['status'] != 'resolved');
               final done = list.where((r) => r['status'] == 'resolved');
               final ordered = [...open, ...done];
+              final hasMore =
+                  ordered.length >= ref.watch(uniReportsPageProvider);
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
-                itemCount: ordered.length,
+                itemCount: ordered.length + (hasMore ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, i) => _card(context, ref, ordered[i]),
+                itemBuilder: (context, i) {
+                  if (i >= ordered.length) {
+                    return UniLoadMore(
+                      visible: true,
+                      onTap: () => ref
+                          .read(uniReportsPageProvider.notifier)
+                          .state += uniListPageSize,
+                    );
+                  }
+                  return _card(context, ref, ordered[i]);
+                },
               );
             },
           ),

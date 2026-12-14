@@ -41,6 +41,7 @@ class AdminManagersTab extends ConsumerWidget {
         ),
         Expanded(
           child: managersAsync.when(
+            skipLoadingOnReload: true,
             loading: () =>
                 Center(child: CircularProgressIndicator(color: Uni.accent)),
             error: (e, _) => Center(
@@ -56,11 +57,23 @@ class AdminManagersTab extends ConsumerWidget {
                       style: Uni.body(12, color: Uni.dim)),
                 );
               }
+              final hasMore =
+                  list.length >= ref.watch(uniManagersPageProvider);
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(14, 2, 14, 18),
-                itemCount: list.length,
+                itemCount: list.length + (hasMore ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 6),
-                itemBuilder: (context, i) => _row(context, ref, s, list[i]),
+                itemBuilder: (context, i) {
+                  if (i >= list.length) {
+                    return UniLoadMore(
+                      visible: true,
+                      onTap: () => ref
+                          .read(uniManagersPageProvider.notifier)
+                          .state += uniListPageSize,
+                    );
+                  }
+                  return _row(context, ref, s, list[i]);
+                },
               );
             },
           ),

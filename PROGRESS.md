@@ -22,6 +22,30 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **جولة المتابعة — ذاكرة قراءة داخل Postgres + ترقيم الصفحات (2026-12-14)**: لا يوجد Redis
+  في هذه البيئة (لا حاوية، لا ثنائي، ولا امتداد Redis لـ Postgres)، فالذاكرة نُفّذت داخل
+  Postgres نفسه بدل خدمة جديدة.
+  - `supabase/migrations/0062_uni_cache.sql` (**مطبّق حيّاً**، نسخة `0062`، نسخة احتياطية
+    `backups/pre_0062_cache_20261214_102935.dump`): جدول `app.uni_cache(key,value,expires_at)`
+    + `app.uni_cache_get/put/clear`. تُلفّ بها النماذج الثقيلة (cache-first + TTL 60ث):
+    `uni_general_standings`, `uni_batch_standings`, `uni_gw_summary`, `uni_team_of_week`,
+    `uni_squad_values`, `uni_best_leagues` (الجسم الأصلي أُعيدت تسميته `*_uncached` ومُنع
+    الوصول إليه). triggers `uni_cache_bust` على الكتابة إلى `uni_squad_results`,
+    `uni_squad_players`, `uni_transfers`, `uni_player_stats`, `uni_players`, `uni_gameweeks`
+    تُفرغ الذاكرة فوراً (لا بيانات قديمة بعد أي كتابة). **أسماء/تواقيع RPC لم تتغيّر.**
+  - `supabase/migrations/0063_uni_pagination.sql` (**مطبّق حيّاً**، نسخة `0063`): أُضيف
+    `p_offset` بجانب `p_limit` إلى `uni_injury_news`, `uni_new_players`,
+    `uni_top_player_by_gameweek`, `uni_gw_transfer_trends`, `uni_squad_values`,
+    `uni_best_leagues` (القيمة الافتراضية 0 تُبقي كل نداء قديم صالحاً).
+  - التطبيق: `uniListPageSize = 30` + `uniReportsPageProvider`/`uniManagersPageProvider`/
+    `uniNotificationsPageProvider` (StateProvider، مستورد من `flutter_riverpod/legacy.dart`
+    في Riverpod 3). زر **Load more** (`UniLoadMore` في `widgets.dart`) في: صندوق الإشعارات،
+    Admin › Reports، Admin › Reports › Managers. عدّاد غير المقروء صار استعلاماً خادمياً
+    (`uniUnreadCountProvider`) ليبقى الشعار صحيحاً عند تحميل صفحة واحدة.
+  - **الفحوص**: pgTAP `supabase/tests/uni_cache_test.sql` (**11/11**؛ hit/miss، انتهاء TTL،
+    إفراغ عند الكتابة، تطابق الملف المخزّن مع إعادة الحساب، عدم تداخل الصفحات). Flutter:
+    `app/test/uni_pagination_test.dart` (2/2). المجموع الحيّ **244 pgTAP** و**187 Flutter**.
+
 - **المرحلة 6 — نسيان كلمة المرور (إعادة تعيين من الإدارة، 2026-12-14)**: الخادم
   `supabase/migrations/0061_uni_password_reset.sql` (**مطبّق حيّاً**، نسخة `0061`، نسخة
   احتياطية `backups/pre_0061_password_reset_20261214_094836.dump`):

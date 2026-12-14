@@ -1,6 +1,8 @@
 // Riverpod providers for the University Fantasy League app.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// StateProvider lives in the legacy library as of Riverpod 3.
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -192,16 +194,24 @@ final uniMatchStagesProvider =
       };
     });
 
+/// How many rows a list screen loads at a time. "Load more" grows the window,
+/// so opening a screen fetches one page instead of the whole table.
+const int uniListPageSize = 30;
+
+/// The current window size for Admin > Reports.
+final uniReportsPageProvider = StateProvider<int>((ref) => uniListPageSize);
+
 /// Admin > Reports: user-submitted problem reports, newest first.
 final uniReportsProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
+  final limit = ref.watch(uniReportsPageProvider);
   final rows = await ref
       .watch(uniDbProvider)
       .from('uni_reports')
       .select()
       .order('created_at', ascending: false)
-      .limit(300);
+      .limit(limit);
   return rows.map((r) => (r as Map).cast<String, dynamic>()).toList();
 });
 
@@ -267,21 +277,32 @@ final uniPasswordChangerProvider = Provider<UniPasswordChanger>((ref) {
   };
 });
 
-/// Admin > Managers: every manager, with a flag for a pending reset.
+/// The current window size for Admin > Managers.
+final uniManagersPageProvider = StateProvider<int>((ref) => uniListPageSize);
+
+/// Admin > Managers: managers, with a flag for a pending reset. Loaded a page
+/// at a time; the pending-reset lookup only covers the managers in the window.
 final uniManagersProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
+  final limit = ref.watch(uniManagersPageProvider);
   final db = ref.watch(uniDbProvider);
   final managers = await db
       .from('profiles')
       .select('id, username, display_name, batch, role')
       .eq('role', 'manager')
-      .order('display_name');
-  final pending = await db
-      .from('uni_password_resets')
-      .select('user_id')
-      .isFilter('used_at', null);
-  final pendingIds = pending.map((r) => r['user_id'] as String).toSet();
+      .order('display_name')
+      .limit(limit);
+  final ids = managers.map((m) => m['id'] as String).toList();
+  final pendingIds = <String>{};
+  if (ids.isNotEmpty) {
+    final pending = await db
+        .from('uni_password_resets')
+        .select('user_id')
+        .isFilter('used_at', null)
+        .inFilter('user_id', ids);
+    pendingIds.addAll(pending.map((r) => r['user_id'] as String));
+  }
   return managers
       .map((m) => Map<String, dynamic>.from(m as Map)
         ..['pending_reset'] = pendingIds.contains(m['id']))
@@ -589,24 +610,35 @@ final uniIsAdminProvider = FutureProvider<bool>((ref) async {
 
 // ------------------------------------------------------------ Notifications
 
+/// The current window size for the notifications inbox.
+final uniNotificationsPageProvider =
+    StateProvider<int>((ref) => uniListPageSize);
+
 /// The manager's in-app inbox, newest first. RLS scopes it to the caller.
 final uniNotificationsProvider =
     FutureProvider<List<UniNotification>>((ref) async {
+  final limit = ref.watch(uniNotificationsPageProvider);
   final rows = await ref
       .watch(uniDbProvider)
       .from('uni_notifications')
       .select()
       .order('created_at', ascending: false)
-      .limit(100);
+      .limit(limit);
   return rows
       .map((j) => UniNotification.fromJson((j as Map).cast<String, dynamic>()))
       .toList();
 });
 
-/// How many inbox rows are still unread — drives the Feed badge.
+/// How many inbox rows are still unread — drives the Feed badge. Counted on
+/// the server so the badge stays right when the inbox is only partly loaded.
 final uniUnreadCountProvider = FutureProvider<int>((ref) async {
-  final list = await ref.watch(uniNotificationsProvider.future);
-  return list.where((n) => !n.isRead).length;
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_notifications')
+      .select('id')
+      .isFilter('read_at', null)
+      .limit(500);
+  return rows.length;
 });
 
 /// Per-type delivery switches (server-side, so push honours them). A missing
