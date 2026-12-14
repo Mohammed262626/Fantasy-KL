@@ -15,99 +15,114 @@ class PlayersPage extends ConsumerStatefulWidget {
 }
 
 class _PlayersPageState extends ConsumerState<PlayersPage> {
-  String? _teamFilter;
+  String? _clubFilter;
   String _search = '';
 
-  Future<void> _save(String table, Map<String, dynamic> data) async {
-    final client = Supabase.instance.client;
-    try {
-      if (data['id'] == null) {
-        final row = Map<String, dynamic>.from(data)..remove('id');
-        await client.from(table).insert(row);
-      } else {
-        final id = data['id'];
-        final row = Map<String, dynamic>.from(data)..remove('id');
-        await client.from(table).update(row).eq('id', id);
-      }
-      ref.invalidate(adminTeamsProvider);
-      ref.invalidate(adminPlayersProvider);
-      if (!mounted) return;
-      adminSnack(context, 'تم الحفظ');
-    } catch (e) {
-      if (mounted) adminSnack(context, 'تعذر الحفظ: $e', error: true);
+  static const _statuses = [
+    ('available', 'متاح'),
+    ('doubtful', 'مشكوك'),
+    ('injured', 'مصاب'),
+    ('suspended', 'موقوف'),
+    ('unavailable', 'غير متاح'),
+  ];
+
+  static Color _statusColor(dynamic status) => switch (status) {
+        'available' => K.emerald,
+        'doubtful' => K.amber,
+        'injured' => K.red,
+        'suspended' => K.red,
+        _ => K.textDim,
+      };
+
+  static String _statusLabel(dynamic status) {
+    for (final (key, label) in _statuses) {
+      if (key == status) return label;
     }
+    return '';
   }
 
-  Future<void> _teamDialog({Map<String, dynamic>? existing}) async {
-    final name = TextEditingController(text: existing?['name']?.toString());
-    final code = TextEditingController(text: existing?['short_code']?.toString());
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: K.surface,
-        title: Text(existing == null ? 'فريق جديد' : 'تعديل الفريق'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-                controller: name, decoration: adminField('الاسم')),
-            const SizedBox(height: 10),
-            TextField(
-                controller: code, decoration: adminField('الرمز (3 أحرف)')),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (ok == true && name.text.trim().isNotEmpty) {
-      await _save('real_teams', {
-        'id': existing?['id'],
-        'name': name.text.trim(),
-        'short_code': code.text.trim().toUpperCase(),
-      });
-    }
-  }
-
-  Future<void> _playerDialog(List<Map<String, dynamic>> teams,
+  Future<void> _playerDialog(List<Map<String, dynamic>> clubs,
       {Map<String, dynamic>? existing}) async {
-    if (teams.isEmpty) {
-      adminSnack(context, 'أضف فريقاً أولاً', error: true);
+    if (clubs.isEmpty) {
+      adminSnack(context, 'لا توجد فرق بعد', error: true);
       return;
     }
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _PlayerDialog(existing: existing, teams: teams),
+      builder: (_) => _PlayerDialog(existing: existing, clubs: clubs),
     );
-    if (result != null) await _save('players', result);
+    if (result == null) return;
+    final client = Supabase.instance.client;
+    try {
+      if (existing == null) {
+        await client.from('uni_players').insert(result);
+      } else {
+        await client
+            .from('uni_players')
+            .update(result)
+            .eq('id', existing['id']);
+      }
+      ref.invalidate(adminPlayersProvider);
+      if (!mounted) return;
+      adminSnack(context, 'تم حفظ اللاعب');
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        adminSnack(
+            context,
+            e.message.contains('price')
+                ? 'السعر يجب أن يكون بين 2.0 و 15.0'
+                : 'تعذر الحفظ: ${e.message}',
+            error: true);
+      }
+    }
+  }
+
+  /// Raise every active player's price by a chosen 5–20%. The server clamps at
+  /// the 15.0m ceiling.
+  Future<void> _priceChange() async {
+    final percent = await showDialog<double>(
+      context: context,
+      builder: (_) => const _PriceChangeDialog(),
+    );
+    if (percent == null || !mounted) return;
+    try {
+      final count = await Supabase.instance.client
+          .rpc('uni_admin_apply_price_change', params: {'p_percent': percent});
+      ref.invalidate(adminPlayersProvider);
+      if (!mounted) return;
+      adminSnack(context, 'تم رفع الأسعار · $count لاعب');
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        adminSnack(
+            context,
+            e.message.contains('percent')
+                ? 'اختر نسبة بين 5 و 20'
+                : 'تعذر تحديث الأسعار',
+            error: true);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final teamsAsync = ref.watch(adminTeamsProvider);
+    final clubsAsync = ref.watch(adminClubsProvider);
     final playersAsync = ref.watch(adminPlayersProvider);
-    if (teamsAsync.isLoading && !teamsAsync.hasValue) {
+    if (clubsAsync.isLoading && !clubsAsync.hasValue) {
       return Center(child: CircularProgressIndicator(color: K.cyan));
     }
-    final teams = teamsAsync.value ?? const <Map<String, dynamic>>[];
+    final clubs = clubsAsync.value ?? const <Map<String, dynamic>>[];
     final players = playersAsync.value ?? const <Map<String, dynamic>>[];
-    final teamName = <String, String>{
-      for (final t in teams) t['id'] as String: t['name'] as String,
+    final clubName = <String, String>{
+      for (final c in clubs) c['id'] as String: (c['short_name'] ?? c['name'] ?? '') as String,
     };
 
     final filtered = players.where((p) {
-      if (_teamFilter != null && p['team_id'] != _teamFilter) return false;
+      if (_clubFilter != null && p['club_id'] != _clubFilter) return false;
       if (_search.isNotEmpty) {
         final q = _search.toLowerCase();
         final name = (p['name'] ?? '').toString().toLowerCase();
-        final team = (teamName[p['team_id']] ?? '').toLowerCase();
-        if (!name.contains(q) && !team.contains(q)) return false;
+        final club = (clubName[p['club_id']] ?? '').toLowerCase();
+        if (!name.contains(q) && !club.contains(q)) return false;
       }
       return true;
     }).toList();
@@ -123,13 +138,13 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
                       TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             OutlinedButton.icon(
-              onPressed: () => _teamDialog(),
-              icon: const Icon(Icons.shield_outlined, size: 18),
-              label: const Text('فريق جديد'),
+              onPressed: players.isEmpty ? null : _priceChange,
+              icon: const Icon(Icons.trending_up, size: 18),
+              label: const Text('رفع الأسعار'),
             ),
             const SizedBox(width: 8),
             FilledButton.icon(
-              onPressed: () => _playerDialog(teams),
+              onPressed: () => _playerDialog(clubs),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('لاعب جديد'),
             ),
@@ -137,17 +152,17 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
         ),
         const SizedBox(height: 12),
         AdminCard(
-          title: 'الفرق (${teams.length})',
+          title: 'الفرق (${clubs.length})',
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final t in teams)
+              for (final c in clubs)
                 InputChip(
                   label: Text(
-                      '${t['name']} (${t['short_code'] ?? ''})',
+                      '${c['name']} (${c['short_name'] ?? ''})',
                       style: const TextStyle(fontSize: 11.5)),
-                  onPressed: () => _teamDialog(existing: t),
+                  onPressed: () => setState(() => _clubFilter = c['id'] as String),
                 ),
             ],
           ),
@@ -158,16 +173,16 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
             SizedBox(
               width: 220,
               child: DropdownButtonFormField<String?>(
-                initialValue: _teamFilter,
+                initialValue: _clubFilter,
                 decoration: adminField('الفريق'),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('كل الفرق')),
-                  for (final t in teams)
+                  for (final c in clubs)
                     DropdownMenuItem(
-                        value: t['id'] as String,
-                        child: Text(t['name'] as String)),
+                        value: c['id'] as String,
+                        child: Text(c['name'] as String)),
                 ],
-                onChanged: (v) => setState(() => _teamFilter = v),
+                onChanged: (v) => setState(() => _clubFilter = v),
               ),
             ),
             const SizedBox(width: 10),
@@ -199,7 +214,8 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
                       ),
                       Expanded(
                         child: Text(
-                          '${p['name']} · ${teamName[p['team_id']] ?? '؟'}',
+                          '${p['name']} · ${clubName[p['club_id']] ?? '؟'}'
+                          '${p['is_active'] == false ? ' · موقوف عن السوق' : ''}',
                           style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
@@ -209,14 +225,18 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 80,
-                        child: Text((p['status'] ?? '').toString(),
+                        child: Text(
+                            p['status'] == 'available'
+                                ? 'متاح'
+                                : _statusLabel(p['status']),
                             style: TextStyle(
-                                color: K.textDim, fontSize: 10.5)),
+                                color: _statusColor(p['status']),
+                                fontSize: 10.5)),
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         onPressed: () =>
-                            _playerDialog(teams, existing: p),
+                            _playerDialog(clubs, existing: p),
                         icon: const Icon(Icons.edit_outlined, size: 18),
                       ),
                     ],
@@ -231,9 +251,9 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
 }
 
 class _PlayerDialog extends StatefulWidget {
-  const _PlayerDialog({required this.teams, this.existing});
+  const _PlayerDialog({required this.clubs, this.existing});
 
-  final List<Map<String, dynamic>> teams;
+  final List<Map<String, dynamic>> clubs;
   final Map<String, dynamic>? existing;
 
   @override
@@ -245,19 +265,27 @@ class _PlayerDialogState extends State<_PlayerDialog> {
   late final _name =
       TextEditingController(text: widget.existing?['name']?.toString());
   late final _price = TextEditingController(
-      text: widget.existing?['price']?.toString() ?? '6.0');
-  late String _team = (widget.existing?['team_id'] ?? widget.teams.first['id'])
+      text: (widget.existing?['price'] as num?)?.toStringAsFixed(1) ?? '6.0');
+  late final _photo =
+      TextEditingController(text: widget.existing?['photo_url']?.toString());
+  late final _news =
+      TextEditingController(text: widget.existing?['news']?.toString());
+  late final _note =
+      TextEditingController(text: widget.existing?['status_note']?.toString());
+  late final _returnGw = TextEditingController(
+      text: widget.existing?['return_gameweek']?.toString() ?? '');
+  late String _club = (widget.existing?['club_id'] ?? widget.clubs.first['id'])
       .toString();
   late String _position =
       (widget.existing?['position'] ?? 'MID').toString();
   late String _status =
       (widget.existing?['status'] ?? 'available').toString();
-  late final _photo =
-      TextEditingController(text: widget.existing?['photo_url']?.toString());
+  late bool _active = widget.existing?['is_active'] != false;
 
   static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
   static const _statuses = [
     ('available', 'متاح'),
+    ('doubtful', 'مشكوك'),
     ('injured', 'مصاب'),
     ('suspended', 'موقوف'),
     ('unavailable', 'غير متاح'),
@@ -268,19 +296,26 @@ class _PlayerDialogState extends State<_PlayerDialog> {
     _name.dispose();
     _price.dispose();
     _photo.dispose();
+    _news.dispose();
+    _note.dispose();
+    _returnGw.dispose();
     super.dispose();
   }
 
   void _save() {
     if (!_form.currentState!.validate()) return;
     Navigator.pop(context, {
-      'id': widget.existing?['id'],
-      'team_id': _team,
+      'club_id': _club,
       'name': _name.text.trim(),
       'position': _position,
       'price': double.tryParse(_price.text.trim()) ?? 6.0,
+      'is_active': _active,
       'status': _status,
       'photo_url': _photo.text.trim().isEmpty ? null : _photo.text.trim(),
+      'news': _news.text.trim().isEmpty ? null : _news.text.trim(),
+      'status_note': _note.text.trim().isEmpty ? null : _note.text.trim(),
+      'return_gameweek':
+          _status == 'available' ? null : int.tryParse(_returnGw.text.trim()),
     });
   }
 
@@ -290,7 +325,7 @@ class _PlayerDialogState extends State<_PlayerDialog> {
       backgroundColor: K.surface,
       title: Text(widget.existing == null ? 'لاعب جديد' : 'تعديل اللاعب'),
       content: SizedBox(
-        width: 460,
+        width: 480,
         child: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -308,18 +343,19 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                 TextFormField(
                   controller: _photo,
                   onChanged: (_) => setState(() {}),
-                  decoration: adminField('رابط الصورة (اتركه فارغاً للصورة الافتراضية)'),
+                  decoration:
+                      adminField('رابط الصورة (اتركه فارغاً للصورة الافتراضية)'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     PlayerAvatar(
                       name: _name.text.trim().isEmpty ? 'لاعب' : _name.text.trim(),
                       photoUrl: _photo.text.trim(),
                       batchShort: () {
-                        for (final t in widget.teams) {
-                          if (t['id'] == _team) {
-                            return t['short_code']?.toString();
+                        for (final t in widget.clubs) {
+                          if (t['id'] == _club) {
+                            return t['short_name']?.toString();
                           }
                         }
                         return null;
@@ -343,15 +379,15 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                   children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        initialValue: _team,
-                        decoration: adminField('الفريق'),
+                        initialValue: _club,
+                        decoration: adminField('الدفعة'),
                         items: [
-                          for (final t in widget.teams)
+                          for (final t in widget.clubs)
                             DropdownMenuItem(
                                 value: t['id'] as String,
                                 child: Text(t['name'] as String)),
                         ],
-                        onChanged: (v) => setState(() => _team = v!),
+                        onChanged: (v) => setState(() => _club = v!),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -379,8 +415,8 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                         decoration: adminField('السعر (مليون)'),
                         validator: (v) {
                           final d = double.tryParse(v?.trim() ?? '');
-                          if (d == null || d < 4 || d > 15) {
-                            return 'من 4.0 إلى 15.0';
+                          if (d == null || d < 2 || d > 15) {
+                            return 'من 2.0 إلى 15.0';
                           }
                           return null;
                         },
@@ -401,6 +437,38 @@ class _PlayerDialogState extends State<_PlayerDialog> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                          controller: _news, decoration: adminField('الخبر')),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                          controller: _note,
+                          decoration: adminField('ملاحظة الحالة')),
+                    ),
+                  ],
+                ),
+                if (_status != 'available') ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _returnGw,
+                    keyboardType: TextInputType.number,
+                    decoration: adminField('جولة العودة (اختياري)'),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
+                  activeTrackColor: K.cyan.withValues(alpha: 0.35),
+                  title: const Text('متاح في السوق',
+                      style: TextStyle(fontSize: 12.5)),
+                ),
               ],
             ),
           ),
@@ -410,6 +478,58 @@ class _PlayerDialogState extends State<_PlayerDialog> {
         TextButton(
             onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
         FilledButton(onPressed: _save, child: const Text('حفظ')),
+      ],
+    );
+  }
+}
+
+class _PriceChangeDialog extends StatefulWidget {
+  const _PriceChangeDialog();
+
+  @override
+  State<_PriceChangeDialog> createState() => _PriceChangeDialogState();
+}
+
+class _PriceChangeDialogState extends State<_PriceChangeDialog> {
+  double _percent = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: K.surface,
+      title: const Text('رفع الأسعار'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('${_percent.toStringAsFixed(0)}%',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: K.cyan)),
+            Slider(
+              value: _percent,
+              min: 5,
+              max: 20,
+              divisions: 15,
+              label: '${_percent.toStringAsFixed(0)}%',
+              activeColor: K.cyan,
+              onChanged: (v) => setState(() => _percent = v),
+            ),
+            Text('تُرفع أسعار كل اللاعبين النشطين بهذه النسبة، بحد أقصى 15.0م.',
+                style: TextStyle(color: K.textDim, fontSize: 11.5)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+            onPressed: () => Navigator.pop(context, _percent),
+            child: const Text('متابعة')),
       ],
     );
   }

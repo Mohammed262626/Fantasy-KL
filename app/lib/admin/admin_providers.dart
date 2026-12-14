@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Admin panel data layer — talks to the university game (`uni_*`) tables and
+/// RPCs. The old paper-game compatibility views (`gameweeks`, `players`, …) are
+/// intentionally not used here: they mirror a different dataset.
 final adminClientProvider =
     Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
@@ -28,21 +31,24 @@ final adminProfileProvider =
   return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
 });
 
+// ---------------------------------------------------------------- Gameweeks
+
 final adminGameweeksProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client
-      .from('gameweeks')
-      .select(
-          'id, number, title, starts_at, deadline_at, is_published, published_at, lock_free_transfers')
+      .from('uni_gameweeks')
+      .select('id, number, deadline, is_finished, is_current, transfers_locked')
       .order('number', ascending: true);
   return rows.map(Map<String, dynamic>.from).toList();
 });
 
-final adminTeamsProvider =
+// ------------------------------------------------------------ Clubs/players
+
+final adminClubsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client
-      .from('real_teams')
-      .select('id, name, short_code')
+      .from('uni_clubs')
+      .select('id, name, short_name, color')
       .order('name', ascending: true);
   return rows.map(Map<String, dynamic>.from).toList();
 });
@@ -50,69 +56,74 @@ final adminTeamsProvider =
 final adminPlayersProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final rows = await Supabase.instance.client
-      .from('players')
-      .select('id, name, position, price, status, team_id')
+      .from('uni_players')
+      .select(
+          'id, club_id, name, position, price, photo_url, is_active, status, news, status_note, return_gameweek')
       .order('name', ascending: true);
   return rows.map(Map<String, dynamic>.from).toList();
 });
 
+// -------------------------------------------------------- Fixtures / stages
+
 final adminFixturesProvider = FutureProvider.family<List<Map<String, dynamic>>,
     String>((ref, gameweekId) async {
   final rows = await Supabase.instance.client
-      .from('fixtures')
+      .from('uni_fixtures')
       .select(
-          'id, gameweek_id, home_team_id, away_team_id, kickoff_at, venue, status, home_goals, away_goals')
+          'id, gameweek_id, home_club_id, away_club_id, kickoff_at, venue, status, home_goals, away_goals, referee')
       .eq('gameweek_id', gameweekId)
       .order('kickoff_at', ascending: true);
   return rows.map(Map<String, dynamic>.from).toList();
 });
 
-final adminEntryCountProvider = FutureProvider<int>((ref) async {
+/// Fixture id → workflow stage (`scheduled`, `lineups`, `live`, `review`,
+/// `published`) resolved by the server from the match timeline.
+final adminMatchStagesProvider =
+    FutureProvider.family<Map<String, String>, String>((ref, gameweekId) async {
   final rows = await Supabase.instance.client
-      .from('leaderboard')
-      .select('entry_id');
+      .from('uni_match_overview')
+      .select('fixture_id, stage')
+      .eq('gameweek_id', gameweekId);
+  return {
+    for (final r in rows)
+      (r['fixture_id'] as String): (r['stage'] ?? '').toString(),
+  };
+});
+
+// ------------------------------------------------------------- Dashboard KPIs
+
+final adminManagerCountProvider = FutureProvider<int>((ref) async {
+  final rows = await Supabase.instance.client
+      .from('profiles')
+      .select('id')
+      .eq('role', 'manager');
   return rows.length;
 });
 
-/// Players of both teams in a fixture, merged with the stats entered for it.
-final adminFixtureStatsProvider = FutureProvider.family<List<Map<String, dynamic>>,
-    String>((ref, fixtureId) async {
-  final client = Supabase.instance.client;
-  final fixtureRows = await client
-      .from('fixtures')
-      .select('id, home_team_id, away_team_id, gameweek_id')
-      .eq('id', fixtureId)
-      .limit(1);
-  if (fixtureRows.isEmpty) return const [];
-  final fixture = fixtureRows.first;
-
-  final players = await client
-      .from('players')
-      .select('id, name, position, team_id')
-      .inFilter('team_id', [fixture['home_team_id'], fixture['away_team_id']])
-      .order('name', ascending: true);
-  final stats = await client
-      .from('player_gameweek_stats')
-      .select(
-          'player_id, played, was_starter, goals, own_goals, assists, saves, conceded, yellow_cards, red_cards, motm')
-      .eq('fixture_id', fixtureId);
-
-  final byPlayer = <String, Map<String, dynamic>>{
-    for (final s in stats) s['player_id'] as String: Map<String, dynamic>.from(s),
-  };
-
-  return players.map((p) {
-    final merged = <String, dynamic>{
-      'player_id': p['id'],
-      'name': p['name'],
-      'position': p['position'],
-      'team_id': p['team_id'],
-    }..addAll(byPlayer[p['id']] ?? const {});
-    return merged;
-  }).toList();
+/// Total squads in the game (standings cover every manager).
+final adminSquadCountProvider = FutureProvider<int>((ref) async {
+  final rows = await Supabase.instance.client.rpc('uni_general_standings');
+  return (rows as List).length;
 });
 
-/// Currently selected gameweek (shared by dashboard/fixtures/stats).
+// ------------------------------------------------------------ Player stats
+
+/// Player stats for a gameweek, keyed by player id. Stats are per gameweek,
+/// not per fixture.
+final adminPlayerStatsProvider = FutureProvider.family<
+    Map<String, Map<String, dynamic>>, String>((ref, gameweekId) async {
+  final rows = await Supabase.instance.client
+      .from('uni_player_stats')
+      .select(
+          'id, gameweek_id, player_id, minutes, goals, assists, clean_sheet, yellow_cards, red_cards, points')
+      .eq('gameweek_id', gameweekId);
+  return {
+    for (final r in rows)
+      (r['player_id'] as String): Map<String, dynamic>.from(r),
+  };
+});
+
+/// Currently selected gameweek (shared by all sections).
 class SelectedGw extends Notifier<String?> {
   @override
   String? build() => null;
@@ -131,9 +142,12 @@ Map<String, dynamic>? resolveGw(
       if (gw['id'] == selectedId) return gw;
     }
   }
-  // Default: the newest unpublished gameweek, else the last one.
+  // Default: the open (current) gameweek, else the newest unfinished one.
+  for (final gw in gameweeks) {
+    if (gw['is_current'] == true) return gw;
+  }
   for (final gw in gameweeks.reversed) {
-    if (gw['is_published'] != true) return gw;
+    if (gw['is_finished'] != true) return gw;
   }
   return gameweeks.last;
 }

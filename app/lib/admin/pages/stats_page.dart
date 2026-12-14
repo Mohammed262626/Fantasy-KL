@@ -6,6 +6,9 @@ import '../../core/theme.dart';
 import '../admin_providers.dart';
 import '../admin_widgets.dart';
 
+/// Admin > Stats: enter per-player stats for the selected gameweek, then
+/// calculate the gameweek. Stats are keyed by (gameweek, player) — not by
+/// fixture.
 class StatsPage extends ConsumerStatefulWidget {
   const StatsPage({super.key});
 
@@ -14,43 +17,119 @@ class StatsPage extends ConsumerStatefulWidget {
 }
 
 class _StatsPageState extends ConsumerState<StatsPage> {
-  String? _fixtureId;
+  String? _gwId;
   String? _loadedFor;
-  Map<String, Map<String, dynamic>> _rows = {};
+  Map<String, Map<String, dynamic>> _existing = {};
+  final Map<String, Map<String, dynamic>> _edits = {};
+  final Set<String> _dirty = {};
+  String _search = '';
+  String? _clubFilter;
+  final Set<String> _positions = {};
   bool _busy = false;
 
   int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
   bool _b(dynamic v) => v == true;
 
-  Future<void> _save() async {
-    if (_fixtureId == null || _rows.isEmpty || _busy) return;
+  int _v(String id, String field) {
+    final edit = _edits[id];
+    if (edit != null && edit.containsKey(field)) return _i(edit[field]);
+    final existing = _existing[id];
+    if (existing != null) return _i(existing[field]);
+    return 0;
+  }
+
+  bool _vb(String id, String field) {
+    final edit = _edits[id];
+    if (edit != null && edit.containsKey(field)) return _b(edit[field]);
+    final existing = _existing[id];
+    if (existing != null) return _b(existing[field]);
+    return false;
+  }
+
+  void _set(String id, String field, Object value) {
+    (_edits[id] ??= <String, dynamic>{})[field] = value;
+    _dirty.add(id);
+  }
+
+  Future<void> _save(String gwId) async {
+    if (_dirty.isEmpty || _busy) return;
     setState(() => _busy = true);
-    final payload = _rows.values
-        .map((r) => {
-              'player_id': r['player_id'],
-              'played': _b(r['played']),
-              'was_starter': _b(r['was_starter']),
-              'goals': _i(r['goals']),
-              'own_goals': _i(r['own_goals']),
-              'assists': _i(r['assists']),
-              'saves': _i(r['saves']),
-              'conceded': _i(r['conceded']),
-              'yellow_cards': _i(r['yellow_cards']).clamp(0, 1),
-              'red_cards': _i(r['red_cards']).clamp(0, 1),
-              'motm': _b(r['motm']),
+    final payload = _dirty
+        .map((id) => {
+              'gameweek_id': gwId,
+              'player_id': id,
+              'minutes': _v(id, 'minutes'),
+              'goals': _v(id, 'goals'),
+              'assists': _v(id, 'assists'),
+              'clean_sheet': _vb(id, 'clean_sheet'),
+              'yellow_cards': _v(id, 'yellow_cards'),
+              'red_cards': _v(id, 'red_cards'),
             })
         .toList();
     try {
-      await Supabase.instance.client.rpc('admin_save_stats', params: {
-        'p_fixture_id': _fixtureId,
-        'p_stats': payload,
-      });
+      await Supabase.instance.client
+          .from('uni_player_stats')
+          .upsert(payload, onConflict: 'gameweek_id,player_id');
+      ref.invalidate(adminPlayerStatsProvider(gwId));
       if (!mounted) return;
       adminSnack(context, 'تم حفظ إحصائيات ${payload.length} لاعب');
-      ref.invalidate(adminFixtureStatsProvider(_fixtureId!));
-      setState(() => _loadedFor = null);
+      setState(() {
+        _dirty.clear();
+        _edits.clear();
+        _loadedFor = null;
+      });
     } catch (e) {
       if (mounted) adminSnack(context, 'تعذر الحفظ: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _calculate(Map<String, dynamic> gw) async {
+    final recalc = gw['is_finished'] == true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: K.surface,
+        title: Text(recalc
+            ? 'إعادة احتساب GW${gw['number']}؟'
+            : 'احتساب GW${gw['number']}؟'),
+        content: Text(
+            'تُحتسب نقاط كل لاعب من إدخالات الإحصائيات، ويُطبَّق مضاعف الكابتن والتبديل التلقائي.',
+            style: TextStyle(color: K.textDim)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(recalc ? 'إعادة الاحتساب' : 'احتساب')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final count = await Supabase.instance.client
+          .rpc('uni_calculate_gameweek', params: {'p_gw': gw['id']});
+      ref.invalidate(adminGameweeksProvider);
+      ref.invalidate(adminPlayerStatsProvider(gw['id'] as String));
+      if (!mounted) return;
+      adminSnack(context,
+          'تم احتساب GW${gw['number']} — ${count ?? 0} تشكيلة');
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        adminSnack(
+            context,
+            switch (e.message) {
+              'not_admin' => 'صلاحية الأدمن مطلوبة',
+              'gw_not_found' => 'هذه الجولة غير موجودة',
+              _ => 'تعذر الاحتساب: ${e.message}',
+            },
+            error: true);
+      }
+    } catch (e) {
+      if (mounted) adminSnack(context, 'تعذر الاحتساب: $e', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -65,39 +144,47 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       return Center(
           child: Text('أضف جولة أولاً', style: TextStyle(color: K.textDim)));
     }
+    _gwId = gw['id'] as String;
 
-    final fixtures =
-        ref.watch(adminFixturesProvider(gw['id'] as String)).value ??
-            const <Map<String, dynamic>>[];
-    final teams = ref.watch(adminTeamsProvider).value ?? const [];
-    final teamName = <String, String>{
-      for (final t in teams) t['id'] as String: t['name'] as String,
-    };
-    final names = {
-      for (final f in fixtures)
-        f['id'] as String:
-            '${teamName[f['home_team_id']] ?? '؟'} × ${teamName[f['away_team_id']] ?? '؟'}',
+    final clubs = ref.watch(adminClubsProvider).value ??
+        const <Map<String, dynamic>>[];
+    final players = ref.watch(adminPlayersProvider).value ??
+        const <Map<String, dynamic>>[];
+    final clubName = <String, String>{
+      for (final c in clubs)
+        c['id'] as String: (c['short_name'] ?? c['name'] ?? '') as String,
     };
 
-    final selectedFixture = _fixtureId != null && names.containsKey(_fixtureId)
-        ? _fixtureId
-        : (fixtures.isEmpty ? null : fixtures.first['id'] as String);
-    if (selectedFixture != null && selectedFixture != _fixtureId) {
-      _fixtureId = selectedFixture;
-      _loadedFor = null;
-    }
-
-    final statsAsync = _fixtureId == null
-        ? null
-        : ref.watch(adminFixtureStatsProvider(_fixtureId!));
-    final data = statsAsync?.value;
-    if (data != null && _loadedFor != _fixtureId) {
-      _loadedFor = _fixtureId;
-      _rows = {
-        for (final row in data)
-          row['player_id'] as String: Map<String, dynamic>.from(row),
+    final statsAsync = ref.watch(adminPlayerStatsProvider(_gwId!));
+    final data = statsAsync.value;
+    if (data != null && _loadedFor != _gwId) {
+      _loadedFor = _gwId;
+      _existing = {
+        for (final e in data.entries)
+          e.key: Map<String, dynamic>.from(e.value),
       };
+      _edits.clear();
+      _dirty.clear();
     }
+
+    final q = _search.trim().toLowerCase();
+    final list = players.where((p) {
+      if (q.isNotEmpty &&
+          !(p['name'] ?? '').toString().toLowerCase().contains(q)) {
+        return false;
+      }
+      if (_clubFilter != null && p['club_id'] != _clubFilter) return false;
+      if (_positions.isNotEmpty && !_positions.contains(p['position'])) {
+        return false;
+      }
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        final ac = _existing.containsKey(a['id']) ? 0 : 1;
+        final bc = _existing.containsKey(b['id']) ? 0 : 1;
+        if (ac != bc) return ac.compareTo(bc);
+        return (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString());
+      });
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -109,51 +196,85 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800)),
             ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _calculate(gw),
+              icon: const Icon(Icons.calculate_outlined, size: 18),
+              label: const Text('احتساب الجولة'),
+            ),
+            const SizedBox(width: 8),
             FilledButton.icon(
-              onPressed: _busy || _rows.isEmpty ? null : _save,
+              onPressed: _busy || _dirty.isEmpty ? null : () => _save(_gwId!),
               icon: _busy
                   ? const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.save_outlined, size: 18),
-              label: const Text('حفظ الإحصائيات'),
+              label: Text(_dirty.isEmpty
+                  ? 'حفظ الإحصائيات'
+                  : 'حفظ (${_dirty.length})'),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        if (fixtures.isEmpty)
-          Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('لا مباريات لهذه الجولة — أضف مباراة أولاً.',
-                style: TextStyle(color: K.textDim), textAlign: TextAlign.center),
-          )
-        else
-          DropdownButtonFormField<String>(
-            initialValue: _fixtureId,
-            decoration: adminField('المباراة'),
-            items: [
-              for (final f in fixtures)
-                DropdownMenuItem(
-                    value: f['id'] as String,
-                    child: Text(names[f['id']] ?? '')),
-            ],
-            onChanged: (v) => setState(() {
-              _fixtureId = v;
-              _loadedFor = null;
-              _rows = {};
-            }),
-          ),
+        Row(
+          children: [
+            SizedBox(
+              width: 200,
+              child: DropdownButtonFormField<String?>(
+                initialValue: _clubFilter,
+                decoration: adminField('الفريق'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('كل الفرق')),
+                  for (final c in clubs)
+                    DropdownMenuItem(
+                        value: c['id'] as String,
+                        child: Text(c['name'] as String)),
+                ],
+                onChanged: (v) => setState(() => _clubFilter = v),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                decoration: adminField('بحث بالاسم'),
+                onChanged: (v) => setState(() => _search = v.trim()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text('${_existing.length} / ${players.length} مُدخَل',
+                style: TextStyle(color: K.textDim, fontSize: 11.5)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          children: [
+            ChoiceChip(
+              label: const Text('كل المراكز'),
+              selected: _positions.isEmpty,
+              onSelected: (_) => setState(() => _positions.clear()),
+            ),
+            for (final pos in const ['GK', 'DEF', 'MID', 'FWD'])
+              ChoiceChip(
+                label: Text(pos),
+                selected: _positions.contains(pos),
+                onSelected: (_) => setState(() {
+                  if (!_positions.remove(pos)) _positions.add(pos);
+                }),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
-        if (_fixtureId != null && statsAsync != null && statsAsync.isLoading && !statsAsync.hasValue)
+        if (statsAsync.isLoading && !statsAsync.hasValue)
           Center(
               child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: CircularProgressIndicator(color: K.cyan),
-          )),
-        if (_rows.isNotEmpty)
+          ))
+        else
           AdminCard(
-            title: 'اللاعبون (${_rows.length})',
+            title: 'اللاعبون (${list.length})',
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
@@ -164,65 +285,65 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                 dataTextStyle: const TextStyle(fontSize: 11.5),
                 columns: const [
                   DataColumn(label: Text('اللاعب')),
-                  DataColumn(label: Text('لعب')),
-                  DataColumn(label: Text('أساسي')),
+                  DataColumn(label: Text('دقائق')),
                   DataColumn(label: Text('أهداف')),
                   DataColumn(label: Text('صناعة')),
-                  DataColumn(label: Text('تصديات')),
-                  DataColumn(label: Text('استقبل')),
+                  DataColumn(label: Text('شباك نظيفة')),
                   DataColumn(label: Text('أصفر')),
                   DataColumn(label: Text('أحمر')),
-                  DataColumn(label: Text('MOTM')),
+                  DataColumn(label: Text('النقاط')),
                 ],
                 rows: [
-                  for (final row in _rows.values)
+                  for (final p in list)
                     DataRow(cells: [
                       DataCell(SizedBox(
-                        width: 150,
+                        width: 170,
                         child: Text(
-                            '${row['name']} · ${teamName[row['team_id']] ?? ''}',
+                            '${p['name']} · ${clubName[p['club_id']] ?? ''}'
+                            '${_dirty.contains(p['id']) ? ' *' : ''}',
                             overflow: TextOverflow.ellipsis),
                       )),
-                      _check(row, 'played'),
-                      _check(row, 'was_starter'),
-                      _num(row, 'goals'),
-                      _num(row, 'assists'),
-                      _num(row, 'saves'),
-                      _num(row, 'conceded'),
-                      _num(row, 'yellow_cards', max: 1),
-                      _num(row, 'red_cards', max: 1),
-                      _check(row, 'motm'),
+                      _num(p['id'] as String, 'minutes', max: 120),
+                      _num(p['id'] as String, 'goals', max: 10),
+                      _num(p['id'] as String, 'assists', max: 10),
+                      _check(p['id'] as String, 'clean_sheet'),
+                      _num(p['id'] as String, 'yellow_cards', max: 2),
+                      _num(p['id'] as String, 'red_cards', max: 1),
+                      DataCell(Text(
+                        _existing.containsKey(p['id'])
+                            ? '${_i(_existing[p['id']]!['points'])}'
+                            : '—',
+                        style: TextStyle(
+                            color: K.primary,
+                            fontWeight: FontWeight.w700),
+                      )),
                     ]),
                 ],
               ),
             ),
           ),
-        if (_fixtureId != null && _rows.isEmpty && statsAsync != null && statsAsync.hasValue)
-          Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('لا لاعبين لهذه المباراة.',
-                style: TextStyle(color: K.textDim), textAlign: TextAlign.center),
-          ),
       ],
     );
   }
 
-  DataCell _check(Map<String, dynamic> row, String field) {
+  DataCell _check(String id, String field) {
     return DataCell(
       Checkbox(
-        value: _b(row[field]),
+        value: _vb(id, field),
         visualDensity: VisualDensity.compact,
-        onChanged: (v) => setState(() => row[field] = v ?? false),
+        onChanged: (v) => setState(() => _set(id, field, v ?? false)),
       ),
     );
   }
 
-  DataCell _num(Map<String, dynamic> row, String field, {int? max}) {
+  DataCell _num(String id, String field, {int? max}) {
     return DataCell(
       SizedBox(
         width: 46,
         child: TextFormField(
-          initialValue: _i(row[field]) == 0 ? '' : '${_i(row[field])}',
+          key: ValueKey(
+              '$_gwId-$id-$field-${_existing[id]?['id'] ?? 'new'}'),
+          initialValue: _v(id, field) == 0 ? '' : '${_v(id, field)}',
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12),
@@ -234,7 +355,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           onChanged: (v) {
             var n = int.tryParse(v.trim()) ?? 0;
             if (max != null && n > max) n = max;
-            row[field] = n;
+            setState(() => _set(id, field, n));
           },
         ),
       ),

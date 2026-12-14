@@ -22,6 +22,33 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **تصحيح بيانات لوحة الإدارة الويب — المرحلة 1/3 (2026-12-14)**: لوحة `app/lib/admin/`
+  كانت تقرأ **views التوافق للعبة الورقية** (`gameweeks`=2، `players`=81، `fixtures`=4،
+  `leaderboard`=0) بدل جداول الجامعة (`uni_gameweeks`=3، `uni_players`=116، `uni_clubs`=6،
+  `uni_fixtures`=6، `uni_player_stats`=52)، فتظهر ناقصة/غير مطابقة. **التصميم مُجمَّد** (نفس
+  `K` + Tajawal + `AdminCard`/`AdminStatCard`/`adminField`/RTL) — تغيّرت البيانات والأفعال
+  والتسميات فقط.
+  - **طبقة بيانات جديدة** `lib/admin/admin_providers.dart`: providers على `uni_gameweeks`
+    (`number/deadline/is_current/is_finished/transfers_locked`)، `uni_clubs`، `uni_players`،
+    `uni_fixtures`، `uni_match_overview` (المرحلة)، `uni_player_stats` (مفتاح
+    `gameweek_id,player_id`)، عدّ المدراء (`profiles.role='manager'`)، عدّ التشكيلات عبر
+    `uni_general_standings`؛ + `selectedGwProvider` (الجولة المختارة المشتركة).
+  - **Dashboard**: بطاقات المدراء/التشكيلات/مباريات الجولة/حالة الجولة/الديدلاين/حالة
+    الانتقالات؛ أفعال `uni_calculate_gameweek`، قفل/فتح الانتقالات، «تعيين كجولة حالية»،
+    «إنهاء/إعادة فتح الجولة».
+  - **الجولات**: قائمة/إضافة/تعديل/حذف على `uni_gameweeks` (تحذير عند الحذف مع المباريات
+    والإحصائيات)، شارات حالية/منتهية/انتقالات مقفلة.
+  - **المباريات**: `uni_fixtures` لكل جولة (الفريقان من `uni_clubs`، الملعب، الحكم، الحالة،
+    الأهداف، وقت الانطلاق) + شارة المرحلة من `uni_match_overview`.
+  - **اللاعبون والفرق**: `uni_players` (المركز/السعر/الحالة/الخبر/ملاحظة/جولة العودة/صور
+    `photo_url`/متاح في السوق) + الفرق من `uni_clubs` + «رفع الأسعار»
+    (`uni_admin_apply_price_change`).
+  - **الإحصائيات**: جدول لكل لاعب على `uni_player_stats` (دقائق/أهداف/صناعة/شباك نظيفة/
+    أصفر/أحمر) بحفظ دفعي `upsert onConflict: gameweek_id,player_id` + احتساب الجولة.
+  - **التحقق**: `flutter analyze` نظيف، 191 اختبار Flutter يمر، وكل استعلام REST أُجري
+    كأدمن عبر `admin@admin.com` وأرجع صفوفاً سليمة. **المرحلتان 2 (News/Reports/Managers)
+    و3 (محرر أحداث المباراة) متبقيتان.**
+
 - **إعادة تعيين كلمة المرور بالبريد (Gmail SMTP) (2026-12-14)**: بدل مسار واتساب فقط،
   صار «نسيت كلمة المرور» يرسل **رابط إعادة تعيين** عبر Supabase Auth.
   - **الخادم**: `supabase/config.toml` → `[auth.email.smtp]` = `smtp.gmail.com:587`،
@@ -1502,6 +1529,12 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   عربية عامة؛ رسائل الأخطاء المعروفة (deadline/over_budget/…) تُخطَّط كما هي.
 
 ## المهمة التالية
+
+- **لوحة الإدارة — المرحلتان 2 و3 (2026-12-14)**: (2) إضافة أقسام **الأخبار** (`uni_posts`)،
+  **البلاغات** (`uni_reports`)، **المدراء** (`profiles.role='manager'` + `uni_admin_reset_password`)،
+  و(3) **محرر أحداث المباراة** (من `admin_fixtures` إلى `uni_match_admin_*` + الخط الزمني)،
+  كلها بنفس التصميم المُجمَّد (`K` + `AdminCard`/`adminField`). ثم إعادة بناء CI
+  (`gh workflow run web.yml`) وتحديث نسخة الخادم (`cd app && ./tool/fetch_web.sh`).
 
 - **البدل التلقائي — المتبقّي (2026-12-14)**: (1) ~~نشر نسختَي الويب عبر CI~~ تم؛ الويب
   صار على GitHub Pages (`/app/` و`/admin/`) عبر `gh workflow run web.yml`، ونسخة الخادم

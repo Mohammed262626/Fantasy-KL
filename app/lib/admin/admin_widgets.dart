@@ -10,6 +10,45 @@ String adminDate(dynamic value) {
   return DateFormat('yyyy-MM-dd HH:mm').format(dt.toLocal());
 }
 
+/// Workflow stage of a fixture (`uni_match_overview.stage`) → Arabic label + colour.
+(String, Color) adminStage(dynamic stage) {
+  switch (stage) {
+    case 'lineups':
+      return ('التشكيلات', K.amber);
+    case 'live':
+      return ('مباشرة', K.emerald);
+    case 'review':
+      return ('مراجعة', K.amber);
+    case 'published':
+      return ('منشورة', K.emerald);
+    case 'scheduled':
+      return ('مجدولة', K.textDim);
+    default:
+      return ('—', K.textDim);
+  }
+}
+
+class AdminBadge extends StatelessWidget {
+  const AdminBadge(this.label, this.color, {super.key});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Text(label,
+          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
+}
+
 InputDecoration adminField(String label, {String? hint}) => InputDecoration(
       labelText: label,
       hintText: hint,

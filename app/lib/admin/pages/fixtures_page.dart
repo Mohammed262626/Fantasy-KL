@@ -16,8 +16,8 @@ class FixturesPage extends ConsumerStatefulWidget {
 class _FixturesPageState extends ConsumerState<FixturesPage> {
   Future<void> _edit(Map<String, dynamic>? existing,
       {required String gameweekId}) async {
-    final teams = ref.read(adminTeamsProvider).value ?? const [];
-    if (teams.length < 2) {
+    final clubs = ref.read(adminClubsProvider).value ?? const [];
+    if (clubs.length < 2) {
       adminSnack(context, 'أضف فريقين على الأقل من صفحة اللاعبين', error: true);
       return;
     }
@@ -25,7 +25,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
       context: context,
       builder: (_) => _FixtureDialog(
         existing: existing,
-        teams: teams,
+        clubs: clubs,
         gameweekId: gameweekId,
       ),
     );
@@ -33,14 +33,15 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
     final client = Supabase.instance.client;
     try {
       if (existing == null) {
-        await client.from('fixtures').insert(result);
+        await client.from('uni_fixtures').insert(result);
       } else {
         await client
-            .from('fixtures')
+            .from('uni_fixtures')
             .update(result)
             .eq('id', existing['id']);
       }
       ref.invalidate(adminFixturesProvider(gameweekId));
+      ref.invalidate(adminMatchStagesProvider(gameweekId));
       if (!mounted) return;
       adminSnack(context, 'تم حفظ المباراة');
     } catch (e) {
@@ -54,7 +55,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: K.surface,
         title: const Text('حذف المباراة؟'),
-        content: Text('سيتم حذف إحصائيات اللاعبين المرتبطة بها.',
+        content: Text('سيتم حذف المباراة وأحداثها المرتبطة بها.',
             style: TextStyle(color: K.textDim)),
         actions: [
           TextButton(
@@ -70,10 +71,11 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
     if (ok != true) return;
     try {
       await Supabase.instance.client
-          .from('fixtures')
+          .from('uni_fixtures')
           .delete()
           .eq('id', fx['id']);
       ref.invalidate(adminFixturesProvider(gameweekId));
+      ref.invalidate(adminMatchStagesProvider(gameweekId));
       if (!mounted) return;
       adminSnack(context, 'تم حذف المباراة');
     } catch (e) {
@@ -86,9 +88,9 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
     final gwsAsync = ref.watch(adminGameweeksProvider);
     final gws = gwsAsync.value ?? const <Map<String, dynamic>>[];
     final gw = resolveGw(gws, ref.watch(selectedGwProvider));
-    final teams = ref.watch(adminTeamsProvider).value ?? const [];
-    final teamName = <String, String>{
-      for (final t in teams) t['id'] as String: t['name'] as String,
+    final clubs = ref.watch(adminClubsProvider).value ?? const [];
+    final clubName = <String, String>{
+      for (final c in clubs) c['id'] as String: (c['name'] ?? '؟') as String,
     };
 
     if (gwsAsync.isLoading && !gwsAsync.hasValue) {
@@ -101,6 +103,8 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
 
     final fixturesAsync = ref.watch(adminFixturesProvider(gw['id'] as String));
     final fixtures = fixturesAsync.value ?? const <Map<String, dynamic>>[];
+    final stages =
+        ref.watch(adminMatchStagesProvider(gw['id'] as String)).value ?? const {};
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -122,7 +126,7 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
         const SizedBox(height: 12),
         if (fixtures.isEmpty)
           Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Text('لا مباريات لهذه الجولة.',
                 style: TextStyle(color: K.textDim), textAlign: TextAlign.center),
           ),
@@ -136,12 +140,15 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '${teamName[fx['home_team_id']] ?? '؟'} × '
-                      '${teamName[fx['away_team_id']] ?? '؟'}',
+                      '${clubName[fx['home_club_id']] ?? '؟'} × '
+                      '${clubName[fx['away_club_id']] ?? '؟'}',
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w700),
                     ),
                   ),
+                  AdminBadge(adminStage(stages[fx['id']]).$1,
+                      adminStage(stages[fx['id']]).$2),
+                  const SizedBox(width: 8),
                   Text(
                     '${fx['status']} · ${adminDate(fx['kickoff_at'])}'
                     '${fx['home_goals'] != null ? ' · ${fx['home_goals']}-${fx['away_goals']}' : ''}',
@@ -170,12 +177,10 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
 
 class _FixtureDialog extends StatefulWidget {
   const _FixtureDialog(
-      {this.existing,
-      required this.teams,
-      required this.gameweekId});
+      {this.existing, required this.clubs, required this.gameweekId});
 
   final Map<String, dynamic>? existing;
-  final List<Map<String, dynamic>> teams;
+  final List<Map<String, dynamic>> clubs;
   final String gameweekId;
 
   @override
@@ -184,16 +189,16 @@ class _FixtureDialog extends StatefulWidget {
 
 class _FixtureDialogState extends State<_FixtureDialog> {
   final _form = GlobalKey<FormState>();
-  late String _home = (widget.existing?['home_team_id'] ??
-          widget.teams.first['id'])
-      .toString();
-  late String _away = (widget.existing?['away_team_id'] ??
-          widget.teams[1]['id'])
-      .toString();
+  late String _home =
+      (widget.existing?['home_club_id'] ?? widget.clubs.first['id']).toString();
+  late String _away =
+      (widget.existing?['away_club_id'] ?? widget.clubs[1]['id']).toString();
   late String _status =
       (widget.existing?['status'] ?? 'scheduled').toString();
   late final _venue =
       TextEditingController(text: widget.existing?['venue']?.toString() ?? '');
+  late final _referee =
+      TextEditingController(text: widget.existing?['referee']?.toString() ?? '');
   late final _homeGoals = TextEditingController(
       text: widget.existing?['home_goals']?.toString() ?? '');
   late final _awayGoals = TextEditingController(
@@ -214,6 +219,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
   @override
   void dispose() {
     _venue.dispose();
+    _referee.dispose();
     _homeGoals.dispose();
     _awayGoals.dispose();
     super.dispose();
@@ -242,10 +248,11 @@ class _FixtureDialogState extends State<_FixtureDialog> {
     }
     Navigator.pop(context, {
       'gameweek_id': widget.gameweekId,
-      'home_team_id': _home,
-      'away_team_id': _away,
+      'home_club_id': _home,
+      'away_club_id': _away,
       'kickoff_at': _kickoff.toUtc().toIso8601String(),
       'venue': _venue.text.trim().isEmpty ? null : _venue.text.trim(),
+      'referee': _referee.text.trim().isEmpty ? null : _referee.text.trim(),
       'status': _status,
       'home_goals': int.tryParse(_homeGoals.text.trim()),
       'away_goals': int.tryParse(_awayGoals.text.trim()),
@@ -273,7 +280,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                         initialValue: _home,
                         decoration: adminField('الفريق المضيف'),
                         items: [
-                          for (final t in widget.teams)
+                          for (final t in widget.clubs)
                             DropdownMenuItem(
                                 value: t['id'] as String,
                                 child: Text(t['name'] as String)),
@@ -287,7 +294,7 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                         initialValue: _away,
                         decoration: adminField('الفريق الضيف'),
                         items: [
-                          for (final t in widget.teams)
+                          for (final t in widget.clubs)
                             DropdownMenuItem(
                                 value: t['id'] as String,
                                 child: Text(t['name'] as String)),
@@ -322,8 +329,18 @@ class _FixtureDialogState extends State<_FixtureDialog> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextFormField(
-                    controller: _venue, decoration: adminField('الملعب')),
+                Row(
+                  children: [
+                    Expanded(
+                        child: TextFormField(
+                            controller: _venue, decoration: adminField('الملعب'))),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: TextFormField(
+                            controller: _referee,
+                            decoration: adminField('الحكم'))),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
