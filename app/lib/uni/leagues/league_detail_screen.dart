@@ -216,7 +216,7 @@ class LeagueDetailScreen extends ConsumerWidget {
       onTap: () => context.pushNamed(
         'rival-team',
         pathParameters: {'squadId': r.squadId},
-        queryParameters: {'name': r.teamName},
+        queryParameters: {'name': r.teamName, 'rank': '${r.rank}'},
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

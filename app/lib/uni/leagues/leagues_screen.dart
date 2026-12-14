@@ -176,8 +176,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
   }
 
   Widget _row(UniStanding s, bool mine) {
-    final change = s.rankChange;
-    final arrow = change > 0
+    final change = s.rankChange;    final arrow = change > 0
         ? Icons.arrow_upward_rounded
         : change < 0
         ? Icons.arrow_downward_rounded
@@ -192,7 +191,7 @@ class _LeaguesScreenState extends ConsumerState<LeaguesScreen> {
       onTap: () => context.pushNamed(
         'rival-team',
         pathParameters: {'squadId': s.squadId},
-        queryParameters: {'name': s.teamName},
+        queryParameters: {'name': s.teamName, 'rank': '${s.rank}'},
       ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),

@@ -140,6 +140,7 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => RivalTeamScreen(
                   squadId: state.pathParameters['squadId']!,
                   teamName: state.uri.queryParameters['name'],
+                  rank: int.tryParse(state.uri.queryParameters['rank'] ?? ''),
                 ),
               ),
               GoRoute(

@@ -7,6 +7,7 @@ import '../home/uni_pitch.dart';
 import '../models.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Another manager's squad, FPL-style: a gameweek selector, the pitch frozen at
 /// that gameweek's deadline with each player's points, and the gameweek total.
@@ -14,10 +15,13 @@ import '../theme.dart';
 /// Lineups are only visible for gameweeks whose deadline has passed, so this
 /// shows a rival's *past* teams (plus the live gameweek's provisional points).
 class RivalTeamScreen extends ConsumerStatefulWidget {
-  const RivalTeamScreen({super.key, required this.squadId, this.teamName});
+  const RivalTeamScreen({super.key, required this.squadId, this.teamName, this.rank});
 
   final String squadId;
   final String? teamName;
+
+  /// The squad's overall rank in the table it was opened from, when known.
+  final int? rank;
 
   @override
   ConsumerState<RivalTeamScreen> createState() => _RivalTeamScreenState();
@@ -136,6 +140,7 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
                   mode: PitchMode.points,
                   stats: stats,
                   availableHeight: pitchHeight,
+                  onTap: (sp) => _breakdown(s, week, sp, stats[sp.player.id]),
                 );
               },
             ),
@@ -218,6 +223,20 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
               ],
             ),
           ),
+          if (widget.rank != null) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(s.t('Rank'), style: Uni.num(8, color: Uni.faint)),
+                const SizedBox(height: 2),
+                Text(
+                  '#${widget.rank}',
+                  style: Uni.num(16, weight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -229,6 +248,100 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
               week.isFinal ? s.t('Final') : s.t('Live'),
               style: Uni.num(7.5, color: accent),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Read-only breakdown of one player's gameweek: nothing here is editable.
+  Future<void> _breakdown(
+    AppStrings s,
+    UniSquadWeek week,
+    UniSquadPlayer sp,
+    UniPlayerStats? stats,
+  ) async {
+    final bench = !sp.isStarter;
+    final rows = <(String, String)>[
+      (s.t('Minutes'), '${stats?.minutes ?? 0}'),
+      (s.t('Goals'), '${stats?.goals ?? 0}'),
+      (s.t('Assists'), '${stats?.assists ?? 0}'),
+      (
+        s.t('Clean sheet'),
+        (stats?.cleanSheet ?? false) ? s.t('Yes') : s.t('No'),
+      ),
+      (s.t('Yellow cards'), '${stats?.yellowCards ?? 0}'),
+      (s.t('Red cards'), '${stats?.redCards ?? 0}'),
+    ];
+    final base = stats?.points ?? 0;
+    final total = base * (sp.isCaptain ? 2 : 1);
+
+    await showUniSheet<void>(
+      context: context,
+      builder: (ctx) => UniSheetFrame(
+        title: sp.player.name,
+        subtitle:
+            '${sp.player.position} · ${sp.player.club?.name ?? ''}'
+            ' · GW${week.number}${bench ? ' · ${s.t('Bench')}' : ''}',
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (sp.player.hasFlag) ...[
+              UniAvailabilityLine(
+                status: sp.player.status,
+                reason: sp.player.availabilityReason,
+                returnGameweek: sp.player.returnGameweek,
+                textSize: 11,
+              ),
+              const SizedBox(height: 12),
+            ],
+            for (final row in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(row.$1, style: Uni.body(12, color: Uni.dim)),
+                    ),
+                    Text(row.$2, style: Uni.num(12, weight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            const Divider(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.t('Total'),
+                    style: Uni.title(13, color: Uni.accent),
+                  ),
+                ),
+                Text(
+                  '$total',
+                  style: Uni.num(18, color: Uni.accent, weight: FontWeight.w800),
+                ),
+              ],
+            ),
+            if (sp.isCaptain) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${s.t('Captain doubled')} ($base × 2)',
+                style: Uni.body(10, color: Uni.gold),
+              ),
+            ],
+            if (bench) ...[
+              const SizedBox(height: 4),
+              Text(
+                s.t('Bench points are not counted in the GW total.'),
+                style: Uni.body(10, color: Uni.faint),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.t('Close')),
           ),
         ],
       ),
