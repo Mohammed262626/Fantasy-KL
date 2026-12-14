@@ -238,6 +238,71 @@ final uniUrlOpenerProvider = Provider<UniUrlOpener>(
   (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
 
+// -------------------------------------------------------- forgot password
+
+/// True when an admin issued this manager a temporary password that has not
+/// been replaced yet — the router then forces a password change.
+final uniPasswordResetPendingProvider = FutureProvider<bool>((ref) async {
+  final db = ref.watch(uniDbProvider);
+  final uid = db.auth.currentUser?.id;
+  if (uid == null) return false;
+  final rows = await db
+      .from('uni_password_resets')
+      .select('id')
+      .eq('user_id', uid)
+      .isFilter('used_at', null)
+      .limit(1);
+  return rows.isNotEmpty;
+});
+
+/// Replaces the signed-in manager's password and clears the pending reset.
+/// One seam for the change screen, overridable in tests.
+typedef UniPasswordChanger = Future<void> Function(String newPassword);
+
+final uniPasswordChangerProvider = Provider<UniPasswordChanger>((ref) {
+  final db = ref.watch(uniDbProvider);
+  return (newPassword) async {
+    await db.auth.updateUser(UserAttributes(password: newPassword));
+    await db.rpc('uni_password_reset_complete');
+  };
+});
+
+/// Admin > Managers: every manager, with a flag for a pending reset.
+final uniManagersProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
+  final db = ref.watch(uniDbProvider);
+  final managers = await db
+      .from('profiles')
+      .select('id, username, display_name, batch, role')
+      .eq('role', 'manager')
+      .order('display_name');
+  final pending = await db
+      .from('uni_password_resets')
+      .select('user_id')
+      .isFilter('used_at', null);
+  final pendingIds = pending.map((r) => r['user_id'] as String).toSet();
+  return managers
+      .map((m) => Map<String, dynamic>.from(m as Map)
+        ..['pending_reset'] = pendingIds.contains(m['id']))
+      .toList();
+});
+
+/// Issues a one-time temporary password for a manager (Admin > Managers).
+/// Returns the plaintext password to show the admin exactly once.
+typedef UniPasswordResetSender = Future<String> Function(String userId);
+
+final uniPasswordResetSenderProvider = Provider<UniPasswordResetSender>((ref) {
+  final db = ref.watch(uniDbProvider);
+  return (userId) async {
+    final value = await db.rpc(
+      'uni_admin_reset_password',
+      params: {'p_user_id': userId},
+    );
+    return (value as String?) ?? '';
+  };
+});
+
 /// Admin audit trail for one fixture, newest first.
 final uniMatchAuditProvider =
     FutureProvider.family<List<Map<String, dynamic>>, String>((
@@ -806,6 +871,7 @@ void invalidateUniUserData(void Function(ProviderOrFamily) invalidate) {
   invalidate(uniMembershipsProvider);
   invalidate(uniTransfersProvider);
   invalidate(uniManagerStatusProvider);
+  invalidate(uniPasswordResetPendingProvider);
 }
 
 class _TotalsBuilder {

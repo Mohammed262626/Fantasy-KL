@@ -554,6 +554,47 @@ class AppStrings {
         'تعذّر إرسال التقرير. تحقّق من اتصالك.',
     'PINNED': 'مثبّت',
 
+    // ---- forgot password / admin-issued temporary password ----
+    'Forgot your password?': 'نسيت كلمة المرور؟',
+    'Message the league admins on WhatsApp and they will give you a one-time temporary password. You will set your own when you sign in.':
+        'راسل إدارة الدوري على واتساب وسيمنحونك كلمة مرور مؤقتة تُستعمل مرة واحدة. ستضع كلمتك الخاصة عند تسجيل الدخول.',
+    'Message on WhatsApp': 'راسلنا على واتساب',
+    'Hello, I forgot my password and need a temporary one.':
+        'مرحباً، نسيت كلمة المرور وأحتاج كلمة مؤقتة.',
+    'Could not open WhatsApp. Contact the admins on 00249967827496.':
+        'تعذّر فتح واتساب. راسل الإدارة على 00249967827496.',
+    'Choose a new password': 'اختر كلمة مرور جديدة',
+    'The admins gave you a temporary password. Set your own to continue.':
+        'منحتك الإدارة كلمة مرور مؤقتة. ضع كلمتك الخاصة للمتابعة.',
+    'New password': 'كلمة المرور الجديدة',
+    'Confirm new password': 'تأكيد كلمة المرور الجديدة',
+    'The passwords do not match.': 'كلمتا المرور غير متطابقتين.',
+    'Save password': 'حفظ كلمة المرور',
+    'Password changed. Welcome back.': 'تم تغيير كلمة المرور. أهلاً بعودتك.',
+    'Could not change the password. Check your connection.':
+        'تعذّر تغيير كلمة المرور. تحقّق من اتصالك.',
+    'managers': 'مدراء',
+    'No managers yet.': 'لا يوجد مدراء بعد.',
+    'TEMP PASSWORD': 'كلمة مؤقتة',
+    'manager': 'مدير',
+    'Issue temporary password': 'إصدار كلمة مرور مؤقتة',
+    'Issue a temporary password?': 'إصدار كلمة مرور مؤقتة؟',
+    'The manager will be asked to change it when they sign in.':
+        'سيُطلب من المدير تغييرها عند تسجيل الدخول.',
+    'Issue password': 'إصدار كلمة المرور',
+    'Temporary password': 'كلمة المرور المؤقتة',
+    'For': 'لـ',
+    'Send this to the manager now. It works once and they must change it when they sign in.':
+        'أرسلها للمدير الآن. تعمل مرة واحدة وعليه تغييرها عند تسجيل الدخول.',
+    'Done': 'تم',
+    'Copy': 'نسخ',
+    'Password copied.': 'تم نسخ كلمة المرور.',
+    'Admin accounts cannot be reset this way.':
+        'حسابات الأدمن لا يمكن إعادة تعيينها بهذه الطريقة.',
+    'That manager no longer exists.': 'هذا المدير لم يعد موجوداً.',
+    'Could not reset the password. Check your connection.':
+        'تعذّر إعادة تعيين كلمة المرور. تحقّق من اتصالك.',
+
     // ---- splash / update ----
     'Checking your session…': 'جارٍ التحقق من جلستك…',
     'Update': 'تحديث',

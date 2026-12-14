@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../l10n/app_strings.dart';
+import '../contact.dart';
 import '../models.dart';
+import '../providers.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
 /// Sign in / create account. Register also collects the club (team) name and
 /// stores it in the auth user metadata until the profile tables land in step 2.
-class AuthScreen extends StatefulWidget {
+class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
   @override
-  State<AuthScreen> createState() => _AuthScreenState();
+  ConsumerState<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -80,28 +83,59 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _forgot() async {
     final s = AppStrings.of(context);
     final email = _email.text.trim();
-    if (!email.contains('@') || !email.contains('.')) {
-      setState(() =>
-          _error = s.t('Enter your email first, then tap "Forgot password".'));
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+
+    // No email reset: the admins issue a one-time temporary password over
+    // WhatsApp, and the app forces a change at the next sign-in.
+    final go = await showUniSheet<bool>(
+      context: context,
+      builder: (ctx) => UniSheetFrame(
+        title: s.t('Forgot your password?'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('Message the league admins on WhatsApp and they will give you a one-time temporary password. You will set your own when you sign in.'),
+              style: Uni.body(12, color: Uni.dim),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: Uni.card(color: Uni.surface2),
+              child: Row(
+                children: [
+                  Icon(Icons.chat_rounded, size: 17, color: Uni.accent),
+                  const SizedBox(width: 10),
+                  Text(kUniAdminWhatsAppDisplay, style: Uni.num(12)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(s.t('Cancel')),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.chat_rounded, size: 18),
+            label: Text(s.t('Message on WhatsApp')),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+
+    final message = email.isEmpty
+        ? s.t('Hello, I forgot my password and need a temporary one.')
+        : '${s.t('Hello, I forgot my password and need a temporary one.')}\n$email';
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(email);
-      if (!mounted) return;
-      showUniToast(context, s.resetLinkSent(email));
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = _friendly(s, e.message));
+      await ref.read(uniUrlOpenerProvider)(uniWhatsAppUri(text: message));
     } catch (_) {
       if (mounted) {
-        setState(() => _error =
-            s.t('Could not send the reset email. Check your connection.'));
+        setState(() => _error = s.t(
+            'Could not open WhatsApp. Contact the admins on 00249967827496.'));
       }
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 

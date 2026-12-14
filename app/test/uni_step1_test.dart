@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fantasy_kl/uni/auth/auth_screen.dart';
 import 'package:fantasy_kl/uni/theme.dart';
 import 'package:fantasy_kl/uni/widgets.dart';
 
-Widget _host(Widget child) => MaterialApp(
-      theme: buildUniTheme(),
-      darkTheme: buildUniTheme(),
-      themeMode: ThemeMode.dark,
-      home: child,
+Widget _host(Widget child) => ProviderScope(
+      child: MaterialApp(
+        theme: buildUniTheme(),
+        darkTheme: buildUniTheme(),
+        themeMode: ThemeMode.dark,
+        home: child,
+      ),
     );
 
 void main() {

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin/admin_screen.dart';
 import 'auth/auth_screen.dart';
+import 'auth/change_password_screen.dart';
 import 'feed/feed_screen.dart';
 import 'fixtures/fixtures_screen.dart';
 import 'fixtures/match_details_screen.dart';
@@ -50,6 +51,18 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
       if (session == null) return loc == '/login' ? null : '/login';
       if (loc == '/login') return '/';
 
+      // A temporary password from the admins must be replaced before anything
+      // else opens. The check is cheap and cached; a backend hiccup must never
+      // trap the user, so a failure is treated as "nothing pending".
+      bool pendingReset;
+      try {
+        pendingReset = await ref.read(uniPasswordResetPendingProvider.future);
+      } catch (_) {
+        pendingReset = false;
+      }
+      if (pendingReset) return loc == '/change-password' ? null : '/change-password';
+      if (loc == '/change-password') return '/';
+
       // Lifecycle gate: signed in without a squad -> squad selection.
       // Admins can open the panel without building a squad, so they are exempt.
       bool hasSquad;
@@ -86,6 +99,11 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         name: 'login',
         builder: (context, state) => const AuthScreen(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        name: 'change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
         path: '/squad',

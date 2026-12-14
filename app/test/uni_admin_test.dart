@@ -47,6 +47,8 @@ List<dynamic> _overrides({required bool admin}) => [
           .overrideWith((ref, id) async => const <String, UniPlayerStats>{}),
       uniReportsProvider
           .overrideWith((ref) async => const <Map<String, dynamic>>[]),
+      uniManagersProvider
+          .overrideWith((ref) async => const <Map<String, dynamic>>[]),
       uniPostsProvider.overrideWith((ref) async => [
             UniPost(
               id: 'post1',
@@ -58,13 +60,14 @@ List<dynamic> _overrides({required bool admin}) => [
           ]),
     ];
 
-/// The five admin sections, in order.
+/// The admin sections, in order.
 const _sections = [
   'Gameweeks',
   'Teams & players',
   'Matches',
   'News',
   'Reports',
+  'Managers',
 ];
 
 Future<void> _pump(
@@ -98,15 +101,18 @@ Future<void> _pump(
 
 /// Taps a section chip, scrolling it into view inside the horizontal strip.
 Future<void> _openSection(WidgetTester tester, String label) async {
-  final strip = find
-      .ancestor(of: find.text('Gameweeks'), matching: find.byType(ListView))
-      .first;
-  await tester.dragUntilVisible(
-    find.text(label),
-    strip,
-    const Offset(-120, 0),
-  );
-  await tester.tap(find.text(label));
+  final strip = find.byKey(const ValueKey('admin-sections'));
+  // In RTL the strip runs the other way, so the direction to reveal a later
+  // chip flips.
+  final rtl = Directionality.of(tester.element(strip)) == TextDirection.rtl;
+  final forward = rtl ? const Offset(120, 0) : const Offset(-120, 0);
+  // Rewind to the start so a chip before the current scroll is reachable.
+  await tester.drag(strip, -forward);
+  await tester.pumpAndSettle();
+  final chip = find.descendant(of: strip, matching: find.text(label));
+  await tester.dragUntilVisible(chip, strip, forward);
+  await tester.pumpAndSettle();
+  await tester.tap(chip);
   await tester.pumpAndSettle();
 }
 
@@ -117,7 +123,7 @@ void main() {
     expect(find.text('Admin Panel'), findsNothing);
   });
 
-  testWidgets('admin sees the five sections and the player list',
+  testWidgets('admin sees the sections and the player list',
       (tester) async {
     await _pump(tester, admin: true);
 
