@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme.dart';
 import '../admin_providers.dart';
 import '../admin_widgets.dart';
+import 'match_editor_page.dart';
 
 class FixturesPage extends ConsumerStatefulWidget {
   const FixturesPage({super.key});
@@ -155,6 +156,19 @@ class _FixturesPageState extends ConsumerState<FixturesPage> {
                     style: TextStyle(color: K.textDim, fontSize: 11.5),
                   ),
                   const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'محرر المباراة',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MatchEditorPage(
+                          fixtureId: fx['id'] as String,
+                          label: '${clubName[fx['home_club_id']] ?? '؟'} × '
+                              '${clubName[fx['away_club_id']] ?? '؟'}',
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.timeline, size: 20),
+                  ),
                   IconButton(
                     tooltip: 'تعديل',
                     onPressed: () => _edit(fx,

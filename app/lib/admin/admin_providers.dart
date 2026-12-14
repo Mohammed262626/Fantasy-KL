@@ -90,6 +90,60 @@ final adminMatchStagesProvider =
   };
 });
 
+// --------------------------------------------------------- Match editor
+
+/// A single fixture with both clubs embedded (admin match editor header).
+final adminFixtureProvider = FutureProvider.family<Map<String, dynamic>?,
+    String>((ref, fixtureId) async {
+  final row = await Supabase.instance.client
+      .from('uni_fixtures')
+      .select(
+          '*, home_club:uni_clubs!uni_fixtures_home_club_id_fkey(*), '
+          'away_club:uni_clubs!uni_fixtures_away_club_id_fkey(*)')
+      .eq('id', fixtureId)
+      .maybeSingle();
+  return row == null ? null : Map<String, dynamic>.from(row);
+});
+
+/// The workflow state of one fixture (`uni_match_state`).
+final adminMatchStateProvider = FutureProvider.family<Map<String, dynamic>?,
+    String>((ref, fixtureId) async {
+  final row = await Supabase.instance.client
+      .from('uni_match_state')
+      .select('fixture_id, phase, clock, is_published')
+      .eq('fixture_id', fixtureId)
+      .maybeSingle();
+  return row == null ? null : Map<String, dynamic>.from(row);
+});
+
+/// The two XIs and benches of one fixture, joined to their players.
+final adminMatchLineupsProvider = FutureProvider.family<
+    List<Map<String, dynamic>>, String>((ref, fixtureId) async {
+  final rows = await Supabase.instance.client
+      .from('uni_match_lineups')
+      .select(
+          '*, player:uni_players!uni_match_lineups_player_id_fkey(id, name, position, club_id)')
+      .eq('fixture_id', fixtureId)
+      .order('is_starter', ascending: false)
+      .order('slot');
+  return rows.map(Map<String, dynamic>.from).toList();
+});
+
+/// The event timeline of one fixture, oldest first.
+final adminMatchEventsProvider = FutureProvider.family<
+    List<Map<String, dynamic>>, String>((ref, fixtureId) async {
+  final rows = await Supabase.instance.client
+      .from('uni_match_events')
+      .select(
+          '*, player:uni_players!uni_match_events_player_id_fkey(id, name, position), '
+          'assist:uni_players!uni_match_events_assist_player_id_fkey(id, name), '
+          'sub_in:uni_players!uni_match_events_sub_in_player_id_fkey(id, name)')
+      .eq('fixture_id', fixtureId)
+      .order('minute')
+      .order('created_at');
+  return rows.map(Map<String, dynamic>.from).toList();
+});
+
 // ------------------------------------------------------------- Dashboard KPIs
 
 final adminManagerCountProvider = FutureProvider<int>((ref) async {
