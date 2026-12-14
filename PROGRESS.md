@@ -13,6 +13,20 @@
 
 ## ما تم
 
+- **صلاحيات `service_role` على مخطط `app` (2026-12-14، `0055` مطبّق حيّاً)**: views
+  الجسر في `public` مُنشأة بـ`security_invoker = true`، فيُطبَّق امتياز المستدعي على جداول
+  `app` — ولم يكن لـ`service_role` أي امتياز هناك، فكل قراءة من دالتَي الخادم عبر الجسر
+  تفشل بـ`42501`. الأثر: فحص الأدمن في `push-send` و`publish-gameweek`
+  (`db.from("profiles")`) يعيد `admin_only`، فتسقط **أزرار الإشعارات في لوحة الإدارة**
+  (تحديث التطبيق ونتائج الجامعة) بصمت، و**نشر جولة الدوري الأصلي** عبر `publish-gameweek`
+  معطّل (لا يستطيع قراءة `player_gameweek_stats`/`fixtures`/`players`). الإصلاح:
+  `grant usage` + `grant select on all tables in schema app` + default privileges
+  لـ`service_role` (المفتاح لا يغادر الخادم). **تحقّق حيّ**: كل views كانت 403 صارت 200،
+  ومسار الأدمن في `push-send` صار يتجاوز الفحص (`400 title_required` بدل `403
+  admin_only`). ملاحظة: إشعارات التحديث/النتائج تُرسل حالياً عبر ترويسة `x-kamsa-secret`
+  من `supabase/.env` (تعمل)، وصارت تعمل أيضاً بجلسة الأدمن بعد `0055`.
+
+
 - **نتائج المباريات وإدارتها — تطبيق الجامعة (2026-12-13، 3 مراحل)**: أُضيفت طبقة
   «ماذا حدث في المباراة» فوق `uni_fixtures` (كانت النتيجة تُكتب يدوياً بلا تفاصيل).
   - **الخادم (`supabase/migrations/0049_uni_match_events.sql` + `0050_uni_match_setup_fixes.sql`
