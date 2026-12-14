@@ -115,6 +115,26 @@ class AppStrings {
     'Feed': 'الأخبار',
     'More': 'المزيد',
 
+    // ---- admin section labels ----
+    'Gameweeks': 'الجولات',
+    'Teams & players': 'الفرق واللاعبون',
+    'Reports': 'البلاغات',
+
+    // ---- reports ----
+    'Report': 'بلاغ',
+    'reports': 'بلاغ',
+    'No reports yet.': 'لا توجد بلاغات بعد.',
+    'OPEN': 'مفتوح',
+    'RESOLVED': 'تمّ الحل',
+    'Mark resolved': 'وضع كمحلول',
+    'Delete report?': 'حذف البلاغ؟',
+    'Delete report': 'حذف البلاغ',
+    'Report resolved.': 'تمّ وضع البلاغ كمحلول.',
+    'Report reopened.': 'تمّت إعادة فتح البلاغ.',
+    'Could not update the report.': 'تعذّر تحديث البلاغ.',
+    'Report deleted.': 'تمّ حذف البلاغ.',
+    'Could not delete the report.': 'تعذّر حذف البلاغ.',
+
     // ---- more / settings ----
     'Account & league info': 'معلومات الحساب والدوري',
     'Rules & scoring': 'القوانين والاحتساب',

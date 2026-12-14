@@ -40,6 +40,9 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
     }
 
     final fixturesAsync = ref.watch(uniFixturesProvider(selected.id));
+    final stages =
+        ref.watch(uniMatchStagesProvider(selected.id)).value ??
+        const <String, String>{};
 
     return Column(
       children: [
@@ -133,7 +136,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
                       style: Uni.body(12, color: Uni.dim)),
                 );
               }
-              return _grouped(list);
+              return _grouped(list, stages);
             },
           ),
         ),
@@ -141,7 +144,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
     );
   }
 
-  Widget _grouped(List<UniFixture> fixtures) {
+  Widget _grouped(List<UniFixture> fixtures, Map<String, String> stages) {
     final sorted = [...fixtures]
       ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
     final groups = <String, List<UniFixture>>{};
@@ -167,7 +170,7 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
                 for (final f in entry.value)
                   SizedBox(
                     width: (MediaQuery.sizeOf(context).width - 44) / 2,
-                    child: _card(f),
+                    child: _card(f, stages[f.id]),
                   ),
               ],
             )
@@ -175,14 +178,14 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
             for (final f in entry.value)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: _card(f),
+                child: _card(f, stages[f.id]),
               ),
         ],
       ],
     );
   }
 
-  Widget _card(UniFixture f) {
+  Widget _card(UniFixture f, String? stage) {
     return Container(
       padding: const EdgeInsets.fromLTRB(11, 9, 3, 9),
       decoration: Uni.card(),
@@ -205,6 +208,10 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
                     ),
                     const SizedBox(width: 5),
                     _statusBadge(f),
+                    if (stage != null) ...[
+                      const SizedBox(width: 4),
+                      _stageBadge(stage),
+                    ],
                   ],
                 ),
                 Text(
@@ -269,6 +276,25 @@ class _AdminFixturesTabState extends ConsumerState<AdminFixturesTab> {
       ),
       child: Text(_t(f.status.toUpperCase()),
           style: Uni.num(6.5, color: color)),
+    );
+  }
+
+  Widget _stageBadge(String stage) {
+    final (label, color) = switch (stage) {
+      'lineups' => ('LINEUPS', Uni.amber),
+      'live' => ('LIVE', Uni.green),
+      'review' => ('REVIEW', Uni.amber),
+      'published' => ('PUBLISHED', Uni.accent),
+      _ => ('SCHEDULED', Uni.dim),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(label, style: Uni.num(6.5, color: color)),
     );
   }
 

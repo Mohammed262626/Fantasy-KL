@@ -2,16 +2,56 @@
 
 ## الهدف الحالي
 
-**v2.5.0 صدرت ونُشرت (Latest)** — تطبيق الجامعة (`uni_main.dart`) مع الميزات الخمس
-(شعار KaMSA في الـsplash/الدخول، اختيار تلقائي مختلف كل ضغطة، قائد+نائب تلقائي بعد أول
-تشكيلة، العربية افتراضية، تغيير اسم الفريق)، **والوضع الغامق وحده** (الفاتح مُخفى والكود
-محفوظ)، وإصلاح خطأ تأكيد الانتقالات (migration `0040`، مطبّق حيّاً) ورسائل الخطأ الودّية.
-التطبيق القديم (KaMSA) كما هو على `lib/main.dart`.
+**6 ورشات لتطبيق الجامعة** (`uni_main.dart`): (1) إعادة تنظيم لوحة الإدارة، (2) حالة
+اللاعب (شك/إصابة/إيقاف)، (3) مشاهدة فرق المدراء الآخرين، (4) الإشعارات، (5) الإبلاغ عن
+مشكلة، (6) إعادة تعيين كلمة المرور من الإدارة. جلسة تنفيذ مرحلة بمرحلة بعد تدقيق وخطة.
+**المرحلة 1 (لوحة الإدارة) أُنجزت**؛ التالية: **المرحلة 2 = حالة اللاعب (migration `0058`)**.
 
-**إضافة (2026-12-12)**: أُضيفت **نسخة ويب** (`lib/web_main.dart`) لتغطية الآيفون وأي متصفح،
-منشورة على `https://kamsa.162.35.15.216.nip.io` — انظر «ما تم».
+**قرارات هذه الجلسة**: (أ) لوحة الإدارة بلا 5 أقسام فقط — Gameweeks · Teams & players ·
+Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرحلة المباراة **مشتقّة لا مخزّنة**
+(`uni_match_stage`). (ج) سجل التدقيق عبر **triggers** على الجداول الحقيقية + نداء
+`app.audit(...)` في RPC التشكيلة. (د) **لوحة إدارة الويب القديمة** (`app/lib/admin/`، التي
+تخدم لعبة KaMSA القديمة على جداول `app.*`) **تُركت كما هي**؛ وطلب المستخدم **تخطّي** إنشاء
+لوحة ويب للجامعة في هذه الجولة. (هـ) لا بناء APK/ويب في هذه المهمة.
+
+> ملاحظة: تطبيق الجامعة = `public.uni_*` (96 فريقاً، 116 لاعباً، `uni_posts`، `uni_reports`).
+> لوحة ويب الأدمن = `app.*` (لعبة قديمة منفصلة) — منتجان مختلفان، ومن هنا قرار (د).
 
 ## ما تم
+
+- **المرحلة 1 — إعادة تنظيم لوحة إدارة الجامعة + سير عمل المباراة + سجل تدقيق
+  (2026-12-14، `0057` مطبّق حيّاً)**: أُنجز تدقيق كامل للوضع مقابل النموذج الفعلي
+  وخطة من 7 مراحل، ثم نُفّذت المرحلة 1.
+  - **النسخة الاحتياطية**: `backups/pre_admin_refactor_20261214_082652.dump` (986K).
+  - **الخادم (`supabase/migrations/0057_uni_match_admin_refactor.sql`)**:
+    - `uni_match_stage(fixture)` — مرحلة مشتقّة: `scheduled` → `lineups` → `live`
+      (`first/half/second`) → `review` (`full`) → `published`، لا عمود مخزّن (لا انحراف).
+    - عرض `uni_match_overview` (fixture + GW + مرحلة) للقراءة من PostgREST.
+    - جدول `app.admin_audit` (+ عرض `public.uni_admin_audit` بـ`security_invoker`، لأن
+      PostgREST يكشف `public` فقط) + `app.audit(...)` + trigger `audit_match_event` و
+      `audit_match_state` (يسجّلان `auth.uid()`)، ونداء صريح في RPC التشكيلة.
+    - تشديد `uni_match_validate_event` (البديل يجب أن يكون **من البدلاء** →
+      `sub_in_not_on_bench`) وتشديد `uni_match_admin_publish` (الفريقان بـ11 أساسي
+      **و1 حارس بالضبط** → `incomplete_lineups`)، وإعادة كتابة `uni_match_admin_setup`
+      مع تدقيق. (كان هناك خطأ كامن `p_captain = v_id` يُنتج NULL عند غياب القائد →
+      صار `p_captain is not null and p_captain = v_id`.)
+    - **جدول `uni_reports`** (هدف قسم Reports): `user_id/email/subject/message/app_version/
+      platform/status/admin_note/...`، RLS: الإدخال للمستخدم لنفسه، والقراءة/التحديث/الحذف
+      للأدمن (`app.is_admin()`).
+  - **اختبار pgTAP جديد `supabase/tests/uni_match_admin_test.sql` (17/17 خضراء)**: المراحل
+    الخمس، رفض النشر بتشكيلة واحدة (`no_lineups`)، منع رجوع أساسي كبديل
+    (`sub_in_not_on_bench`)، وجود صفوف تدقيق، ورفض كل عمليات الأدمن لغير الأدمن
+    (`not_admin`) مع حجب سجل التدقيق.
+  - **الواجهة داخل التطبيق (`app/lib/uni/admin/`)**: الأقسام صارت خمسة بالترتيب
+    **Gameweeks · Teams & players · Matches · News · Reports** (`admin_screen.dart`).
+    `Matches` قسم جديد (`admin_matches_tab.dart`) يضم تبويبَي **Fixtures** (محرّر
+    المباريات) و**Stats** (الإدخال اليدوي النادر). أُضيفت شارة **Stage** على بطاقات
+    المباريات (من `uniMatchStagesProvider`) بجانب حالة المباراة. قسم **Reports** جديد
+    (`admin_reports_tab.dart`) يعرض البلاغات (فتح/حل/حذف). `News` = نفس تبويب Feed.
+    مزوّدات جديدة في `providers.dart`: `uniMatchStagesProvider`, `uniReportsProvider`,
+    `uniMatchAuditProvider`. مفاتيح EN/AR جديدة في `app_strings.dart`.
+  - **الفحوص**: `flutter analyze` نظيف، **163 اختبار Flutter خضراء** (حُدّث
+    `app/test/uni_admin_test.dart` للأقسام الخمسة)، و17 pgTAP خضراء. **لا بناء APK/ويب.**
 
 - **إصدار v2.6.2 (2026-12-14) — إصلاح توافق التثبيت**: شكوى المستخدم أن التطبيق
   يعطي «حزمة غير صالحة» عند التثبيت على Redmi Pad Pro (آخر إصدار). فُحص المنشور

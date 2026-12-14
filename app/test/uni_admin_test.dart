@@ -41,8 +41,12 @@ List<dynamic> _overrides({required bool admin}) => [
       uniGameweeksProvider.overrideWith((ref) async => [_gw()]),
       uniCurrentGameweekProvider.overrideWith((ref) async => _gw()),
       uniFixturesProvider.overrideWith((ref, id) async => const <UniFixture>[]),
+      uniMatchStagesProvider
+          .overrideWith((ref, id) async => const <String, String>{}),
       uniPlayerStatsProvider
           .overrideWith((ref, id) async => const <String, UniPlayerStats>{}),
+      uniReportsProvider
+          .overrideWith((ref) async => const <Map<String, dynamic>>[]),
       uniPostsProvider.overrideWith((ref) async => [
             UniPost(
               id: 'post1',
@@ -53,6 +57,15 @@ List<dynamic> _overrides({required bool admin}) => [
             ),
           ]),
     ];
+
+/// The five admin sections, in order.
+const _sections = [
+  'Gameweeks',
+  'Teams & players',
+  'Matches',
+  'News',
+  'Reports',
+];
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -83,6 +96,20 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+/// Taps a section chip, scrolling it into view inside the horizontal strip.
+Future<void> _openSection(WidgetTester tester, String label) async {
+  final strip = find
+      .ancestor(of: find.text('Gameweeks'), matching: find.byType(ListView))
+      .first;
+  await tester.dragUntilVisible(
+    find.text(label),
+    strip,
+    const Offset(-120, 0),
+  );
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('non-admins see the gate', (tester) async {
     await _pump(tester, admin: false);
@@ -95,17 +122,22 @@ void main() {
     await _pump(tester, admin: true);
 
     expect(find.text('Admin Panel'), findsOneWidget);
-    for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
-      expect(find.text(label), findsOneWidget);
+    for (final label in _sections) {
+      await _openSection(tester, label);
+      expect(tester.takeException(), isNull, reason: label);
     }
+
+    await _openSection(tester, 'Teams & players');
     expect(find.text('Alpha Striker'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('stats section exposes the calculate action', (tester) async {
+  testWidgets('matches section exposes the stat entry and calculate action',
+      (tester) async {
     await _pump(tester, admin: true);
 
+    await _openSection(tester, 'Matches');
     await tester.tap(find.text('Stats'));
     await tester.pumpAndSettle();
 
@@ -114,15 +146,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('feed section lists posts and can compose', (tester) async {
+  testWidgets('news section lists posts and can compose', (tester) async {
     await _pump(tester, admin: true);
 
-    await tester.tap(find.text('Feed'));
-    await tester.pumpAndSettle();
+    await _openSection(tester, 'News');
 
     expect(find.text('Kickoff'), findsOneWidget);
     expect(find.text('New post'), findsOneWidget);
     expect(find.text('PINNED'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reports section shows an empty state and no exceptions',
+      (tester) async {
+    await _pump(tester, admin: true);
+
+    await _openSection(tester, 'Reports');
+
+    expect(find.text('No reports yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -132,18 +173,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     await tester.pumpAndSettle();
 
-    final sectionStrip = find.ancestor(
-      of: find.text('Players'),
-      matching: find.byType(ListView),
-    ).first;
-    for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
-      await tester.dragUntilVisible(
-        find.text(label),
-        sectionStrip,
-        const Offset(-120, 0),
-      );
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+    for (final label in _sections) {
+      await _openSection(tester, label);
       expect(tester.takeException(), isNull, reason: label);
     }
   });
@@ -152,6 +183,7 @@ void main() {
       (tester) async {
     for (final width in [320.0, 1024.0]) {
       await _pump(tester, admin: true, width: width);
+      await _openSection(tester, 'Teams & players');
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
 
@@ -168,9 +200,8 @@ void main() {
   testWidgets('confirm sheets replace destructive dialogs', (tester) async {
     await _pump(tester, admin: true);
 
-    // Open the delete confirmation for the seeded post from the Feed tab.
-    await tester.tap(find.text('Feed'));
-    await tester.pumpAndSettle();
+    // Open the delete confirmation for the seeded post from the News tab.
+    await _openSection(tester, 'News');
     await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pumpAndSettle();
 
@@ -185,17 +216,8 @@ void main() {
     await _pump(tester, admin: true, width: 390, dark: false, rtl: true);
 
     expect(find.text('Admin Panel'), findsOneWidget);
-    final sectionStrip = find
-        .ancestor(of: find.text('Players'), matching: find.byType(ListView))
-        .first;
-    for (final label in ['Players', 'GWs', 'Fixtures', 'Stats', 'Feed']) {
-      await tester.dragUntilVisible(
-        find.text(label),
-        sectionStrip,
-        const Offset(-120, 0),
-      );
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+    for (final label in _sections) {
+      await _openSection(tester, label);
       expect(tester.takeException(), isNull, reason: label);
     }
   });

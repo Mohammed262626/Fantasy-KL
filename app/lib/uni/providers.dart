@@ -176,6 +176,50 @@ final uniFixturesProvider = FutureProvider.family<List<UniFixture>, String>((
       .toList();
 });
 
+/// Derived match workflow stage (scheduled/lineups/live/review/published)
+/// keyed by fixture id, for one gameweek. Server-computed by `uni_match_stage`.
+final uniMatchStagesProvider =
+    FutureProvider.family<Map<String, String>, String>((ref, gameweekId) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .from('uni_match_overview')
+          .select('fixture_id, stage')
+          .eq('gameweek_id', gameweekId);
+      return {
+        for (final r in rows)
+          (r['fixture_id'] as String): (r['stage'] as String),
+      };
+    });
+
+/// Admin > Reports: user-submitted problem reports, newest first.
+final uniReportsProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_reports')
+      .select()
+      .order('created_at', ascending: false)
+      .limit(300);
+  return rows.map((r) => (r as Map).cast<String, dynamic>()).toList();
+});
+
+/// Admin audit trail for one fixture, newest first.
+final uniMatchAuditProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((
+      ref,
+      fixtureId,
+    ) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .from('uni_admin_audit')
+          .select()
+          .eq('fixture_id', fixtureId)
+          .order('created_at', ascending: false)
+          .limit(100);
+      return rows.map((r) => (r as Map).cast<String, dynamic>()).toList();
+    });
+
 // ------------------------------------------------------------------- stats
 
 /// GW points keyed by player id.

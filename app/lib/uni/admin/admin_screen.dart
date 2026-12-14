@@ -6,12 +6,13 @@ import '../providers.dart';
 import '../theme.dart';
 import '../../l10n/app_strings.dart';
 import 'admin_feed_tab.dart';
-import 'admin_fixtures_tab.dart';
 import 'admin_gameweeks_tab.dart';
+import 'admin_matches_tab.dart';
 import 'admin_players_tab.dart';
-import 'admin_stats_tab.dart';
+import 'admin_reports_tab.dart';
 
-/// Screen 9 — admin panel (players, gameweeks, fixtures, stats, feed).
+/// Screen 9 — admin panel. Five sections, each task in one place:
+/// Gameweeks · Teams & players · Matches · News · Reports.
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
 
@@ -23,11 +24,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
   int _section = 0;
 
   static const _sections = [
-    ('Players', Icons.groups_rounded),
-    ('GWs', Icons.event_note_rounded),
-    ('Fixtures', Icons.calendar_month_rounded),
-    ('Stats', Icons.insights_rounded),
-    ('Feed', Icons.dynamic_feed_rounded),
+    ('Gameweeks', Icons.event_note_rounded),
+    ('Teams & players', Icons.groups_rounded),
+    ('Matches', Icons.sports_soccer_rounded),
+    ('News', Icons.dynamic_feed_rounded),
+    ('Reports', Icons.flag_outlined),
   ];
 
   String _t(String key) => AppStrings.of(context).t(key);
@@ -102,11 +103,11 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                   child: IndexedStack(
                     index: _section,
                     children: const [
-                      AdminPlayersTab(),
                       AdminGameweeksTab(),
-                      AdminFixturesTab(),
-                      AdminStatsTab(),
+                      AdminPlayersTab(),
+                      AdminMatchesTab(),
                       AdminFeedTab(),
+                      AdminReportsTab(),
                     ],
                   ),
                 ),
