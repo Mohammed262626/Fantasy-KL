@@ -161,14 +161,18 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "https://kamsa.162.35.15.216.nip.io"
+site_url = "https://mohammed262626.github.io/Fantasy-KL/app/"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # Password-reset links redirect here (the web app's change-password screen).
 additional_redirect_urls = [
+  "https://mohammed262626.github.io/Fantasy-KL/app",
+  "https://mohammed262626.github.io/Fantasy-KL/app/",
+  "https://mohammed262626.github.io/Fantasy-KL/app/**",
+  # Fallback: the copy of the web app the server still hosts.
   "https://kamsa.162.35.15.216.nip.io",
-  "https://kamsa.162.35.15.216.nip.io/change-password",
+  "https://kamsa.162.35.15.216.nip.io/**",
   "http://localhost:3000",
   "https://127.0.0.1:3000",
 ]

@@ -13,6 +13,7 @@
 #
 # Override the public URLs if the host ever changes:
 #   PUBLIC_AUTH_URL=... SITE_URL=... ./tool/apply_auth_smtp.sh
+#   ALLOW_URLS="https://a/app/,https://a/app/**" MAILER_HOSTS="a,b" ./tool/apply_auth_smtp.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."   # repo root
 
@@ -20,6 +21,10 @@ ENV_FILE="supabase/.env"
 CONTAINER="supabase_auth_Fantasy-KL"
 PUBLIC_AUTH="${PUBLIC_AUTH_URL:-https://supabase.162.35.15.216.nip.io/auth/v1}"
 SITE="${SITE_URL:-https://kamsa.162.35.15.216.nip.io}"
+# Comma separated URLs Auth is allowed to redirect to after a recovery link.
+ALLOW="${ALLOW_URLS:-$SITE,$SITE/change-password,$SITE/**}"
+# Hosts (no scheme) permitted inside e-mail links.
+MAILER_HOSTS="${MAILER_HOSTS:-$(echo "$SITE" | sed -E 's#^https?://##')}"
 
 get_env() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2-; }
 SMTP_USER="$(get_env SMTP_USER)"
@@ -41,7 +46,7 @@ docker inspect "$CONTAINER" --format '{{range .Config.Env}}{{println .}}{{end}}'
 
 cat >> "$TMP" <<EOF
 API_EXTERNAL_URL=$PUBLIC_AUTH
-GOTRUE_MAILER_EXTERNAL_HOSTS=$(echo "$SITE" | sed -E 's#^https?://##')
+GOTRUE_MAILER_EXTERNAL_HOSTS=$MAILER_HOSTS
 GOTRUE_SMTP_HOST=smtp.gmail.com
 GOTRUE_SMTP_PORT=587
 GOTRUE_SMTP_USER=$SMTP_USER
@@ -49,7 +54,7 @@ GOTRUE_SMTP_PASS=$SMTP_PASS
 GOTRUE_SMTP_ADMIN_EMAIL=$SMTP_USER
 GOTRUE_SMTP_SENDER_NAME=KaMSA Fantasy KL
 GOTRUE_SITE_URL=$SITE
-GOTRUE_URI_ALLOW_LIST=$SITE,$SITE/change-password,$SITE/**
+GOTRUE_URI_ALLOW_LIST=$ALLOW
 GOTRUE_MAILER_URLPATHS_RECOVERY=$PUBLIC_AUTH/verify
 GOTRUE_MAILER_URLPATHS_CONFIRMATION=$PUBLIC_AUTH/verify
 GOTRUE_MAILER_URLPATHS_INVITE=$PUBLIC_AUTH/verify
