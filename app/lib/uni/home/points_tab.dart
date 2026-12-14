@@ -89,10 +89,27 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 .toList();
             final cost = gwTransfers.fold<int>(0, (s, t) => s + t.pointsHit);
 
-            var total = 0;
-            for (final p in squad.starters) {
-              total +=
-                  (stats[p.player.id]?.points ?? 0) * (p.isCaptain ? 2 : 1);
+            // Once the gameweek has started the server owns the lineup: it
+            // freezes the picks and applies auto-subs, so we show the XI that
+            // actually scored — with in/out arrows — and its total.
+            final gwResult = showPoints
+                ? ref
+                      .watch(
+                        uniSquadGameweekProvider((
+                          squadId: squad.id,
+                          gameweekId: gw.id,
+                        )),
+                      )
+                      .value
+                : null;
+            final pitchSquad = gwResult?.squad ?? squad;
+
+            var total = gwResult?.basePoints ?? 0;
+            if (gwResult == null) {
+              for (final p in squad.starters) {
+                total +=
+                    (stats[p.player.id]?.points ?? 0) * (p.isCaptain ? 2 : 1);
+              }
             }
 
             return LayoutBuilder(
@@ -158,7 +175,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                         ),
                       ),
                     UniPitch(
-                      squad: squad,
+                      squad: pitchSquad,
                       mode: PitchMode.points,
                       stats: stats,
                       availableHeight: pitchHeight,

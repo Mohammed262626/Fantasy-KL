@@ -162,6 +162,11 @@ class UniSquadPlayer {
   final DateTime? createdAt;
   final double purchasePrice;
 
+  /// Points-screen auto-sub markers (server-applied, from `uni_squad_gameweek`).
+  /// [subIn] = came off the bench; [subOut] = replaced by a bench player.
+  final bool subIn;
+  final bool subOut;
+
   UniSquadPlayer({
     required this.id,
     required this.player,
@@ -172,6 +177,8 @@ class UniSquadPlayer {
     this.slot,
     this.createdAt,
     required this.purchasePrice,
+    this.subIn = false,
+    this.subOut = false,
   });
 
   factory UniSquadPlayer.fromJson(Map<String, dynamic> j) => UniSquadPlayer(
@@ -188,6 +195,8 @@ class UniSquadPlayer {
         ? null
         : DateTime.tryParse(j['created_at'] as String),
     purchasePrice: _d(j['purchase_price']),
+    subIn: (j['sub_in'] ?? false) as bool,
+    subOut: (j['sub_out'] ?? false) as bool,
   );
 }
 
@@ -594,6 +603,28 @@ class UniSquadWeek {
     totalPoints: _i(j['total_points']),
     isFinal: (j['is_final'] ?? false) as bool,
   );
+}
+
+/// One gameweek's effective lineup for a squad, with auto-substitutions
+/// applied (`uni_squad_gameweek` RPC). The pitch is rebuilt from [squad];
+/// [basePoints] is the gameweek total before transfer hits.
+class UniGwResult {
+  final UniSquad squad;
+  final int basePoints;
+  final int pointsHit;
+  final int autoSubs;
+
+  /// True once every fixture in the gameweek has finished, so substitutions
+  /// have been evaluated (arrows are meaningful).
+  final bool subsApplied;
+
+  UniGwResult({
+    required this.squad,
+    required this.basePoints,
+    required this.pointsHit,
+    required this.autoSubs,
+    required this.subsApplied,
+  });
 }
 
 class UniProfile {

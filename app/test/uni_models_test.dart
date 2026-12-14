@@ -75,6 +75,44 @@ void main() {
       expect(s.bench.single.subOrder, 1);
     });
 
+    test('reads the auto-sub in/out markers', () {
+      final s = UniSquad.fromJson({
+        'id': 's1',
+        'user_id': 'u1',
+        'name': 'Subs',
+        'bank': 0.0,
+        'free_transfers': 1,
+        'uni_squad_players': [
+          {
+            'id': 'sp1',
+            'is_starter': false,
+            'is_captain': false,
+            'is_vice': false,
+            'sub_order': null,
+            'purchase_price': 8.5,
+            'sub_out': true,
+            'uni_players': _playerJson(),
+          },
+          {
+            'id': 'sp2',
+            'is_starter': true,
+            'is_captain': false,
+            'is_vice': false,
+            'sub_order': 1,
+            'purchase_price': 4.0,
+            'sub_in': true,
+            'uni_players': _playerJson()
+              ..['id'] = 'p2'
+              ..['position'] = 'GK',
+          },
+        ],
+      });
+      expect(s.bench.single.subOut, isTrue);
+      expect(s.bench.single.subIn, isFalse);
+      expect(s.starters.single.subIn, isTrue);
+      expect(s.starters.single.subOut, isFalse);
+    });
+
     test('empty squad parses without a squad_players key', () {
       final s = UniSquad.fromJson({
         'id': 's1',

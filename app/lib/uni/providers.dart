@@ -501,6 +501,68 @@ final uniRivalSquadProvider =
       );
     });
 
+/// One started gameweek's effective lineup, with the server's auto-subs
+/// applied (`uni_squad_gameweek` RPC). Null while the window is open (the
+/// gameweek has no frozen picks yet).
+final uniSquadGameweekProvider =
+    FutureProvider.family<UniGwResult?, ({String squadId, String gameweekId})>(
+      (ref, key) async {
+        final rows = await ref
+            .watch(uniDbProvider)
+            .rpc(
+              'uni_squad_gameweek',
+              params: {'p_squad': key.squadId, 'p_gw': key.gameweekId},
+            );
+        final list = (rows as List?) ?? const [];
+        if (list.isEmpty) return null;
+
+        final players = <UniSquadPlayer>[];
+        var base = 0;
+        var hit = 0;
+        var auto = 0;
+        var applied = false;
+        for (final raw in list) {
+          final j = (raw as Map).cast<String, dynamic>();
+          base = (j['base_points'] as num?)?.toInt() ?? 0;
+          hit = (j['points_hit'] as num?)?.toInt() ?? 0;
+          auto = (j['auto_subs'] as num?)?.toInt() ?? 0;
+          applied = (j['subs_applied'] ?? false) as bool;
+          players.add(
+            UniSquadPlayer(
+              id: j['player_id'] as String,
+              player: UniPlayer.fromJson(
+                (j['player'] as Map).cast<String, dynamic>(),
+              ),
+              isStarter: (j['is_starter'] ?? false) as bool,
+              isCaptain: (j['is_captain'] ?? false) as bool,
+              isVice: (j['is_vice'] ?? false) as bool,
+              subOrder: j['sub_order'] == null
+                  ? null
+                  : (j['sub_order'] as num).toInt(),
+              slot: j['slot'] == null ? null : (j['slot'] as num).toInt(),
+              purchasePrice: 0,
+              subIn: (j['sub_in'] ?? false) as bool,
+              subOut: (j['sub_out'] ?? false) as bool,
+            ),
+          );
+        }
+        return UniGwResult(
+          squad: UniSquad(
+            id: key.squadId,
+            userId: '',
+            name: '',
+            bank: 0,
+            freeTransfers: 0,
+            players: players,
+          ),
+          basePoints: base,
+          pointsHit: hit,
+          autoSubs: auto,
+          subsApplied: applied,
+        );
+      },
+    );
+
 // ---------------------------------------------------------------- transfers
 
 final uniTransfersProvider = FutureProvider.family<List<UniTransfer>, String>((

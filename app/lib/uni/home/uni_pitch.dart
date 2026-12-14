@@ -573,6 +573,18 @@ class UniPitch extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Auto-sub marker: green up = came on, red down = went off.
+              if (sp.subIn) ...[
+                Icon(Icons.arrow_upward_rounded,
+                    size: (infoSize * 1.2).clamp(8, 14).toDouble(),
+                    color: Uni.green),
+                const SizedBox(width: 1),
+              ] else if (sp.subOut) ...[
+                Icon(Icons.arrow_downward_rounded,
+                    size: (infoSize * 1.2).clamp(8, 14).toDouble(),
+                    color: Uni.warn),
+                const SizedBox(width: 1),
+              ],
               Text('$pts',
                   style: Uni.num((infoSize * 1.35).clamp(8.5, 15).toDouble(),
                       color: onBench
