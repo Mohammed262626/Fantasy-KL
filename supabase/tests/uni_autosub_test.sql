@@ -1,4 +1,4 @@
--- pgTAP: server-side auto-substitutions (migration 0066).
+-- pgTAP: server-side auto-substitutions (migrations 0066, 0067).
 --   uni_autosubs()      the engine: gate + rules
 --   uni_squad_gameweek() the Points-screen read model (arrows, effective captain)
 --   uni_calculate_gameweek() stores the pairs, idempotently
@@ -196,6 +196,30 @@ select is(
      'a6000000-0000-0000-0000-000000000003')),
   0::bigint,
   'a DEF is not replaced when it would leave fewer than three DEF');
+
+-- 0067: the guard must see the substitutes already brought on. On a 3-4-3,
+-- with DEF5 already on the pitch, swapping an absent DEF2 for MID5 keeps the
+-- back three intact and is legal; ignoring DEF5 would wrongly block it.
+select is(
+  public.uni_autosub_legal_picks(
+    'f6000000-0000-0000-0000-000000000994',
+    'a6000000-0000-0000-0000-000000000003',
+    'c6000000-0000-0000-0000-000000000003',  -- DEF2 out
+    'c6000000-0000-0000-0000-000000000014',  -- MID5 in
+    '{}'::uuid[],
+    array['c6000000-0000-0000-0000-000000000013']::uuid[]),  -- DEF5 already on
+  true,
+  'the guard counts a substitute already on and allows the next legal sub');
+
+select is(
+  public.uni_autosub_legal_picks(
+    'f6000000-0000-0000-0000-000000000994',
+    'a6000000-0000-0000-0000-000000000003',
+    'c6000000-0000-0000-0000-000000000003',
+    'c6000000-0000-0000-0000-000000000014',
+    '{}'::uuid[]),
+  false,
+  'without the already-on substitute the same sub is (wrongly) blocked');
 
 select is(
   (select count(*) from public.uni_autosubs(

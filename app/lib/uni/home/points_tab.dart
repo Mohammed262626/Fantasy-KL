@@ -89,10 +89,11 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                 .toList();
             final cost = gwTransfers.fold<int>(0, (s, t) => s + t.pointsHit);
 
-            // Once the gameweek has started the server owns the lineup: it
-            // freezes the picks and applies auto-subs, so we show the XI that
-            // actually scored — with in/out arrows — and its total.
-            final gwResult = showPoints
+            // Once every fixture in the gameweek has finished the server owns
+            // the lineup: it applies auto-subs, so we show the XI that actually
+            // scored — with in/out arrows — and its total. While the gameweek
+            // is still being played we keep the local sum (no subs yet).
+            final gwServer = showPoints
                 ? ref
                       .watch(
                         uniSquadGameweekProvider((
@@ -102,6 +103,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
                       )
                       .value
                 : null;
+            final gwResult = (gwServer?.subsApplied ?? false) ? gwServer : null;
             final pitchSquad = gwResult?.squad ?? squad;
 
             var total = gwResult?.basePoints ?? 0;
