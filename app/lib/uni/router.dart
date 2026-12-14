@@ -14,6 +14,7 @@ import 'leagues/league_detail_screen.dart';
 import 'leagues/leagues_screen.dart';
 import 'leagues/rival_team_screen.dart';
 import 'more/more_screen.dart';
+import 'more/report_problem.dart';
 import 'notifications/notifications_screen.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -119,6 +120,11 @@ final uniRouterProvider = Provider<GoRouter>((ref) {
         path: '/notifications',
         name: 'notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/report',
+        name: 'report',
+        builder: (context, state) => const ReportProblemScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

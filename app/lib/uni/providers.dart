@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'models.dart';
 
@@ -203,6 +204,39 @@ final uniReportsProvider = FutureProvider<List<Map<String, dynamic>>>((
       .limit(300);
   return rows.map((r) => (r as Map).cast<String, dynamic>()).toList();
 });
+
+/// Files a problem report on the server (More > Report a problem). Overridable
+/// so widget tests do not need a live backend.
+typedef UniReportSender = Future<void> Function({
+  required String subject,
+  required String message,
+  String? appVersion,
+  String? platform,
+});
+
+final uniReportSenderProvider = Provider<UniReportSender>((ref) {
+  final db = ref.watch(uniDbProvider);
+  return ({
+    required String subject,
+    required String message,
+    String? appVersion,
+    String? platform,
+  }) async {
+    await db.rpc('uni_submit_report', params: {
+      'p_subject': subject,
+      'p_message': message,
+      'p_app_version': appVersion,
+      'p_platform': platform,
+    });
+  };
+});
+
+/// Opens an external URL — the WhatsApp chat. Overridable in tests.
+typedef UniUrlOpener = Future<bool> Function(Uri uri);
+
+final uniUrlOpenerProvider = Provider<UniUrlOpener>(
+  (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 /// Admin audit trail for one fixture, newest first.
 final uniMatchAuditProvider =

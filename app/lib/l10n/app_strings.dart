@@ -528,6 +528,30 @@ class AppStrings {
         'ستظهر هنا الأخبار والنتائج وأحداث المباريات.',
     'Messages': 'رسائل',
     'Results': 'النتائج',
+    'Report a problem': 'الإبلاغ عن مشكلة',
+    'Tell the admins what went wrong.': 'أخبر الإدارة بما حدث.',
+    'Your report is saved and opens a WhatsApp chat with the league admins.':
+        'يُحفظ تقريرك ويفتح محادثة واتساب مع إدارة الدوري.',
+    'Subject': 'الموضوع',
+    'Optional': 'اختياري',
+    'Required': 'إلزامي',
+    'e.g. The score is wrong': 'مثال: النتيجة غير صحيحة',
+    'Message': 'الرسالة',
+    'Describe the problem…': 'اشرح المشكلة…',
+    'Attached': 'مُرفق',
+    'Send report': 'إرسال التقرير',
+    'Sending…': 'جارٍ الإرسال…',
+    'Report saved. WhatsApp is opening so you can send it to the admins.':
+        'تم حفظ التقرير. يفتح واتساب لإرساله إلى الإدارة.',
+    'Please describe the problem in a few words.': 'صِف المشكلة ببضع كلمات.',
+    'You have reached the limit of 3 reports an hour.':
+        'بلغت حدّ 3 تقارير في الساعة.',
+    'Please wait a moment before sending another report.':
+        'انتظر لحظة قبل إرسال تقرير آخر.',
+    'The message is too long.': 'الرسالة طويلة جدًا.',
+    'Please sign in again.': 'يُرجى تسجيل الدخول من جديد.',
+    'Could not send the report. Check your connection.':
+        'تعذّر إرسال التقرير. تحقّق من اتصالك.',
     'PINNED': 'مثبّت',
 
     // ---- splash / update ----

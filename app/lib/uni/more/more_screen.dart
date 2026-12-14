@@ -243,6 +243,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         children: [
                           _row(Icons.menu_book_outlined, s.t('Rules & scoring'),
                               onTap: _showRules),
+                          const Divider(),
+                          _row(
+                            Icons.flag_outlined,
+                            s.t('Report a problem'),
+                            onTap: () => context.push('/report'),
+                          ),
                           if (isAdmin) ...[
                             const Divider(),
                             _row(
