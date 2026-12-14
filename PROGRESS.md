@@ -25,7 +25,8 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 - **إعادة تعيين كلمة المرور بالبريد (Gmail SMTP) (2026-12-14)**: بدل مسار واتساب فقط،
   صار «نسيت كلمة المرور» يرسل **رابط إعادة تعيين** عبر Supabase Auth.
   - **الخادم**: `supabase/config.toml` → `[auth.email.smtp]` = `smtp.gmail.com:587`،
-    المرسل = `muhasalahms@gmail.com`؛ `site_url`/`additional_redirect_urls` = تطبيق الويب.
+    المرسل = `muhasalahms@gmail.com`؛ `site_url`/`additional_redirect_urls` = تطبيق الويب
+    على GitHub Pages (مع رابط الخادم كبديل).
     بيانات الدخول في `supabase/.env` (وضع 600، متجاهَل في git) كـ`SMTP_USER`/`SMTP_PASS`
     (كلمة مرور تطبيق Gmail، 16 حرفاً).
   - **التطبيق بلا إعادة تشغيل كامل**: `tool/apply_auth_smtp.sh` يعيد إنشاء حاوية
@@ -34,7 +35,7 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
     `https://supabase.162.35.15.216.nip.io/auth/v1/verify`. لا `supabase start` (خطر OOM).
   - **التدفّق**: تحويل المصادقة إلى **implicit** (بدل PKCE) كي يعمل الرابط المطلوب من
     تطبيق أندرويد عند فتحه في أي متصفّح. الرابط يعيد التوجيه إلى جذر تطبيق الويب
-    (`https://kamsa.162.35.15.216.nip.io`) لأن توجيه الويب hash-based؛ `uniRecoveryPending`
+    (`https://mohammed262626.github.io/Fantasy-KL/app/`) لأن توجيه الويب hash-based؛ `uniRecoveryPending`
     في `settings.dart` يُلتقط من `Uri.base` في `web_main.dart` ثم يوجّه الراوتر إلى
     `/change-password` حتى حفظ كلمة المرور.
   - الملفات: `app/lib/uni/auth/auth_screen.dart` (إرسال البريد + ورقة تأكيد مع واتساب كبديل)،
@@ -44,9 +45,25 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   - **الفحوص**: `flutter analyze` نظيف؛ **193 اختبار Flutter** خضراء (حُدّث
     `uni_password_reset_test.dart` + حالة «أدخل بريدك أولاً»). تحقّق SMTP مباشر (250)،
     وإرسال فعلي إلى `muhasalahms+kamsatest@gmail.com` (مستخدم اختبار)، و`/auth/v1/verify`
-    أعاد **303** إلى `https://kamsa...#access_token=…&type=recovery`.
-  - **ملاحظات**: `GOTRUE_MAILER_EXTERNAL_HOSTS=kamsa.162.35.15.216.nip.io` أُضيف لإسكات
+    أعاد **303** إلى `https://mohammed262626.github.io/Fantasy-KL/app/#access_token=…&type=recovery`.
+  - **ملاحظات**: `GOTRUE_MAILER_EXTERNAL_HOSTS` يشمل المضيفين (Pages + الخادم) لإسكات
     تحذير GoTrue. خطأ أولي `535 BadCredentials` سببه حرف ناقص في كلمة المرور المخزّنة (15 بدل 16).
+
+- **تطبيق الويب على GitHub Pages + بناء APK في CI (2026-12-14)**: الخادم (1 vCPU) لم يعد
+  يبني الويب ولا الـAPK.
+  - `.github/workflows/web.yml`: أربع بنيات (نسختان للخادم بـ`--base-href /` وأخريان
+    لـPages بـ`--base-href /Fantasy-KL/app/` و`/Fantasy-KL/admin/`)، ثم مهمة نشر Pages.
+    الصفحة التعريفية `docs/` تبقى في جذر الموقع. مصدر Pages تحوّل من `main:/docs` إلى
+    **GitHub Actions** (`gh api -X PUT .../pages -f build_type=workflow`).
+    الروابط: `/` = الصفحة التعريفية، `/app/` = تطبيق الجامعة، `/admin/` = لوحة الإدارة.
+  - `.github/workflows/android.yml`: يبني APK arm64 على runner وينشر الإصدار.
+    سرّان في المستودع: `DEBUG_KEYSTORE_BASE64` (نسخة base64 من
+    `/root/.android/debug.keystore` — الإصدارات موقّعة بمفتاح debug، فيجب أن تتطابق البايتات
+    وإلا رفض أندرويد الترقية فوق التطبيق المثبّت) و`APP_ENV` (محتوى `app/.env` لأنه يُحزَم
+    كأصل). التشغيل: `gh workflow run android.yml -f version=2.6.4`.
+  - `app/lib/uni/settings.dart`: `kUniWebAppUrl` = `https://mohammed262626.github.io/Fantasy-KL/app/`.
+    `tool/apply_auth_smtp.sh` صار يقبل `ALLOW_URLS` و`MAILER_HOSTS` (استُعملا لتمرير رابط Pages).
+    `docs/index.html`: زر «العب في المتصفح» → `app/`.
 
 - **بناء الويب أخفّ عبر GitHub Actions (2026-12-14)**: `.github/workflows/web.yml` جديد يبني
   حزمتَي الويب (الجامعة `web_main.dart` + لوحة `admin_main.dart`) على عدّاء GitHub مع
@@ -1472,9 +1489,10 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## المهمة التالية
 
-- **البدل التلقائي — المتبقّي (2026-12-14)**: (1) **نشر نسختَي الويب عبر CI**: `gh workflow run web.yml`
-  ثم `cd app && ./tool/fetch_web.sh` (أُوقف البناء المحلي الثقيل بطلب المستخدم). (2) تحديث
-  الاختبارات القديمة الحمراء إن أراد المستخدم (بيئية، خارج النطاق).
+- **البدل التلقائي — المتبقّي (2026-12-14)**: (1) ~~نشر نسختَي الويب عبر CI~~ تم؛ الويب
+  صار على GitHub Pages (`/app/` و`/admin/`) عبر `gh workflow run web.yml`، ونسخة الخادم
+  تبقى كبديل وتُنزَّل بـ`cd app && ./tool/fetch_web.sh`. (2) تحديث
+  الاختبارات القديمة الحمراء إن أراد المستخدم (بيئية، خارج النطاق — تسقط أيضاً في CI).
 
 - **6 ورشات لتطبيق الجامعة — المرحلة التالية = 6 (نسيان كلمة المرور)**:
   المتبقّي: (6) نسيان كلمة المرور (إخبار

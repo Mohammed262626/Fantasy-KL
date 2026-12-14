@@ -10,7 +10,9 @@ name: Build Android APK
 #   DEBUG_KEYSTORE_BASE64 — base64 of the signing keystore. Releases are signed
 #     with the *debug* key (see android/app/build.gradle.kts), so the bytes must
 #     match the keystore the earlier releases used or Android refuses to install
-#     an update over an existing app.
+#     an update over an existing app. The run writes android/key.properties to
+#     point Gradle straight at the restored file, then verifies the finished
+#     APK's certificate against the known fingerprint.
 #   APP_ENV — the contents of app/.env. The Android build bundles `.env` as an
 #     asset (it holds SUPABASE_URL, the publishable key and the FCM ids), so CI
 #     cannot build without it.
@@ -69,6 +71,18 @@ jobs:
           printf '%s' "$KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
 
+      # Name the file explicitly instead of relying on AGP finding the default
+      # debug keystore (it does not always: the runner's env can point it at
+      # another directory and it then silently generates a brand-new key).
+      - name: Write key.properties
+        run: |
+          {
+            echo "storeFile=$HOME/.android/debug.keystore"
+            echo "storePassword=android"
+            echo "keyAlias=androiddebugkey"
+            echo "keyPassword=android"
+          } > android/key.properties
+
       - name: Write .env
         env:
           APP_ENV: ${{ secrets.APP_ENV }}
@@ -81,6 +95,21 @@ jobs:
 
       - name: Build APK
         run: ./tool/build_apk.sh "${{ inputs.mode }}" "${{ inputs.version }}"
+
+      # Guard against silently shipping an APK signed with a freshly generated
+      # key: Android refuses to install that over the app the managers already
+      # have. The expected value is the debug keystore's certificate.
+      - name: Verify the signing certificate
+        env:
+          EXPECTED_SHA256: "5C:45:AF:42:00:B6:50:20:77:95:85:F3:5F:53:35:E6:FA:4E:2F:64:6F:DF:4C:51:41:48:95:9E:C4:CC:C4:F3"
+        run: |
+          actual="$(keytool -printcert -jarfile build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)"
+          echo "signer SHA-256: $actual"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK signed with the wrong key — it would not install over the existing app"
+            exit 1
+          fi
 
       - name: Checksum and rename
         run: |
@@ -102,8 +131,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # This step's cwd is app/ (defaults.run.working-directory), so the
+          # paths are relative to it; upload-artifact above resolves from the
+          # repository root instead.
           gh release create "v${{ inputs.version }}" \
             --target main \
             --title "KaMSA Fantasy KL v${{ inputs.version }}" \
-            "app/build/app/outputs/flutter-apk/uni-v${{ inputs.version }}-arm64.apk" \
-            "app/build/app/outputs/flutter-apk/uni-v${{ inputs.version }}-arm64.apk.sha256"
+            "build/app/outputs/flutter-apk/uni-v${{ inputs.version }}-arm64.apk" \
+            "build/app/outputs/flutter-apk/uni-v${{ inputs.version }}-arm64.apk.sha256"
