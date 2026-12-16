@@ -721,17 +721,32 @@ final uniNotificationPrefsProvider =
 
 /// The gameweek the Status tab describes: the latest finished one, falling
 /// back to the open gameweek (its numbers are then provisional).
+/// Gameweek the Status tab is pinned to. Null = follow the server default.
+final uniStatusGwIdProvider = StateProvider<String?>((ref) => null);
+
+/// The gameweek the server wants the Status tab to open on
+/// (`uni_status_gameweek`): the newest one whose deadline has passed (being
+/// played or finished), else the open window, else the newest row. The app
+/// never decides this itself.
+final uniStatusDefaultGwIdProvider = FutureProvider<String?>((ref) async {
+  try {
+    final id = await ref.watch(uniDbProvider).rpc('uni_status_gameweek');
+    return id as String?;
+  } catch (_) {
+    return null;
+  }
+});
+
 final uniStatusGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
   final gws = await ref.watch(uniGameweeksProvider.future);
-  UniGameweek? lastFinished;
+  if (gws.isEmpty) return null;
+  final picked =
+      ref.watch(uniStatusGwIdProvider) ??
+      await ref.watch(uniStatusDefaultGwIdProvider.future);
   for (final g in gws) {
-    if (g.isFinished) lastFinished = g;
+    if (g.id == picked) return g;
   }
-  if (lastFinished != null) return lastFinished;
-  for (final g in gws) {
-    if (g.isCurrent) return g;
-  }
-  return gws.isEmpty ? null : gws.last;
+  return gws.last;
 });
 
 /// The manager's own line for one gameweek (`uni_manager_status`).

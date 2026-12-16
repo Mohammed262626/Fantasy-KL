@@ -44,6 +44,7 @@ class _StatusTabState extends ConsumerState<StatusTab> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
           children: [
+            _gwSelector(s, gw),
             _pointsCard(s, gw),
             _financeCard(s, gw),
             _gwStatusCard(s, gw),
@@ -58,6 +59,102 @@ class _StatusTabState extends ConsumerState<StatusTab> {
           ],
         );
       },
+    );
+  }
+
+  // -------------------------------------------------------------- 0. selector
+
+  /// Pick any gameweek. The server decides the default (see
+  /// `uniStatusDefaultGwIdProvider`); this only overrides it for the session.
+  Widget _gwSelector(AppStrings s, UniGameweek gw) {
+    final gws = ref.watch(uniGameweeksProvider).value ?? const <UniGameweek>[];
+    final index = gws.indexWhere((g) => g.id == gw.id);
+    void pick(String id) =>
+        ref.read(uniStatusGwIdProvider.notifier).state = id;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      decoration: Uni.card(color: Uni.surface2),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: s.t('Previous gameweek'),
+            onPressed: index > 0 ? () => pick(gws[index - 1].id) : null,
+            icon: const Icon(Icons.chevron_left_rounded, size: 24),
+          ),
+          Expanded(
+            child: PopupMenuButton<String>(
+              tooltip: s.t('Choose gameweek'),
+              initialValue: gw.id,
+              position: PopupMenuPosition.under,
+              color: Uni.surface3,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Uni.line),
+              ),
+              onSelected: pick,
+              itemBuilder: (ctx) => [
+                for (final g in gws)
+                  PopupMenuItem<String>(
+                    value: g.id,
+                    height: 40,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${s.t('Gameweek')} ${g.number}',
+                            style: Uni.body(
+                              13,
+                              color: g.id == gw.id ? Uni.accent : Uni.text,
+                            ),
+                          ),
+                        ),
+                        if (g.id == gw.id)
+                          Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: Uni.accent,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${s.t('Gameweek')} ${gw.number}',
+                          style: Uni.title(15)),
+                      const SizedBox(width: 3),
+                      Icon(Icons.expand_more_rounded, size: 18, color: Uni.dim),
+                    ],
+                  ),
+                  Text(
+                    gw.isFinished
+                        ? s.t('Finished')
+                        : gw.isLive
+                        ? s.t('Live')
+                        : gw.isCurrent
+                        ? s.t('Open window')
+                        : s.t('Upcoming'),
+                    style: Uni.body(9.5, color: Uni.faint),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: s.t('Next gameweek'),
+            onPressed: index >= 0 && index < gws.length - 1
+                ? () => pick(gws[index + 1].id)
+                : null,
+            icon: const Icon(Icons.chevron_right_rounded, size: 24),
+          ),
+        ],
+      ),
     );
   }
 
