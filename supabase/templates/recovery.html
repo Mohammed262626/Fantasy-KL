@@ -1,0 +1,70 @@
+<!doctype html>
+<!--
+  KaMSA Fantasy KL — password-reset e-mail (Arabic, RTL).
+  Served over HTTP to GoTrue via GOTRUE_MAILER_TEMPLATES_RECOVERY
+  (see tool/apply_auth_smtp.sh). Go template variables come from GoTrue:
+    {{ .ConfirmationURL }}  the reset link (…/auth/v1/verify?token=…)
+    {{ .SiteURL }}          the app URL
+    {{ .Email }}            the address the mail was sent to
+-->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>إعادة تعيين كلمة المرور — KaMSA Fantasy KL</title>
+  </head>
+  <body style="margin:0;padding:0;background:#0a0f0d;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0a0f0d;padding:28px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#17221c;border:1px solid #2a3a30;border-radius:18px;overflow:hidden;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
+            <tr>
+              <td style="padding:26px 26px 6px;text-align:right;">
+                <div style="font-size:13px;letter-spacing:.5px;color:#8fa08f;">KaMSA Fantasy KL</div>
+                <div style="margin-top:4px;font-size:22px;font-weight:800;color:#eef3ea;">إعادة تعيين كلمة المرور</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:14px 26px 4px;text-align:right;color:#c7d2c4;font-size:15px;line-height:1.9;">
+                وصلنا طلب لإعادة تعيين كلمة المرور لحسابك في دوري الجامعة.
+                اضغط الزر أدناه لاختيار كلمة مرور جديدة.
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:20px 26px 8px;">
+                <a href="{{ .ConfirmationURL }}"
+                   style="display:inline-block;background:#b8f52a;color:#0a0f0d;text-decoration:none;font-weight:800;font-size:16px;padding:14px 34px;border-radius:14px;">
+                  إعادة تعيين كلمة المرور
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:8px 26px 0;text-align:right;color:#8fa08f;font-size:13px;line-height:1.9;">
+                إذا لم يعمل الزر، انسخ هذا الرابط والصقه في المتصفح:
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:6px 26px 18px;text-align:right;">
+                <div style="direction:ltr;text-align:left;word-break:break-all;background:#1e2b23;border:1px solid #2a3a30;border-radius:10px;padding:10px 12px;color:#b8f52a;font-size:12px;font-family:Consolas,Menlo,monospace;">
+                  {{ .ConfirmationURL }}
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 26px 24px;text-align:right;color:#6f7f70;font-size:12px;line-height:1.9;">
+                إن لم تطلب هذا التغيير فتجاهل هذه الرسالة — كلمة مرورك الحالية تبقى كما هي.
+                <br />هذه الرسالة أُرسلت إلى: <span style="direction:ltr;display:inline-block;">{{ .Email }}</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#0f1713;padding:16px 26px;text-align:center;color:#6f7f70;font-size:12px;">
+                KaMSA Fantasy KL · دوري الجامعة الخيالي
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

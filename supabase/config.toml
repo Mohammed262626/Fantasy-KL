@@ -265,6 +265,13 @@ pass = "env(SMTP_PASS)"
 admin_email = "env(SMTP_USER)"
 sender_name = "KaMSA Fantasy KL"
 
+# Arabic, branded password-reset e-mail (the file tool/apply_auth_smtp.sh hosts
+# on the Caddy root and injects as GOTRUE_MAILER_TEMPLATES_RECOVERY; the CLI
+# serves this path through Kong when the stack is started with `supabase start`).
+[auth.email.template.recovery]
+subject = "KaMSA Fantasy KL — إعادة تعيين كلمة المرور"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
