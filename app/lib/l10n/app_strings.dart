@@ -345,6 +345,7 @@ class AppStrings {
     'Upcoming': 'قادمة',
     'Previous gameweek': 'الجولة السابقة',
     'Next gameweek': 'الجولة التالية',
+    'Choose gameweek': 'اختر الجولة',
     'POINTS': 'النقاط',
     'CAPTAIN': 'القائد',
     'AVERAGE': 'المتوسط',

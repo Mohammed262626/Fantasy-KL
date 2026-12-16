@@ -200,6 +200,7 @@ class _PointsTabState extends ConsumerState<PointsTab> {
 
   Widget _selector(List<UniGameweek> gws, int index) {
     final s = AppStrings.of(context);
+    final gw = gws[index];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: Uni.card(color: Uni.surface2),
@@ -213,23 +214,68 @@ class _PointsTabState extends ConsumerState<PointsTab> {
             icon: const Icon(Icons.chevron_left_rounded, size: 24),
           ),
           Expanded(
-            child: Column(
-              children: [
-                Text(
-                  '${s.t('Gameweek')} ${gws[index].number}',
-                  style: Uni.title(15),
-                ),
-                Text(
-                  gws[index].isFinished
-                      ? s.t('Finished')
-                      : gws[index].isLive
-                      ? s.t('Live')
-                      : gws[index].isCurrent
-                      ? s.t('Open window')
-                      : s.t('Upcoming'),
-                  style: Uni.body(9.5, color: Uni.faint),
-                ),
+            // Tap the title to jump straight to any gameweek — including the
+            // first — instead of only stepping one at a time with the arrows.
+            child: PopupMenuButton<String>(
+              tooltip: s.t('Choose gameweek'),
+              initialValue: gw.id,
+              position: PopupMenuPosition.under,
+              color: Uni.surface3,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Uni.line),
+              ),
+              onSelected: (id) => setState(() => _gwId = id),
+              itemBuilder: (ctx) => [
+                for (final g in gws)
+                  PopupMenuItem<String>(
+                    value: g.id,
+                    height: 40,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${s.t('Gameweek')} ${g.number}',
+                            style: Uni.body(
+                              13,
+                              color: g.id == gw.id ? Uni.accent : Uni.text,
+                            ),
+                          ),
+                        ),
+                        if (g.id == gw.id)
+                          Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: Uni.accent,
+                          ),
+                      ],
+                    ),
+                  ),
               ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('${s.t('Gameweek')} ${gw.number}',
+                          style: Uni.title(15)),
+                      const SizedBox(width: 3),
+                      Icon(Icons.expand_more_rounded, size: 18, color: Uni.dim),
+                    ],
+                  ),
+                  Text(
+                    gw.isFinished
+                        ? s.t('Finished')
+                        : gw.isLive
+                        ? s.t('Live')
+                        : gw.isCurrent
+                        ? s.t('Open window')
+                        : s.t('Upcoming'),
+                    style: Uni.body(9.5, color: Uni.faint),
+                  ),
+                ],
+              ),
             ),
           ),
           IconButton(

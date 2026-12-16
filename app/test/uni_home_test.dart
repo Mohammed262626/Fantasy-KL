@@ -137,6 +137,15 @@ UniGameweek _liveGw() => UniGameweek(
       isCurrent: true,
     );
 
+/// The season opener — finished and scored.
+UniGameweek _firstGw() => UniGameweek(
+      id: 'gw1',
+      number: 1,
+      deadline: DateTime.now().subtract(const Duration(days: 9)),
+      isFinished: true,
+      isCurrent: false,
+    );
+
 UniPlayerStats _stat(String gameweekId, String playerId, {int minutes = 90}) =>
     UniPlayerStats(
       gameweekId: gameweekId,
@@ -165,6 +174,7 @@ Widget _scope(
   UniSquad? squad,
   UniGameweek? gw,
   UniGameweek? finished,
+  List<UniGameweek>? gws,
   Map<String, UniPlayerStats> Function(String gameweekId)? statsFor,
 }) {
   final s = squad ?? _squad();
@@ -173,7 +183,7 @@ Widget _scope(
   return ProviderScope(
     overrides: [
       uniSquadProvider.overrideWith((ref) async => s),
-      uniGameweeksProvider.overrideWith((ref) async => [last, current]),
+      uniGameweeksProvider.overrideWith((ref) async => gws ?? [last, current]),
       uniCurrentGameweekProvider.overrideWith((ref) async => current),
       uniLastFinishedGameweekProvider.overrideWith((ref) async => last),
       uniGwSummaryProvider.overrideWith(
@@ -436,6 +446,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Gameweek 4'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Points selector can jump back to the first gameweek',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final starters = _squad().starters;
+    await tester.pumpWidget(
+      _scope(
+        const PointsTab(),
+        gws: [_firstGw(), _finishedGw(), _liveGw()],
+        statsFor: (id) => id == 'gw1'
+            ? {for (final p in starters) p.player.id: _stat('gw1', p.player.id)}
+            : const {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Opens on the last scored GW (3); the selector lists every gameweek.
+    expect(find.text('Gameweek 3'), findsOneWidget);
+
+    await tester.tap(find.text('Gameweek 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gameweek 1'), findsOneWidget);
+    expect(find.text('Gameweek 4'), findsOneWidget);
+
+    await tester.tap(find.text('Gameweek 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gameweek 1'), findsOneWidget);
+    expect(find.text('GW1 POINTS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
