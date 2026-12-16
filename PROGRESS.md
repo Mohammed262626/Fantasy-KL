@@ -28,7 +28,9 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   الجولة الحالية، وإلا الأحدث. أُضيف شريط اختيار (سابق/تالٍ + قائمة منسدلة) أعلى التبويب على
   غرار تبويب النقاط، ويقرأ `uniStatusGwIdProvider` (StateProvider) مع افتراضي الخادم. كل بطاقات
   التبويب تُجلب بالـ RPC حسب `gw.id` (server-side كما هو). تحقّق حيّ: الدالة تُعيد **GW3**.
-  `flutter analyze` نظيف و`flutter test` **198/198**.
+  `flutter analyze` نظيف و`flutter test` **198/198**. **نُشر**: `web.yml` run `49813892496`
+  (Pages + نسخة الخادم، `main.dart.js` متطابق sha256 `99c6e7d4…`) و`android.yml` run
+  `49813897875` → إصدار **v2.6.7** (`uni-v2.6.7-arm64.apk`). (`d8e2ff1`)
 
 - **تصحيح بيانات لوحة الإدارة الويب — المرحلة 1/3 (2026-12-14)**: لوحة `app/lib/admin/`
   كانت تقرأ **views التوافق للعبة الورقية** (`gameweeks`=2، `players`=81، `fixtures`=4،
