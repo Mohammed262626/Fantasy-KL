@@ -106,6 +106,12 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
     final stats =
         ref.watch(uniPlayerStatsProvider(week.gameweekId)).value ??
         const <String, UniPlayerStats>{};
+    // Once every fixture has finished the server owns the lineup: it applies
+    // auto-subs and the captain→vice switch (`uni_squad_gameweek`). The frozen
+    // `uni_squad_picks` do not, so showing them makes the tiles add up to less
+    // than the gameweek total in the header. Use the server XI once it exists.
+    final gwServer = ref.watch(uniSquadGameweekProvider(key)).value;
+    final gwResult = (gwServer?.subsApplied ?? false) ? gwServer : null;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -132,11 +138,12 @@ class _RivalTeamScreenState extends ConsumerState<RivalTeamScreen> {
                 ),
               ),
               data: (squad) {
-                if (squad == null) {
+                final pitchSquad = gwResult?.squad ?? squad;
+                if (pitchSquad == null) {
                   return _message(s.t('No lineup recorded for this gameweek.'));
                 }
                 return UniPitch(
-                  squad: squad,
+                  squad: pitchSquad,
                   mode: PitchMode.points,
                   stats: stats,
                   availableHeight: pitchHeight,

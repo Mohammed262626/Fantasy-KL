@@ -18,7 +18,13 @@ UniPlayer _player(String id, String name, {String pos = 'MID'}) => UniPlayer(
       returnGameweek: 5,
     );
 
-UniSquadPlayer _pick(UniPlayer p, {bool starter = true, bool captain = false}) =>
+UniSquadPlayer _pick(
+  UniPlayer p, {
+  bool starter = true,
+  bool captain = false,
+  bool subIn = false,
+  bool subOut = false,
+}) =>
     UniSquadPlayer(
       id: 'sp-${p.id}',
       player: p,
@@ -26,6 +32,8 @@ UniSquadPlayer _pick(UniPlayer p, {bool starter = true, bool captain = false}) =
       isCaptain: captain,
       isVice: false,
       purchasePrice: 5.0,
+      subIn: subIn,
+      subOut: subOut,
     );
 
 UniSquad _squad() => UniSquad(
@@ -49,7 +57,34 @@ UniSquadWeek _week() => UniSquadWeek(
       isFinal: true,
     );
 
-Future<void> _pump(WidgetTester tester, {int? rank}) async {
+/// The server's effective XI once the gameweek is final: `uni_squad_gameweek`
+/// has applied the auto-subs, so one bench player came on and one starter left.
+UniGwResult _gwResult() => UniGwResult(
+      squad: UniSquad(
+        id: 'd1',
+        userId: 'u1',
+        name: 'Rival FC',
+        bank: 0,
+        freeTransfers: 1,
+        players: [
+          _pick(_player('p1', 'Alpha Keeper', pos: 'GK')),
+          _pick(_player('p2', 'Beta Back', pos: 'DEF'),
+              starter: false, subOut: true),
+          _pick(_player('p3', 'Gamma Mid', pos: 'MID'), captain: true),
+          _pick(_player('p4', 'Delta Sub', pos: 'DEF'), subIn: true),
+        ],
+      ),
+      basePoints: 19,
+      pointsHit: 0,
+      autoSubs: 1,
+      subsApplied: true,
+    );
+
+Future<void> _pump(
+  WidgetTester tester, {
+  int? rank,
+  UniGwResult? gwResult,
+}) async {
   tester.view.physicalSize = const Size(420, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -63,6 +98,10 @@ Future<void> _pump(WidgetTester tester, {int? rank}) async {
           squadId: 'd1',
           gameweekId: 'gw1',
         )).overrideWith((ref) async => _squad()),
+        uniSquadGameweekProvider((
+          squadId: 'd1',
+          gameweekId: 'gw1',
+        )).overrideWith((ref) async => gwResult),
         uniPlayerStatsProvider('gw1').overrideWith(
           (ref) async => {
             'p3': UniPlayerStats(
@@ -121,5 +160,23 @@ void main() {
     expect(find.text('26'), findsWidgets); // pitch tile + sheet total
     // Nothing editable is offered — only a Close action.
     expect(find.text('Close'), findsOneWidget);
+  });
+
+  testWidgets('uses the server XI once the gameweek is final (auto-subs)',
+      (tester) async {
+    await _pump(tester, gwResult: _gwResult());
+
+    // The applied auto-subs are visible: a bench player came on (green up) and
+    // a starter went off (red down). The frozen picks alone show neither.
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_downward_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows no sub markers before the gameweek is final',
+      (tester) async {
+    await _pump(tester);
+    expect(find.byIcon(Icons.arrow_upward_rounded), findsNothing);
+    expect(find.byIcon(Icons.arrow_downward_rounded), findsNothing);
   });
 }
