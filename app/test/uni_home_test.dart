@@ -127,6 +127,29 @@ UniGameweek _finishedGw() => UniGameweek(
       isCurrent: false,
     );
 
+/// The gameweek being played right now: its deadline has passed but it has not
+/// been scored yet.
+UniGameweek _liveGw() => UniGameweek(
+      id: 'g4',
+      number: 4,
+      deadline: DateTime.now().subtract(const Duration(hours: 1)),
+      isFinished: false,
+      isCurrent: true,
+    );
+
+UniPlayerStats _stat(String gameweekId, String playerId, {int minutes = 90}) =>
+    UniPlayerStats(
+      gameweekId: gameweekId,
+      playerId: playerId,
+      minutes: minutes,
+      goals: 0,
+      assists: 0,
+      cleanSheet: false,
+      yellowCards: 0,
+      redCards: 0,
+      points: minutes > 0 ? 2 : 0,
+    );
+
 Map<String, UniOpponent> _opponents() => {
       'c1': (shortName: 'B33', home: true),
       'c2': (shortName: 'B34', home: false),
@@ -137,7 +160,13 @@ Map<String, UniOpponent> _opponents() => {
 
 Map<String, int> _difficulty() => {'c1': 1, 'c2': 2, 'c3': 3, 'c4': 1, 'c5': 2};
 
-Widget _scope(Widget child, {UniSquad? squad, UniGameweek? gw, UniGameweek? finished}) {
+Widget _scope(
+  Widget child, {
+  UniSquad? squad,
+  UniGameweek? gw,
+  UniGameweek? finished,
+  Map<String, UniPlayerStats> Function(String gameweekId)? statsFor,
+}) {
   final s = squad ?? _squad();
   final current = gw ?? _gw();
   final last = finished ?? _finishedGw();
@@ -160,19 +189,10 @@ Widget _scope(Widget child, {UniSquad? squad, UniGameweek? gw, UniGameweek? fini
       uniPlayerTotalsProvider.overrideWith((ref) async => const {}),
       uniOwnershipProvider.overrideWith((ref) async => const {}),
       uniPlayerStatsProvider.overrideWith((ref, id) async {
+        if (statsFor != null) return statsFor(id);
         return {
           for (final p in s.players)
-            if (p.isStarter) p.player.id: UniPlayerStats(
-              gameweekId: last.id,
-              playerId: p.player.id,
-              minutes: 90,
-              goals: 0,
-              assists: 0,
-              cleanSheet: false,
-              yellowCards: 0,
-              redCards: 0,
-              points: 2,
-            ),
+            if (p.isStarter) p.player.id: _stat(last.id, p.player.id),
         };
       }),
       uniTransfersProvider.overrideWith((ref, id) async => const <UniTransfer>[]),
@@ -367,6 +387,55 @@ void main() {
     expect(find.text('24'), findsWidgets);
     expect(find.text('18.5'), findsOneWidget);
     expect(find.text('x2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Points opens on the last scored GW while the live one is empty',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final starters = _squad().starters;
+    await tester.pumpWidget(
+      _scope(
+        const PointsTab(),
+        gw: _liveGw(),
+        // The live GW4 has no minutes yet; only the finished GW3 does.
+        statsFor: (id) => id == 'g0'
+            ? {for (final p in starters) p.player.id: _stat('g0', p.player.id)}
+            : const {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // It must not open on the empty live gameweek showing all zeros.
+    expect(find.text('Gameweek 3'), findsOneWidget);
+    expect(find.text('Gameweek 4'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Points opens on the live GW once its matches have started',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final starters = _squad().starters;
+    await tester.pumpWidget(
+      _scope(
+        const PointsTab(),
+        gw: _liveGw(),
+        statsFor: (id) => id == 'g4'
+            ? {for (final p in starters) p.player.id: _stat('g4', p.player.id)}
+            : const {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gameweek 4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

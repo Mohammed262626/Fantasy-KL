@@ -21,18 +21,23 @@ class _PointsTabState extends ConsumerState<PointsTab> {
   String? _gwId;
 
   int _defaultIndex(List<UniGameweek> gws) {
-    // Prefer the gameweek being played right now (its deadline has passed but
-    // it is not scored yet), then the last finished one.
+    // The last gameweek that has actually been scored, or the open one when
+    // nothing has finished yet.
+    var fallback = gws.lastIndexWhere((g) => g.isFinished);
+    if (fallback < 0) {
+      final current = gws.indexWhere((g) => g.isCurrent);
+      fallback = current >= 0 ? current : gws.length - 1;
+    }
+    // Prefer the newest live gameweek, but only once its matches have actually
+    // kicked off. Opening on a live gameweek whose fixtures have not started
+    // (or are all postponed) just shows an all-zero pitch, so keep showing the
+    // last scored gameweek until there are minutes on the board.
     for (var i = gws.length - 1; i >= 0; i--) {
-      if (gws[i].isLive) return i;
+      if (!gws[i].isLive) continue;
+      final stats = ref.watch(uniPlayerStatsProvider(gws[i].id)).value;
+      if (stats != null && stats.values.any((s) => s.minutes > 0)) return i;
     }
-    for (var i = gws.length - 1; i >= 0; i--) {
-      if (gws[i].isFinished) return i;
-    }
-    for (var i = 0; i < gws.length; i++) {
-      if (gws[i].isCurrent) return i;
-    }
-    return gws.length - 1;
+    return fallback;
   }
 
   @override
