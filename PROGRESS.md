@@ -1,5 +1,13 @@
 # PROGRESS.md — KaMSA Fantasy KL
 
+> **تنبيه تشغيلي (2026-12-17)**: **أُوقفت حاويات التطبيق الست يدوياً** بطلب المستخدم
+> (`supabase_kong/db/rest/auth/realtime/edge_runtime_Fantasy-KL`) → واجهة Supabase تُعيد
+> **502** والصفحة الثابتة تُخدم لكن بلا باك-إند. ما زالت تعمل: `caddy-caddy-1`، `portainer`،
+> ووحدة `kamsa-functions.service` ومؤقّت `kamsa-deadline.timer` (تفشل حتى ترجع الحاويات).
+> **لإعادة التشغيل**: `docker start supabase_db_Fantasy-KL supabase_kong_Fantasy-KL
+> supabase_rest_Fantasy-KL supabase_auth_Fantasy-KL supabase_realtime_Fantasy-KL
+> supabase_edge_runtime_Fantasy-KL` (لا تستخدم `supabase start`).
+
 ## الهدف الحالي
 
 **6 ورشات لتطبيق الجامعة** (`uni_main.dart`): (1) إعادة تنظيم لوحة الإدارة، (2) حالة
