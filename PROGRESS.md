@@ -1,14 +1,18 @@
 # PROGRESS.md — KaMSA Fantasy KL
 
-> **تنبيه تشغيلي (2026-12-17)**: **التطبيق مُوقف بالكامل يدوياً** بطلب المستخدم — لا شيء
-> يعمل الآن سوى `portainer`. المُوقَف: حاويات التطبيق الست
-> (`supabase_kong/db/rest/auth/realtime/edge_runtime_Fantasy-KL`) + `caddy-caddy-1`
-> + `kamsa-functions.service` + `kamsa-deadline.timer`/`.service`. كل النطاقات تُعيد
-> اتصالاً مرفوضاً (80/443 مغلقة). **لإعادة التشغيل**:
-> `docker start caddy-caddy-1 supabase_db_Fantasy-KL supabase_kong_Fantasy-KL
-> supabase_rest_Fantasy-KL supabase_auth_Fantasy-KL supabase_realtime_Fantasy-KL
-> supabase_edge_runtime_Fantasy-KL && systemctl start kamsa-functions.service
-> kamsa-deadline.timer` (لا تستخدم `supabase start`).
+> **تنبيه تشغيلي (2026-12-18)**: **تم الانتقال إلى سيرفر جديد `51.91.124.82`**
+> (`vps-54f52a06`، Debian 13، 2 vCPU / 3.7GB). كل شيء يعمل هناك: 12 حاوية supabase
+> (db/kong/rest/auth/realtime/storage/pg_meta/edge_runtime/studio/analytics/vector/inbucket)
+> + `caddy-caddy-1` + `portainer` (بياناته منقولة) + `dev-site-1`، ووحدتا systemd
+> `kamsa-functions.service` + `kamsa-deadline.timer`. النطاقات الجديدة:
+> `kamsa.51.91.124.82.nip.io` (التطبيق)، `kamsa-admin.…`، `supabase.…`، `portainer.…`،
+> والجذر `51.91.124.82.nip.io` (ملفات ثابتة + قوالب البريد). الوصول: `ssh -i
+> /root/.ssh/deploy_ed25519 root@51.91.124.82` (أو `debian` بكلمة `Sudansepsis@2026`).
+> **السيرفر القديم** `162.35.15.216` أُبقي نسخة احتياطية باردة (يعمل عليه
+> `supabase_db_Fantasy-KL` فقط). **تحذيران**: (1) لا تستخدم `supabase stop --no-backup`
+> — يحذف volumes البيانات؛ (2) لا تشغّل `supabase start` أثناء عمل حاوية edge_runtime
+> (تعارض اسم) — أوقف `kamsa-functions.service` أولاً. الدفعة (dump) محفوظة في
+> `/root/migration/kamsa.dump` على السيرفر الجديد و`/tmp/opencode/migration/` محلياً.
 
 ## الهدف الحالي
 
@@ -32,6 +36,18 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **الانتقال إلى السيرفر الجديد `51.91.124.82` (2026-12-18)**: نُقلت قاعدة البيانات
+  (`pg_dump -Fc` → 1.2MB) واستُعيدت كاملةً (121 مستخدم، 106 فريق، 563 إشعار، 4440 اختيار،
+  80 صف إحصاء، 192 نتيجة، 70 migration — مطابقة تماماً للقديم). نُسخت كل الحاويات:
+  supabase الـ12 + caddy + portainer (مع `portainer_data`) + dev-site (`/srv/dev` +
+  صورة `dev-site:latest`، `.env` محدّث للنطاق الجديد). النطاقات على nip.io الجديدة مع
+  شهادات Let's Encrypt عبر Caddy، وأُعيد تطبيق SMTP Gmail + قوالب البريد العربية
+  (`tool/apply_auth_smtp.sh`). أُغلق منفذ Postgres **54322** (و54323/54324/54327/54329)
+  عن الإنترنت بقاعدة DROP في جدول `raw/PREROUTING` (قبل الـDNAT — قواعد INPUT/DOCKER-USER
+  لا تُطابق لأن DNAT يغيّر المنفذ) مع `netfilter-persistent`. حُدّث سر GitHub `APP_ENV`
+  إلى `https://supabase.51.91.124.82.nip.io` وأُعيد بناء الويب + APK **v2.6.8**.
+  ملاحظة: `supabase start` أعاد تطبيق كل الـmigrations عند أول تشغيل لأن `stop --no-backup`
+  حذف الـvolume؛ أُعيد الاستعادة (`/root/migration/restore_v2.sh`).
 - **تبويب «الحالة» (المزيد) — ديناميكي وجولة الخادم (2026-12-16)**: كان التبويب يفتح على
   آخر جولة **مُحتسبة** فيتأخّر عن الجولة الجارية. الآن الخادم يختار الجولة عبر دالة جديدة
   `uni_status_gameweek()` (`0068` مطبّق حيّاً): أحدث جولة مضى ديدلاينها (تُلعب/انتهت)، وإلا
@@ -1652,6 +1668,13 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   عربية عامة؛ رسائل الأخطاء المعروفة (deadline/over_budget/…) تُخطَّط كما هي.
 
 ## المهمة التالية
+
+- **إكمال الانتقال للسيرفر الجديد (2026-12-18)**: المتبقّي: (1) بعد نجاح `web.yml` →
+  `cd app && ./tool/fetch_web.sh` على السيرفر الجديد لنشر نسخة الويب البديلة. (2) تحقّق
+  حيّ من وصول إيميل إعادة التعيين (SMTP Gmail من السيرفر الجديد) ثم حذف المستخدم التجريبي
+  `5616b529-…`. (3) بعد تأكيد عمل APK **v2.6.8** على الجهاز، يمكن إغلاق منفذ **54321** عن
+  الإنترنت (يصير الوصول عبر `supabase.51.91.124.82.nip.io` فقط) وإيقاف السيرفر القديم
+  `162.35.15.216` نهائياً (يبقى كنسخة باردة حالياً).
 
 - **نشر إصلاحَي اليوم (2026-12-16)**: (1) إصلاح صفحة فريق المنافس + قائمة الجولات →
   `flutter analyze` نظيف و198/198 محلياً، يحتاج دفع + نشر ويب (`web.yml`) وإصدار APK
