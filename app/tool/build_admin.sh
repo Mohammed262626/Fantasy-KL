@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-URL="${ADMIN_SUPABASE_URL:-https://supabase.162.35.15.216.nip.io}"
+URL="${ADMIN_SUPABASE_URL:-https://supabase.51.91.124.82.nip.io}"
 KEY="${ADMIN_SUPABASE_KEY:-$(grep -E '^SUPABASE_PUBLISHABLE_KEY=' .env | cut -d= -f2-)}"
 
 if [ -z "$KEY" ]; then

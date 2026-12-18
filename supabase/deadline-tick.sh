@@ -20,7 +20,7 @@
 set -euo pipefail
 
 ENV_FILE="${KAMSA_ENV_FILE:-/root/projects/Fantasy-KL/supabase/.env}"
-URL="${KAMSA_FUNCTIONS_URL:-https://supabase.162.35.15.216.nip.io/functions/v1}"
+URL="${KAMSA_FUNCTIONS_URL:-https://supabase.51.91.124.82.nip.io/functions/v1}"
 DB_CONTAINER="${KAMSA_DB_CONTAINER:-supabase_db_Fantasy-KL}"
 
 # 1. open the gameweek whose deadline has passed (idempotent)

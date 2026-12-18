@@ -15,8 +15,8 @@
   - قاعدة البيانات: `supabase migration up` و `supabase test db` (pgTAP)
   - Deno: `/root/.deno/bin/deno test supabase/functions/publish-gameweek/scoring_test.ts`
   - الإصدارات: `gh release create vX.Y.Z --target main ...`
-- **ملاحظات تشغيل:** Supabase العام عبر `https://supabase.162.35.15.216.nip.io`،
-  لوحة الإدارة على `https://kamsa-admin.162.35.15.216.nip.io`،
+- **ملاحظات تشغيل:** Supabase العام عبر `https://supabase.51.91.124.82.nip.io`،
+  لوحة الإدارة على `https://kamsa-admin.51.91.124.82.nip.io`،
   وخدمة edge functions عبر systemd `kamsa-functions.service`.
   السيرفر 1 vCPU / 3.3GB RAM — لا تشغّل أكثر من بناء ثقيل واحد في الوقت نفسه.
 

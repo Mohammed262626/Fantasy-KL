@@ -30,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SUPABASE_URL: https://supabase.162.35.15.216.nip.io
+  SUPABASE_URL: https://supabase.51.91.124.82.nip.io
   SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' }}
   PAGES_BASE: /Fantasy-KL
 

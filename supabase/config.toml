@@ -171,8 +171,8 @@ additional_redirect_urls = [
   "https://mohammed262626.github.io/Fantasy-KL/app/",
   "https://mohammed262626.github.io/Fantasy-KL/app/**",
   # Fallback: the copy of the web app the server still hosts.
-  "https://kamsa.162.35.15.216.nip.io",
-  "https://kamsa.162.35.15.216.nip.io/**",
+  "https://kamsa.51.91.124.82.nip.io",
+  "https://kamsa.51.91.124.82.nip.io/**",
   "http://localhost:3000",
   "https://127.0.0.1:3000",
 ]

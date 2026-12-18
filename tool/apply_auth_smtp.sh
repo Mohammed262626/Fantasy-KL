@@ -23,17 +23,17 @@ cd "$(dirname "$0")/.."   # repo root
 
 ENV_FILE="supabase/.env"
 CONTAINER="supabase_auth_Fantasy-KL"
-PUBLIC_AUTH="${PUBLIC_AUTH_URL:-https://supabase.162.35.15.216.nip.io/auth/v1}"
+PUBLIC_AUTH="${PUBLIC_AUTH_URL:-https://supabase.51.91.124.82.nip.io/auth/v1}"
 # Primary app is the GitHub Pages build; the server copy is the fallback.
 SITE="${SITE_URL:-https://mohammed262626.github.io/Fantasy-KL/app/}"
-FALLBACK="${FALLBACK_URL:-https://kamsa.162.35.15.216.nip.io}"
+FALLBACK="${FALLBACK_URL:-https://kamsa.51.91.124.82.nip.io}"
 SITE_BARE="${SITE%/}"
 # Comma separated URLs Auth is allowed to redirect to after a recovery link.
 ALLOW="${ALLOW_URLS:-$SITE_BARE,$SITE_BARE/,$SITE_BARE/**,$FALLBACK,$FALLBACK/**}"
 # Hosts (no scheme) permitted inside e-mail links.
 MAILER_HOSTS="${MAILER_HOSTS:-$(printf '%s\n%s\n' "$SITE" "$FALLBACK" | sed -E 's#^https?://([^/]+).*#\1#' | paste -sd, -)}"
 # Where the branded e-mail templates are served from (Caddy root on this box).
-TEMPLATES_BASE="${TEMPLATES_BASE_URL:-https://kamsa.162.35.15.216.nip.io/kamsa-email}"
+TEMPLATES_BASE="${TEMPLATES_BASE_URL:-https://kamsa.51.91.124.82.nip.io/kamsa-email}"
 TEMPLATES_DIR="${TEMPLATES_DIR:-/srv/www/kamsa-email}"
 
 get_env() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2-; }
