@@ -33,7 +33,7 @@ ALLOW="${ALLOW_URLS:-$SITE_BARE,$SITE_BARE/,$SITE_BARE/**,$FALLBACK,$FALLBACK/**
 # Hosts (no scheme) permitted inside e-mail links.
 MAILER_HOSTS="${MAILER_HOSTS:-$(printf '%s\n%s\n' "$SITE" "$FALLBACK" | sed -E 's#^https?://([^/]+).*#\1#' | paste -sd, -)}"
 # Where the branded e-mail templates are served from (Caddy root on this box).
-TEMPLATES_BASE="${TEMPLATES_BASE_URL:-https://kamsa.51.91.124.82.nip.io/kamsa-email}"
+TEMPLATES_BASE="${TEMPLATES_BASE_URL:-https://51.91.124.82.nip.io/kamsa-email}"
 TEMPLATES_DIR="${TEMPLATES_DIR:-/srv/www/kamsa-email}"
 
 get_env() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2-; }
