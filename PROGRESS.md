@@ -62,6 +62,14 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   نُقلت **سلسلة أدوات Flutter**: `/opt/flutter` (2.3GB، v3.44.9) + `/root/.pub-cache`
   (747MB) — `flutter --version` يعمل على الجديد. **لم يُنقل** `/opt/android-sdk` و
   `/root/.gradle` (6.9GB) لأن بناء APK يتم في CI فقط؛ يمكن نسخهما لو لزم بناء محلي.
+  **دفعة ثانية (نقل «كل شيء»)**: `/opt/android-sdk` (3.0GB، `adb` يعمل) + `/root/.gradle`
+  (3.9GB) + كل ما بقي في `/root` (`.hermes` 3.9GB، `.vscode-server`، `.cache`، `.dartServer`،
+  `.npm`، `.deno`، `.monkeyssh`، `.android`، `.dotnet`، `.docker`، `.copilot`، `.bun`،
+  `.gnupg-interserver`، ملفات dotfiles) — 12.6GB إجمالاً. دُمجت مفاتيح `authorized_keys`
+  القديمة (5 مفاتيح: mo@Debian، mohamed@MoSalah، github-actions-deploy، pad، pad-tunnel)
+  في الجديد مع الحفاظ على الوصول. `/opt/android-sdk` + `.gradle` يعني أن بناء APK محلياً
+  صار ممكناً أيضاً (لكن القاعدة تبقى: البناء في CI). القرص: 31G/40G (6.6G حرّة؛ يمكن تقليم
+  `.cache/ms-playwright`+`huggingface` لتوفير ~1.3GB عند الحاجة).
   النتيجة: السيرفر الجديد بديل كامل (مشروع + أدوات + أسرار + جلسات)، القديم نسخة باردة.
 - **تبويب «الحالة» (المزيد) — ديناميكي وجولة الخادم (2026-12-16)**: كان التبويب يفتح على
   آخر جولة **مُحتسبة** فيتأخّر عن الجولة الجارية. الآن الخادم يختار الجولة عبر دالة جديدة
