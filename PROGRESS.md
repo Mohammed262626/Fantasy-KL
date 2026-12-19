@@ -8,8 +8,13 @@
 > التطبيق (`web.yml`, `APP_ENV`, `deadline-tick.sh`, `build_admin.sh`, `build_web.sh`).
 > **حدود Free**: تعديل قوالب البريد ممنوع (SMTP للمشروع فقط) → رابط الاستعادة يصل
 > بالإنجليزية الافتراضية؛ المشروع يُpause بعد 7 أيام خمول. **التحقق**: دخول
-> `admin@admin.com` ✓، RPC ✓، الدوال ✓، كل عدّادات الصفوف مطابقة للمصدر ✓.
-> المصدر (Docker) **ما زال يعمل** كتراجع حتى تأكيد المستخدم.
+> `admin@admin.com` ✓، RPC ✓، الدوال ✓، realtime ✓، كل عدّادات الصفوف مطابقة للمصدر ✓،
+> الويب المنشور وحزمة APK v2.6.9 (تجريبي) تشيران للسحابي ✓.
+> **مؤقّت الموعد النهائي انتقل إلى pg_cron على السحابي** (`pg_cron`+`pg_net`، دالة
+> `app.deadline_tick()`، مهمة `kamsa-deadline-tick` كل 5 دقائق — نجحت 200). **أُوقفت حاويات
+> `supabase_*_Fantasy-KL` و`kamsa-functions.service`/`kamsa-deadline.timer`** (disabled،
+> **الـvolumes محفوظة للتراجع**). **المنطقة الزمنية للسيرفر صارت `Africa/Tripoli` (EET +2)**.
+> المصدر (Docker) **متوقف الآن** لكن يمكن إعادته بـ`docker start` + `systemctl enable --now`.
 
 > **تنبيه تشغيلي (2026-12-18)**: **تم الانتقال إلى سيرفر جديد `51.91.124.82`**
 > (`vps-54f52a06`، Debian 13، 2 vCPU / 3.7GB). كل شيء يعمل هناك: 12 حاوية supabase
@@ -60,6 +65,15 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   الافتراضي)، سر GitHub `APP_ENV`، `supabase/deadline-tick.sh`، `app/tool/build_admin.sh`،
   `app/tool/build_web.sh`، وتعليق في `app/lib/web_main.dart`. **تُرك `config.toml` كما هو**
   (يخصّ الإصدار المحلي/التراجع)، و`tool/apply_auth_smtp.sh` بلا تغيير (SMTP للمشروع فقط في Free).
+- **نقل مؤقّت الموعد النهائي إلى pg_cron + إيقاف Docker (2026-12-19)**: ثُبّتت إضافتا
+  `pg_cron` و`pg_net` على السحابي، وأُنشئت دالة `app.deadline_tick()` (تستدعي
+  `public.uni_advance_gameweeks()` ثم `net.http_post` لـ`push-send` بنوعَي
+  `deadline-scan`/`uni-notify-scan` مع هدر `x-kamsa-secret`)، وجُدولت مهمة
+  `kamsa-deadline-tick` كل 5 دقائق. أول تشغيل 23:50 نجح وردّت الدعوتان 200 (لا شيء معلّق).
+  ثم أُوقفت حاويات `supabase_*_Fantasy-KL` الثمانية و`kamsa-functions.service` +
+  `kamsa-deadline.timer` (disabled) مع **إبقاء الـvolumes**؛ حاوية `edge_runtime` اختفت
+  تلقائياً. الملفات: `/tmp/opencode/{deadline_tick.sql,schedule_tick.sql,push_secret}`.
+  ضُبطت منطقة السيرفر الزمنية إلى `Africa/Tripoli` (`timedatectl set-timezone`).
 
 - **الانتقال إلى السيرفر الجديد `51.91.124.82` (2026-12-18)**: نُقلت قاعدة البيانات
   (`pg_dump -Fc` → 1.2MB) واستُعيدت كاملةً (121 مستخدم، 106 فريق، 563 إشعار، 4440 اختيار،
