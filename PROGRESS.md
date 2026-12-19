@@ -83,6 +83,15 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   (`bash -ic "opencode --version"` ⇒ v2.6.4)، والإعداد `~/.config/opencode` + 31 جلسة في
   `~/.local/share/opencode` كما هي. **متاح لكل المستخدمين**: نُسخ الملف التنفيذي أيضاً إلى
   `/usr/local/bin/opencode` (v2.6.4) — يعمل لـ`root` و`debian` عبر PATH الافتراضي.
+- **تحقّق شامل من APK v2.6.8 على السيرفر الجديد (2026-12-19)**: فُحص الملف المنشور
+  (`gh release download v2.6.8`) → `.env` المدمج يحمل `SUPABASE_URL=https://supabase.51.91.124.82.nip.io`
+  و`SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJW…` (نفس مفتاح الإصدار المدمج). ثم اختبار حيّ
+  خارجي على كل المسارات التي يستخدمها التطبيق: `auth/v1/health` 200، **دخول فعلي**
+  (`admin@admin.com`) أعاد access_token صالحاً، REST على `uni_gameweeks`/`uni_clubs`/
+  `uni_players` 200 ببيانات حقيقية، RPC `uni_status_gameweek` أعاد **GW3**،
+  `functions/v1/latest-release` أعاد v2.6.8 ورابط الأصل، `storage/v1/bucket` 200،
+  وRealtime WebSocket **101 Switching Protocols** (الاختبار يفشل على HTTP/2، لازم `--http1.1`).
+  شهادة TLS من Let's Encrypt صالحة حتى 2027-03-18. **المتبقّي**: تأكيد على جهاز فعلي.
   النتيجة: السيرفر الجديد بديل كامل (مشروع + أدوات + أسرار + جلسات)، القديم نسخة باردة.
 - **تبويب «الحالة» (المزيد) — ديناميكي وجولة الخادم (2026-12-16)**: كان التبويب يفتح على
   آخر جولة **مُحتسبة** فيتأخّر عن الجولة الجارية. الآن الخادم يختار الجولة عبر دالة جديدة
