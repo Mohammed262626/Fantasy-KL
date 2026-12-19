@@ -30,8 +30,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SUPABASE_URL: https://supabase.51.91.124.82.nip.io
-  SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' }}
+  SUPABASE_URL: https://tkcxgnzqnwbzmodpnaeu.supabase.co
+  SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_YjODw043iqfEg1uSdlLJhg_Oe_usnSj' }}
   PAGES_BASE: /Fantasy-KL
 
 jobs:

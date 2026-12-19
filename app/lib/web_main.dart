@@ -1,7 +1,7 @@
 // University Fantasy League — Flutter Web entrypoint (iPhone / desktop browser).
 //
 //   flutter build web --release -t lib/web_main.dart \
-//     --dart-define=SUPABASE_URL=https://supabase.51.91.124.82.nip.io \
+//     --dart-define=SUPABASE_URL=https://tkcxgnzqnwbzmodpnaeu.supabase.co \
 //     --dart-define=SUPABASE_PUBLISHABLE_KEY=...
 //
 // Unlike the Android entry (lib/uni_main.dart), a browser cannot read the

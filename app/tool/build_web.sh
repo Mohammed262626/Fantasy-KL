@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-URL="${WEB_SUPABASE_URL:-https://supabase.51.91.124.82.nip.io}"
+URL="${WEB_SUPABASE_URL:-https://tkcxgnzqnwbzmodpnaeu.supabase.co}"
 KEY="${WEB_SUPABASE_KEY:-$(grep -E '^SUPABASE_PUBLISHABLE_KEY=' .env | cut -d= -f2-)}"
 DEST="${WEB_DEST:-/srv/www/kamsa-web}"
 DEPLOY=1
