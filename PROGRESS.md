@@ -1,5 +1,16 @@
 # PROGRESS.md — KaMSA Fantasy KL
 
+> **تنبيه تشغيلي (2026-12-19)**: **نُقلت البيانات إلى Supabase السحابي** (مشروع `KPL`
+> `tkcxgnzqnwbzmodpnaeu`، منطقة eu-west-3، خطة **Free**). تم: pg_dump → تطبيق عبر
+> Management API (schema + auth + data + 70 migration history)، إنشاء trigger
+> `on_auth_user_created`، ضبط Auth (site_url/redirects/jwt_exp=3600/autoconfirm)، نشر
+> الدوال الثلاث (`latest-release`/`publish-gameweek`/`push-send`) + أسرارها، وأُعيد توجيه
+> التطبيق (`web.yml`, `APP_ENV`, `deadline-tick.sh`, `build_admin.sh`, `build_web.sh`).
+> **حدود Free**: تعديل قوالب البريد ممنوع (SMTP للمشروع فقط) → رابط الاستعادة يصل
+> بالإنجليزية الافتراضية؛ المشروع يُpause بعد 7 أيام خمول. **التحقق**: دخول
+> `admin@admin.com` ✓، RPC ✓، الدوال ✓، كل عدّادات الصفوف مطابقة للمصدر ✓.
+> المصدر (Docker) **ما زال يعمل** كتراجع حتى تأكيد المستخدم.
+
 > **تنبيه تشغيلي (2026-12-18)**: **تم الانتقال إلى سيرفر جديد `51.91.124.82`**
 > (`vps-54f52a06`، Debian 13، 2 vCPU / 3.7GB). كل شيء يعمل هناك: 12 حاوية supabase
 > (db/kong/rest/auth/realtime/storage/pg_meta/edge_runtime/studio/analytics/vector/inbucket)
@@ -35,6 +46,20 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 > لوحة ويب الأدمن = `app.*` (لعبة قديمة منفصلة) — منتجان مختلفان، ومن هنا قرار (د).
 
 ## ما تم
+
+- **الترحيل إلى Supabase السحابي `KPL` (2026-12-19)**: أُنشئت dump ملفات (`pg_dump --inserts`
+  لأن Management API يرفض COPY المضمّن) وفُصلت schema/data، ورُتّبت بحسب الاعتماديات:
+  `app_s_core` → `pub_s_core` → `app_s_view`/`pub_s_view` → `app_s_fk`/`pub_s_fk` →
+  `app_s_tail`/`pub_s_tail` (الـGRANTs والـviews المتقاطعة) → `auth_i` → `pub_d` → `app_d`.
+  تجنّب المشاكل: `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin` مرفوض (تخطّي)، إعادة
+  التحميل مع `disable trigger user` لأن trigger التدقيق أضاف صفوفاً، وFK واحد متقاطع
+  (`app.uni_push_marks → public.uni_gameweeks`) فرض تحميل public قبل app. الملفات:
+  `/tmp/opencode/{apply.py,split_deps.py,q.py,hosted/*.sql}` ونسخة على السيرفر الجديد
+  `/root/migration/hosted/`.
+- **إعادة توجيه التطبيق إلى السحابي (2026-12-19)**: `4eb76df` — `web.yml` (URL + المفتاح
+  الافتراضي)، سر GitHub `APP_ENV`، `supabase/deadline-tick.sh`، `app/tool/build_admin.sh`،
+  `app/tool/build_web.sh`، وتعليق في `app/lib/web_main.dart`. **تُرك `config.toml` كما هو**
+  (يخصّ الإصدار المحلي/التراجع)، و`tool/apply_auth_smtp.sh` بلا تغيير (SMTP للمشروع فقط في Free).
 
 - **الانتقال إلى السيرفر الجديد `51.91.124.82` (2026-12-18)**: نُقلت قاعدة البيانات
   (`pg_dump -Fc` → 1.2MB) واستُعيدت كاملةً (121 مستخدم، 106 فريق، 563 إشعار، 4440 اختيار،
@@ -1729,6 +1754,15 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   عربية عامة؛ رسائل الأخطاء المعروفة (deadline/over_budget/…) تُخطَّط كما هي.
 
 ## المهمة التالية
+
+- **التحقق من الترحيل السحابي `KPL` (2026-12-19)**: (1) انتظار نتائج CI لبناء الويب
+  (`web.yml`) وبناء APK تجريبي (`android.yml -f publish=false`) والتحقق من البريد/الدخول
+  من الويب السحابي. (2) عند تأكيد المستخدم: بناء/نشر APK جديد بإصدار أحدث وإيقاف حاويات
+  `supabase_*_Fantasy-KL` + `kamsa-functions.service` (مع **إبقاء الـvolumes** للتراجع)،
+  ثم إغلاق منفذ 54321 عن الإنترنت. (3) ملاحظة Free: تعديل قالب البريد ممنوع والإيميل
+  يصل بالإنجليزية الافتراضية؛ المشروع يُpause بعد 7 أيام خمول. (4) أسئلة مفتوحة سابقة:
+  `dev-site` على 4321، تثبيت `fail2ban`، تنظيف `.cache/{ms-playwright,huggingface}` (~1.3GB).
+  (5) اختبارات pgTAP في CI تفشل أصلاً (17 فشلاً في 5 ملفات) — دَين تقني مستقل عن الترحيل.
 
 - **إكمال الانتقال للسيرفر الجديد (2026-12-18)**: المتبقّي: (0) **بدء العمل من السيرفر
   الجديد**: `ssh root@51.91.124.82` ثم `opencode` (السجل كله موجود — 31 جلسة؛ استأنف هذه
