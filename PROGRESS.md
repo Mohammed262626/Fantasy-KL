@@ -1882,6 +1882,9 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   `supabase_*_Fantasy-KL` و`kamsa-functions.service` **تعمل مجدداً** (أُعيد تشغيلها
   00:04 UTC) مع بقاء `kamsa-deadline.timer` معطّلاً؛ والمنفذان 54321/54322 منشوران على
   `0.0.0.0` بلا جدار ناري (ufw غير موجود وiptables INPUT=ACCEPT) — يحتاج تقييماً/تقوية.
+  **ثم أُوقفت مجدداً** (كل حاويات `supabase_*_Fantasy-KL` + `kamsa-functions.service`
+  disabled/inactive، مع إبقاء الـvolumes؛ أُغلقت 54321/54322). **نعمل على Supabase
+  العالمي/المستضاف (KPL)**؛ الحاويات المحلية للتراجع فقط.
 
 - **رمز إصدار أندرويد للجامعة = إزاحة ABI + رقم البناء (2026-12-14)**: مع `--split-per-abi`
   يضيف Flutter `abiVersionCode * 1000` إلى `versionCode` (arm64-v8a = 2 → **+2000**)، فالسلسلة

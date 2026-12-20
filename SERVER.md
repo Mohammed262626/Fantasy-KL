@@ -1,8 +1,12 @@
 # SERVER.md — Server runbook (KaMSA Fantasy KL)
 
 Operational instructions for the VPS that serves the web apps, admin panel, and
-the (now secondary) self-hosted Supabase stack. No secrets/passwords are stored
+the (now stopped) self-hosted Supabase stack. No secrets/passwords are stored
 in this file.
+
+> **STATUS:** We run on the hosted (global) Supabase project **`KPL`**
+> (`tkcxgnzqnwbzmodpnaeu.supabase.co`). The self-hosted `supabase_*_Fantasy-KL`
+> stack is **STOPPED** (containers stopped, volumes kept for rollback).
 
 ## Quick facts
 
@@ -22,15 +26,17 @@ in this file.
 
 ### Docker containers
 
-| Container | Purpose | Public port |
-|---|---|---|
-| `caddy-caddy-1` | Reverse proxy + TLS (nip.io) | 80, 443 |
-| `portainer` | Docker UI | 9443 (https), 9444 (http→8000) |
-| `dev-site-1` | Dev site | 4321 |
-| `supabase_*_Fantasy-KL` (db, kong, auth, rest, realtime, storage, pg_meta, edge_runtime) | Self-hosted Supabase (rollback / legacy source) | 54321 (Kong), 54322 (Postgres) |
+| Container | Purpose | Public port | State |
+|---|---|---|---|
+| `caddy-caddy-1` | Reverse proxy + TLS (nip.io) | 80, 443 | running |
+| `portainer` | Docker UI | 9443 (https), 9444 (http→8000) | running |
+| `dev-site-1` | Dev site | 4321 | running |
+| `supabase_*_Fantasy-KL` (db, kong, auth, rest, realtime, storage, pg_meta, edge_runtime, …) | Self-hosted Supabase (rollback only) | 54321 (Kong), 54322 (Postgres) | **stopped** |
 
-Supabase containers are `restart=unless-stopped`. Volumes kept:
-`supabase_db_Fantasy-KL`, `supabase_edge_runtime_Fantasy-KL`, `supabase_storage_Fantasy-KL`.
+Self-hosted Supabase is stopped and its ports are no longer listening. The
+containers are kept (not removed) with `restart=unless-stopped`; volumes kept:
+`supabase_db_Fantasy-KL`, `supabase_edge_runtime_Fantasy-KL`,
+`supabase_storage_Fantasy-KL`.
 
 ### Caddy sites (`/srv/caddy/Caddyfile`)
 
@@ -47,7 +53,7 @@ Supabase containers are `restart=unless-stopped`. Volumes kept:
 | Unit | Status | Notes |
 |---|---|---|
 | `docker.service` | enabled, running | |
-| `kamsa-functions.service` | enabled=**disabled**, active (manually started) | `supabase functions serve` for the self-hosted stack (latest-release proxy etc.) |
+| `kamsa-functions.service` | disabled, inactive | `supabase functions serve` for the self-hosted stack (stopped) |
 | `kamsa-deadline.timer` | disabled, inactive | Old self-hosted deadline-tick timer (superseded by hosted pg_cron) |
 
 ## Data: where the truth lives
@@ -103,7 +109,7 @@ Published URLs:
 ## Security / exposure (current state — review)
 
 - **No host firewall:** `ufw` is absent and `iptables` INPUT policy is `ACCEPT` (only Docker chains exist). Docker publishes bound ports on `0.0.0.0`.
-- **Public listeners:** 22 (SSH), 80/443 (Caddy), 4321 (dev-site), 9443/9444 (Portainer), **54321 (Kong), 54322 (Postgres)**.
+- **Public listeners:** 22 (SSH), 80/443 (Caddy), 4321 (dev-site), 9443/9444 (Portainer). (Supabase 54321/54322 are closed because the stack is stopped; they would be public again if restarted.)
 - **SSH:** `PermitRootLogin yes`, `PasswordAuthentication yes`; `fail2ban` not installed.
 - Recommended hardening: install `fail2ban`; restrict 54321/54322 to localhost or firewall them; disable password SSH once keys are confirmed; put `dev-site` behind Caddy or remove its public port; rotate the root password if it was shared.
 
