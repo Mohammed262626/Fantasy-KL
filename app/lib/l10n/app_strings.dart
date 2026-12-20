@@ -81,7 +81,9 @@ class AppStrings {
 
   /// "Top transfers in this gameweek" / out.
   String gwTransfersTitle(bool outgoing) => isArabic
-      ? (outgoing ? 'أكثر الانتقالات خروجاً هذه الجولة' : 'أكثر الانتقالات دخولاً هذه الجولة')
+      ? (outgoing
+            ? 'أكثر الانتقالات خروجاً هذه الجولة'
+            : 'أكثر الانتقالات دخولاً هذه الجولة')
       : (outgoing
             ? 'Top transfers out this gameweek'
             : 'Top transfers in this gameweek');
@@ -96,12 +98,32 @@ class AppStrings {
   /// "13 Dec" — a fixture day.
   String dayMonth(DateTime d) {
     const en = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     const ar = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
     ];
     final m = (isArabic ? ar : en)[d.month - 1];
     return '${d.day} $m';
@@ -929,6 +951,14 @@ class AppStrings {
     'e.g. Hamstring — 75% chance of playing':
         'مثال: إصابة في العضلة الخلفية — فرصة اللعب 75%',
     'Match Details': 'تفاصيل المباراة',
+    'Predict the winner': 'توقع الفائز',
+    'For fun only — no points.': 'للمتعة فقط — بدون نقاط.',
+    'Predictions are closed.': 'أُغلق التوقع.',
+    'Prediction saved.': 'تم حفظ توقعك.',
+    'Could not save your prediction. Check your connection.':
+        'تعذّر حفظ توقعك. تحقّق من اتصالك.',
+    'Draw': 'تعادل',
+    'Away': 'الخارج',
     'Facts': 'الوقائع',
     'Line-ups': 'التشكيلات',
     'Events': 'الأحداث',
@@ -985,8 +1015,7 @@ class AppStrings {
         'هل تريد قفل النتيجة وتحويل المباراة إلى منتهية؟ يمكنك إعادة فتحها لاحقًا.',
     'Reopening lets you change the result again.':
         'إعادة الفتح تتيح لك تعديل النتيجة مجددًا.',
-    'Remove the most recently added event?':
-        'هل تريد حذف آخر حدث أُضيف؟',
+    'Remove the most recently added event?': 'هل تريد حذف آخر حدث أُضيف؟',
     'Event added.': 'تمت إضافة الحدث.',
     'Event updated.': 'تم تحديث الحدث.',
     'Event deleted.': 'تم حذف الحدث.',
@@ -1011,7 +1040,8 @@ class AppStrings {
     'Bench players must be different.': 'يجب أن يختلف لاعبو البدلاء.',
     'Start the match first.': 'ابدأ المباراة أولًا.',
     'That player is already on the pitch.': 'هذا اللاعب على الملعب بالفعل.',
-    'A player cannot assist their own goal.': 'لا يمكن للاعب أن يمرّر هدفه بنفسه.',
+    'A player cannot assist their own goal.':
+        'لا يمكن للاعب أن يمرّر هدفه بنفسه.',
     'Could not save the change.': 'تعذّر حفظ التغيير.',
     'Could not load this match.': 'تعذّر تحميل هذه المباراة.',
     'Saves': 'التصديات',

@@ -8,6 +8,7 @@ import '../providers.dart';
 import '../theme.dart';
 import 'match_common.dart';
 import 'match_pitch.dart';
+import 'match_prediction_card.dart';
 
 /// Match Details — the full match page reached from the fixtures list.
 ///
@@ -45,14 +46,14 @@ class MatchDetailsScreen extends ConsumerWidget {
               ref.invalidate(uniMatchStateProvider(fixtureId));
               ref.invalidate(uniMatchLineupsProvider(fixtureId));
               ref.invalidate(uniMatchEventsProvider(fixtureId));
+              ref.invalidate(uniMatchPredictionProvider(fixtureId));
             },
           ),
         ],
       ),
       body: fixtureAsync.when(
-        loading: () => Center(
-          child: CircularProgressIndicator(color: Uni.accent),
-        ),
+        loading: () =>
+            Center(child: CircularProgressIndicator(color: Uni.accent)),
         error: (e, _) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(uniFixtureProvider(fixtureId)),
@@ -80,9 +81,11 @@ class _Loaded extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = AppStrings.of(context);
-    final events = ref.watch(uniMatchEventsProvider(fixture.id)).value ??
+    final events =
+        ref.watch(uniMatchEventsProvider(fixture.id)).value ??
         const <UniMatchEvent>[];
-    final lineups = ref.watch(uniMatchLineupsProvider(fixture.id)).value ??
+    final lineups =
+        ref.watch(uniMatchLineupsProvider(fixture.id)).value ??
         const <UniMatchLineup>[];
     final state = ref.watch(uniMatchStateProvider(fixture.id)).value;
 
@@ -134,7 +137,8 @@ class _Header extends StatelessWidget {
     final goals = _goals(events);
     final htHome = _credit(events.where((e) => e.period == 1).toList(), 'home');
     final htAway = _credit(events.where((e) => e.period == 1).toList(), 'away');
-    final showHt = fixture.status == 'played' ||
+    final showHt =
+        fixture.status == 'played' ||
         state?.phase == 'half' ||
         state?.phase == 'second' ||
         state?.phase == 'full' ||
@@ -143,10 +147,10 @@ class _Header extends StatelessWidget {
     final statusLabel = (state?.finished ?? false) || fixture.status == 'played'
         ? s.t('Full Time')
         : fixture.status == 'live'
-            ? s.t('Live')
-            : state?.started == true
-                ? '${state!.clock}′'
-                : s.t('Kick-off');
+        ? s.t('Live')
+        : state?.started == true
+        ? '${state!.clock}′'
+        : s.t('Kick-off');
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -159,8 +163,10 @@ class _Header extends StatelessWidget {
               Column(
                 children: [
                   if (showHt)
-                    Text('${s.t('HT')}: $htHome-$htAway',
-                        style: Uni.body(11.5, color: Uni.dim)),
+                    Text(
+                      '${s.t('HT')}: $htHome-$htAway',
+                      style: Uni.body(11.5, color: Uni.dim),
+                    ),
                   const SizedBox(height: 2),
                   Text(
                     '${fixture.homeGoals ?? 0} — ${fixture.awayGoals ?? 0}',
@@ -195,17 +201,17 @@ class _Header extends StatelessWidget {
   }
 
   Widget _club(UniClub? club, String fallback) => Column(
-        children: [
-          matchShirt(club, width: 46),
-          const SizedBox(height: 6),
-          Text(
-            club?.name ?? fallback,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: Uni.title(12),
-          ),
-        ],
-      );
+    children: [
+      matchShirt(club, width: 46),
+      const SizedBox(height: 6),
+      Text(
+        club?.name ?? fallback,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        style: Uni.title(12),
+      ),
+    ],
+  );
 
   /// Every goal, in order, as (scorer, minute).
   List<(String, int)> _goals(List<UniMatchEvent> events) => events
@@ -267,6 +273,9 @@ class _FactsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 22),
       children: [
+        const SizedBox(height: 10),
+        MatchPredictionCard(fixture: fixture),
+        const SizedBox(height: 8),
         MatchSectionTitle(label: s.t('Events')),
         if (sorted.isEmpty)
           Padding(
@@ -279,11 +288,7 @@ class _FactsTab extends StatelessWidget {
           )
         else
           for (final e in sorted)
-            _TimelineRow(
-              event: e,
-              home: e.clubId == home,
-              tag: tags[e.id],
-            ),
+            _TimelineRow(event: e, home: e.clubId == home, tag: tags[e.id]),
         const SizedBox(height: 8),
         Container(
           decoration: Uni.card(),
@@ -292,7 +297,10 @@ class _FactsTab extends StatelessWidget {
             children: [
               MatchSectionTitle(label: s.t('Match Details')),
               _infoRow(s.t('Match date'), matchKickoffLabel(fixture.kickoffAt)),
-              _infoRow(s.t('Stadium'), fixture.venue.isEmpty ? '—' : fixture.venue),
+              _infoRow(
+                s.t('Stadium'),
+                fixture.venue.isEmpty ? '—' : fixture.venue,
+              ),
               _infoRow(
                 s.t('Referee'),
                 (fixture.referee ?? '').isEmpty ? '—' : fixture.referee!,
@@ -305,18 +313,18 @@ class _FactsTab extends StatelessWidget {
   }
 
   Widget _infoRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 110,
-              child: Text(label, style: Uni.body(12.5, color: Uni.dim)),
-            ),
-            Expanded(child: Text(value, style: Uni.body(12.5))),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 110,
+          child: Text(label, style: Uni.body(12.5, color: Uni.dim)),
         ),
-      );
+        Expanded(child: Text(value, style: Uni.body(12.5))),
+      ],
+    ),
+  );
 }
 
 class _TimelineRow extends StatelessWidget {
@@ -344,7 +352,14 @@ class _TimelineRow extends StatelessWidget {
           Expanded(
             child: home
                 ? const SizedBox.shrink()
-                : Row(children: [const Spacer(), content, const SizedBox(width: 10), minute]),
+                : Row(
+                    children: [
+                      const Spacer(),
+                      content,
+                      const SizedBox(width: 10),
+                      minute,
+                    ],
+                  ),
           ),
         ],
       ),
@@ -358,7 +373,11 @@ class _TimelineRow extends StatelessWidget {
       final inRow = Row(
         mainAxisSize: MainAxisSize.min,
         children: home
-            ? [_subChip(true), const SizedBox(width: 5), _name(inName, Uni.green)]
+            ? [
+                _subChip(true),
+                const SizedBox(width: 5),
+                _name(inName, Uni.green),
+              ]
             : [
                 _name(inName, Uni.green),
                 const SizedBox(width: 5),
@@ -368,7 +387,11 @@ class _TimelineRow extends StatelessWidget {
       final outRow = Row(
         mainAxisSize: MainAxisSize.min,
         children: home
-            ? [_subChip(false), const SizedBox(width: 5), _name(outName, Uni.red)]
+            ? [
+                _subChip(false),
+                const SizedBox(width: 5),
+                _name(outName, Uni.red),
+              ]
             : [
                 _name(outName, Uni.red),
                 const SizedBox(width: 5),
@@ -377,7 +400,9 @@ class _TimelineRow extends StatelessWidget {
       );
       return Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: home ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+        crossAxisAlignment: home
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
         children: [inRow, const SizedBox(height: 2), outRow],
       );
     }
@@ -407,24 +432,24 @@ class _TimelineRow extends StatelessWidget {
   }
 
   Widget _name(String name, Color color) => Text(
-        name,
-        style: Uni.body(12.5, color: color, weight: FontWeight.w600),
-      );
+    name,
+    style: Uni.body(12.5, color: color, weight: FontWeight.w600),
+  );
 
   Widget _subChip(bool on) => Container(
-        width: 17,
-        height: 17,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? Uni.green : Uni.red,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Icon(
-          on ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-          size: 11,
-          color: Colors.white,
-        ),
-      );
+    width: 17,
+    height: 17,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: on ? Uni.green : Uni.red,
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Icon(
+      on ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
+      size: 11,
+      color: Colors.white,
+    ),
+  );
 }
 
 // ----------------------------------------------------------------- line-ups
@@ -509,11 +534,8 @@ class _LineupsTab extends StatelessWidget {
     return list;
   }
 
-  Widget _benchList(List<UniMatchLineup> bench) => Column(
-        children: [
-          for (final l in bench) _benchRow(l),
-        ],
-      );
+  Widget _benchList(List<UniMatchLineup> bench) =>
+      Column(children: [for (final l in bench) _benchRow(l)]);
 
   Widget _benchRow(UniMatchLineup l) {
     final played = events.where((e) => e.playerId == l.playerId);
@@ -528,12 +550,20 @@ class _LineupsTab extends StatelessWidget {
           if (cameOn)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 4),
-              child: Icon(Icons.arrow_forward_rounded, size: 12, color: Uni.green),
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                size: 12,
+                color: Uni.green,
+              ),
             ),
           if (goals > 0)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 4),
-              child: Icon(Icons.sports_soccer_rounded, size: 12, color: Uni.text),
+              child: Icon(
+                Icons.sports_soccer_rounded,
+                size: 12,
+                color: Uni.text,
+              ),
             ),
           if (yellow > 0)
             const Padding(
@@ -621,15 +651,18 @@ class _StatsTab extends StatelessWidget {
     int kind(String k) =>
         events.where((e) => e.kind == k && e.clubId == club).length;
     final goals = events
-        .where((e) =>
-            (e.kind == 'goal' && e.clubId == club) ||
-            (e.kind == 'owngoal' && e.clubId == other))
+        .where(
+          (e) =>
+              (e.kind == 'goal' && e.clubId == club) ||
+              (e.kind == 'owngoal' && e.clubId == other),
+        )
         .length;
     return {
       'Goals': goals,
       'Own goals': kind('owngoal'),
-      'Assists':
-          events.where((e) => e.assistPlayerId != null && e.clubId == club).length,
+      'Assists': events
+          .where((e) => e.assistPlayerId != null && e.clubId == club)
+          .length,
       'Yellow cards': kind('yellow'),
       'Red cards': kind('red') + kind('yellow2'),
       'Substitutions': kind('sub'),
@@ -672,9 +705,7 @@ class _StatsTab extends StatelessWidget {
                   const SizedBox(width: 2),
                   Expanded(
                     flex: total == 0 ? 1 : a,
-                    child: Container(
-                      color: Uni.blue.withValues(alpha: 0.85),
-                    ),
+                    child: Container(color: Uni.blue.withValues(alpha: 0.85)),
                   ),
                 ],
               ),

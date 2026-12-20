@@ -96,12 +96,12 @@ class UniPlayer {
   /// Shirt badge code: S / I / D / OUT (OK when available). Mirrors
   /// `public.uni_player_status_code` on the server.
   String get statusCode => switch (status) {
-        'suspended' => 'S',
-        'injured' => 'I',
-        'doubtful' => 'D',
-        'unavailable' => 'OUT',
-        _ => 'OK',
-      };
+    'suspended' => 'S',
+    'injured' => 'I',
+    'doubtful' => 'D',
+    'unavailable' => 'OUT',
+    _ => 'OK',
+  };
 
   /// The reason line to show under a badge: the admin note, falling back to
   /// the free-text news, plus the return gameweek when known.
@@ -109,8 +109,8 @@ class UniPlayer {
     final reason = (statusNote?.trim().isNotEmpty ?? false)
         ? statusNote!.trim()
         : (news?.trim().isNotEmpty ?? false)
-            ? news!.trim()
-            : null;
+        ? news!.trim()
+        : null;
     if (returnGameweek != null) {
       return reason == null
           ? 'GW$returnGameweek'
@@ -370,6 +370,43 @@ class UniFixture {
       referee: j['referee'] as String?,
     );
   }
+}
+
+/// A manager's winner prediction for one fixture, plus crowd counts.
+/// Purely for fun — it does not affect squad points.
+class UniMatchPrediction {
+  final String? pick;
+  final int homeVotes;
+  final int drawVotes;
+  final int awayVotes;
+  final int total;
+  final bool locked;
+
+  const UniMatchPrediction({
+    this.pick,
+    required this.homeVotes,
+    required this.drawVotes,
+    required this.awayVotes,
+    required this.total,
+    required this.locked,
+  });
+
+  int votesFor(String pick) => switch (pick) {
+    'home' => homeVotes,
+    'draw' => drawVotes,
+    'away' => awayVotes,
+    _ => 0,
+  };
+
+  factory UniMatchPrediction.fromJson(Map<String, dynamic> j) =>
+      UniMatchPrediction(
+        pick: j['pick'] as String?,
+        homeVotes: _i(j['home']),
+        drawVotes: _i(j['draw']),
+        awayVotes: _i(j['away']),
+        total: _i(j['total']),
+        locked: j['locked'] == true,
+      );
 }
 
 class UniPlayerStats {
@@ -710,16 +747,16 @@ class UniNotification {
   bool get isRead => readAt != null;
 
   factory UniNotification.fromJson(Map<String, dynamic> j) => UniNotification(
-        id: j['id'] as String,
-        kind: (j['kind'] ?? 'news') as String,
-        title: (j['title'] ?? '') as String,
-        body: (j['body'] ?? '') as String,
-        route: j['route'] as String?,
-        createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
-        readAt: j['read_at'] == null
-            ? null
-            : DateTime.parse(j['read_at'] as String).toLocal(),
-      );
+    id: j['id'] as String,
+    kind: (j['kind'] ?? 'news') as String,
+    title: (j['title'] ?? '') as String,
+    body: (j['body'] ?? '') as String,
+    route: j['route'] as String?,
+    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    readAt: j['read_at'] == null
+        ? null
+        : DateTime.parse(j['read_at'] as String).toLocal(),
+  );
 }
 
 /// The notification kinds, in display order, with their icon.
@@ -1051,7 +1088,8 @@ class UniMatchLineup {
 /// A single timeline event (`uni_match_events`).
 class UniMatchEvent {
   final String id;
-  final String kind; // goal | owngoal | yellow | yellow2 | red | sub | penmiss | pensave | save | mom
+  final String
+  kind; // goal | owngoal | yellow | yellow2 | red | sub | penmiss | pensave | save | mom
   final String clubId;
   final String? playerId;
   final String? assistPlayerId;
@@ -1134,4 +1172,3 @@ class UniMatchEvent {
     );
   }
 }
-

@@ -236,12 +236,13 @@ final uniReportsProvider = FutureProvider<List<Map<String, dynamic>>>((
 
 /// Files a problem report on the server (More > Report a problem). Overridable
 /// so widget tests do not need a live backend.
-typedef UniReportSender = Future<void> Function({
-  required String subject,
-  required String message,
-  String? appVersion,
-  String? platform,
-});
+typedef UniReportSender =
+    Future<void> Function({
+      required String subject,
+      required String message,
+      String? appVersion,
+      String? platform,
+    });
 
 final uniReportSenderProvider = Provider<UniReportSender>((ref) {
   final db = ref.watch(uniDbProvider);
@@ -251,12 +252,15 @@ final uniReportSenderProvider = Provider<UniReportSender>((ref) {
     String? appVersion,
     String? platform,
   }) async {
-    await db.rpc('uni_submit_report', params: {
-      'p_subject': subject,
-      'p_message': message,
-      'p_app_version': appVersion,
-      'p_platform': platform,
-    });
+    await db.rpc(
+      'uni_submit_report',
+      params: {
+        'p_subject': subject,
+        'p_message': message,
+        'p_app_version': appVersion,
+        'p_platform': platform,
+      },
+    );
   };
 });
 
@@ -264,7 +268,8 @@ final uniReportSenderProvider = Provider<UniReportSender>((ref) {
 typedef UniUrlOpener = Future<bool> Function(Uri uri);
 
 final uniUrlOpenerProvider = Provider<UniUrlOpener>(
-  (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
 
 // -------------------------------------------------------- forgot password
@@ -323,8 +328,11 @@ final uniManagersProvider = FutureProvider<List<Map<String, dynamic>>>((
     pendingIds.addAll(pending.map((r) => r['user_id'] as String));
   }
   return managers
-      .map((m) => Map<String, dynamic>.from(m as Map)
-        ..['pending_reset'] = pendingIds.contains(m['id']))
+      .map(
+        (m) =>
+            Map<String, dynamic>.from(m as Map)
+              ..['pending_reset'] = pendingIds.contains(m['id']),
+      )
       .toList();
 });
 
@@ -524,63 +532,64 @@ final uniRivalSquadProvider =
 /// applied (`uni_squad_gameweek` RPC). Null while the window is open (the
 /// gameweek has no frozen picks yet).
 final uniSquadGameweekProvider =
-    FutureProvider.family<UniGwResult?, ({String squadId, String gameweekId})>(
-      (ref, key) async {
-        final rows = await ref
-            .watch(uniDbProvider)
-            .rpc(
-              'uni_squad_gameweek',
-              params: {'p_squad': key.squadId, 'p_gw': key.gameweekId},
-            );
-        final list = (rows as List?) ?? const [];
-        if (list.isEmpty) return null;
-
-        final players = <UniSquadPlayer>[];
-        var base = 0;
-        var hit = 0;
-        var auto = 0;
-        var applied = false;
-        for (final raw in list) {
-          final j = (raw as Map).cast<String, dynamic>();
-          base = (j['base_points'] as num?)?.toInt() ?? 0;
-          hit = (j['points_hit'] as num?)?.toInt() ?? 0;
-          auto = (j['auto_subs'] as num?)?.toInt() ?? 0;
-          applied = (j['subs_applied'] ?? false) as bool;
-          players.add(
-            UniSquadPlayer(
-              id: j['player_id'] as String,
-              player: UniPlayer.fromJson(
-                (j['player'] as Map).cast<String, dynamic>(),
-              ),
-              isStarter: (j['is_starter'] ?? false) as bool,
-              isCaptain: (j['is_captain'] ?? false) as bool,
-              isVice: (j['is_vice'] ?? false) as bool,
-              subOrder: j['sub_order'] == null
-                  ? null
-                  : (j['sub_order'] as num).toInt(),
-              slot: j['slot'] == null ? null : (j['slot'] as num).toInt(),
-              purchasePrice: 0,
-              subIn: (j['sub_in'] ?? false) as bool,
-              subOut: (j['sub_out'] ?? false) as bool,
-            ),
+    FutureProvider.family<UniGwResult?, ({String squadId, String gameweekId})>((
+      ref,
+      key,
+    ) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc(
+            'uni_squad_gameweek',
+            params: {'p_squad': key.squadId, 'p_gw': key.gameweekId},
           );
-        }
-        return UniGwResult(
-          squad: UniSquad(
-            id: key.squadId,
-            userId: '',
-            name: '',
-            bank: 0,
-            freeTransfers: 0,
-            players: players,
+      final list = (rows as List?) ?? const [];
+      if (list.isEmpty) return null;
+
+      final players = <UniSquadPlayer>[];
+      var base = 0;
+      var hit = 0;
+      var auto = 0;
+      var applied = false;
+      for (final raw in list) {
+        final j = (raw as Map).cast<String, dynamic>();
+        base = (j['base_points'] as num?)?.toInt() ?? 0;
+        hit = (j['points_hit'] as num?)?.toInt() ?? 0;
+        auto = (j['auto_subs'] as num?)?.toInt() ?? 0;
+        applied = (j['subs_applied'] ?? false) as bool;
+        players.add(
+          UniSquadPlayer(
+            id: j['player_id'] as String,
+            player: UniPlayer.fromJson(
+              (j['player'] as Map).cast<String, dynamic>(),
+            ),
+            isStarter: (j['is_starter'] ?? false) as bool,
+            isCaptain: (j['is_captain'] ?? false) as bool,
+            isVice: (j['is_vice'] ?? false) as bool,
+            subOrder: j['sub_order'] == null
+                ? null
+                : (j['sub_order'] as num).toInt(),
+            slot: j['slot'] == null ? null : (j['slot'] as num).toInt(),
+            purchasePrice: 0,
+            subIn: (j['sub_in'] ?? false) as bool,
+            subOut: (j['sub_out'] ?? false) as bool,
           ),
-          basePoints: base,
-          pointsHit: hit,
-          autoSubs: auto,
-          subsApplied: applied,
         );
-      },
-    );
+      }
+      return UniGwResult(
+        squad: UniSquad(
+          id: key.squadId,
+          userId: '',
+          name: '',
+          bank: 0,
+          freeTransfers: 0,
+          players: players,
+        ),
+        basePoints: base,
+        pointsHit: hit,
+        autoSubs: auto,
+        subsApplied: applied,
+      );
+    });
 
 // ---------------------------------------------------------------- transfers
 
@@ -692,12 +701,14 @@ final uniIsAdminProvider = FutureProvider<bool>((ref) async {
 // ------------------------------------------------------------ Notifications
 
 /// The current window size for the notifications inbox.
-final uniNotificationsPageProvider =
-    StateProvider<int>((ref) => uniListPageSize);
+final uniNotificationsPageProvider = StateProvider<int>(
+  (ref) => uniListPageSize,
+);
 
 /// The manager's in-app inbox, newest first. RLS scopes it to the caller.
-final uniNotificationsProvider =
-    FutureProvider<List<UniNotification>>((ref) async {
+final uniNotificationsProvider = FutureProvider<List<UniNotification>>((
+  ref,
+) async {
   final limit = ref.watch(uniNotificationsPageProvider);
   final rows = await ref
       .watch(uniDbProvider)
@@ -724,15 +735,17 @@ final uniUnreadCountProvider = FutureProvider<int>((ref) async {
 
 /// Per-type delivery switches (server-side, so push honours them). A missing
 /// row means "on", matching the database default.
-final uniNotificationPrefsProvider =
-    FutureProvider<Map<String, bool>>((ref) async {
+final uniNotificationPrefsProvider = FutureProvider<Map<String, bool>>((
+  ref,
+) async {
   final row = await ref
       .watch(uniDbProvider)
       .from('uni_notification_prefs')
       .select()
       .maybeSingle();
   return {
-    for (final k in kUniNotificationKinds) k.$1: ((row?[k.$1] as bool?) ?? true),
+    for (final k in kUniNotificationKinds)
+      k.$1: ((row?[k.$1] as bool?) ?? true),
   };
 });
 
@@ -782,24 +795,27 @@ final uniManagerStatusProvider =
     });
 
 /// The most-bought / most-sold players of a gameweek (`uni_gw_transfer_trends`).
-final uniGwTransferTrendsProvider = FutureProvider.family<
-  List<UniStatusPlayer>,
-  ({String gwId, bool outgoing, int limit})
->((ref, key) async {
-  final rows = await ref
-      .watch(uniDbProvider)
-      .rpc(
-        'uni_gw_transfer_trends',
-        params: {
-          'p_gw': key.gwId,
-          'p_direction': key.outgoing ? 'out' : 'in',
-          'p_limit': key.limit,
-        },
-      );
-  return (rows as List)
-      .map((j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()))
-      .toList();
-});
+final uniGwTransferTrendsProvider =
+    FutureProvider.family<
+      List<UniStatusPlayer>,
+      ({String gwId, bool outgoing, int limit})
+    >((ref, key) async {
+      final rows = await ref
+          .watch(uniDbProvider)
+          .rpc(
+            'uni_gw_transfer_trends',
+            params: {
+              'p_gw': key.gwId,
+              'p_direction': key.outgoing ? 'out' : 'in',
+              'p_limit': key.limit,
+            },
+          );
+      return (rows as List)
+          .map(
+            (j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()),
+          )
+          .toList();
+    });
 
 /// Total transfers made across the league in one gameweek.
 final uniGwTransfersMadeProvider = FutureProvider.family<int, String>((
@@ -824,21 +840,24 @@ final uniGwHubProvider =
           .rpc('uni_gw_hub', params: {'p_gw': gwId});
       return {
         for (final raw in (rows as List))
-          ((raw as Map)['kind'] as String):
-              UniGwHubEntry.fromJson(raw.cast<String, dynamic>()),
+          ((raw as Map)['kind'] as String): UniGwHubEntry.fromJson(
+            raw.cast<String, dynamic>(),
+          ),
       };
     });
 
 /// The most valuable teams (`uni_squad_values`).
-final uniSquadValuesProvider =
-    FutureProvider.family<List<UniSquadValue>, int>((ref, limit) async {
-      final rows = await ref
-          .watch(uniDbProvider)
-          .rpc('uni_squad_values', params: {'p_limit': limit});
-      return (rows as List)
-          .map((j) => UniSquadValue.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    });
+final uniSquadValuesProvider = FutureProvider.family<List<UniSquadValue>, int>((
+  ref,
+  limit,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_squad_values', params: {'p_limit': limit});
+  return (rows as List)
+      .map((j) => UniSquadValue.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
 
 /// Leagues ranked by average points (`uni_best_leagues`).
 final uniBestLeaguesProvider = FutureProvider.family<List<UniLeagueRank>, int>((
@@ -860,7 +879,9 @@ final uniTeamOfWeekProvider =
           .watch(uniDbProvider)
           .rpc('uni_team_of_week', params: {'p_gw': gwId});
       return (rows as List)
-          .map((j) => UniTotwPlayer.fromJson((j as Map).cast<String, dynamic>()))
+          .map(
+            (j) => UniTotwPlayer.fromJson((j as Map).cast<String, dynamic>()),
+          )
           .toList();
     });
 
@@ -878,39 +899,44 @@ final uniTopPlayersByGwProvider =
     });
 
 /// Match days of a gameweek with their progress (`uni_gameweek_days`).
-final uniGameweekDaysProvider =
-    FutureProvider.family<List<UniGwDay>, String>((ref, gwId) async {
-      final rows = await ref
-          .watch(uniDbProvider)
-          .rpc('uni_gameweek_days', params: {'p_gw': gwId});
-      return (rows as List)
-          .map((j) => UniGwDay.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    });
+final uniGameweekDaysProvider = FutureProvider.family<List<UniGwDay>, String>((
+  ref,
+  gwId,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_gameweek_days', params: {'p_gw': gwId});
+  return (rows as List)
+      .map((j) => UniGwDay.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
 
 /// Injury news: players who are not fully available (`uni_injury_news`).
-final uniInjuryNewsProvider =
-    FutureProvider.family<List<UniNewsItem>, int>((ref, limit) async {
-      final rows = await ref
-          .watch(uniDbProvider)
-          .rpc('uni_injury_news', params: {'p_limit': limit});
-      return (rows as List)
-          .map((j) => UniNewsItem.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    });
+final uniInjuryNewsProvider = FutureProvider.family<List<UniNewsItem>, int>((
+  ref,
+  limit,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .rpc('uni_injury_news', params: {'p_limit': limit});
+  return (rows as List)
+      .map((j) => UniNewsItem.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
 
 /// Newly added players (`uni_new_players`).
-final uniNewPlayersProvider =
-    FutureProvider.family<List<UniStatusPlayer>, int>((ref, limit) async {
-      final rows = await ref
-          .watch(uniDbProvider)
-          .rpc('uni_new_players', params: {'p_limit': limit});
-      return (rows as List)
-          .map(
-            (j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()),
-          )
-          .toList();
-    });
+final uniNewPlayersProvider = FutureProvider.family<List<UniStatusPlayer>, int>(
+  (ref, limit) async {
+    final rows = await ref
+        .watch(uniDbProvider)
+        .rpc('uni_new_players', params: {'p_limit': limit});
+    return (rows as List)
+        .map(
+          (j) => UniStatusPlayer.fromJson((j as Map).cast<String, dynamic>()),
+        )
+        .toList();
+  },
+);
 
 /// Match state (clock/phase/publish lock) for one fixture.
 final uniMatchStateProvider = FutureProvider.family<UniMatchState?, String>((
@@ -942,28 +968,32 @@ final uniMatchLineupsProvider =
           .order('slot')
           .order('bench_order');
       return rows
-          .map((j) => UniMatchLineup.fromJson((j as Map).cast<String, dynamic>()))
+          .map(
+            (j) => UniMatchLineup.fromJson((j as Map).cast<String, dynamic>()),
+          )
           .toList();
     });
 
 /// The timeline of one fixture, oldest first.
-final uniMatchEventsProvider =
-    FutureProvider.family<List<UniMatchEvent>, String>((ref, fixtureId) async {
-      final rows = await ref
-          .watch(uniDbProvider)
-          .from('uni_match_events')
-          .select(
-            '*, player:uni_players!uni_match_events_player_id_fkey(*, uni_clubs(*)), '
-            'assist:uni_players!uni_match_events_assist_player_id_fkey(*, uni_clubs(*)), '
-            'sub_in:uni_players!uni_match_events_sub_in_player_id_fkey(*, uni_clubs(*))',
-          )
-          .eq('fixture_id', fixtureId)
-          .order('minute')
-          .order('created_at');
-      return rows
-          .map((j) => UniMatchEvent.fromJson((j as Map).cast<String, dynamic>()))
-          .toList();
-    });
+final uniMatchEventsProvider = FutureProvider.family<List<UniMatchEvent>, String>((
+  ref,
+  fixtureId,
+) async {
+  final rows = await ref
+      .watch(uniDbProvider)
+      .from('uni_match_events')
+      .select(
+        '*, player:uni_players!uni_match_events_player_id_fkey(*, uni_clubs(*)), '
+        'assist:uni_players!uni_match_events_assist_player_id_fkey(*, uni_clubs(*)), '
+        'sub_in:uni_players!uni_match_events_sub_in_player_id_fkey(*, uni_clubs(*))',
+      )
+      .eq('fixture_id', fixtureId)
+      .order('minute')
+      .order('created_at');
+  return rows
+      .map((j) => UniMatchEvent.fromJson((j as Map).cast<String, dynamic>()))
+      .toList();
+});
 
 /// A single fixture with both clubs (Match Details / admin editor by id).
 final uniFixtureProvider = FutureProvider.family<UniFixture?, String>((
@@ -983,6 +1013,19 @@ final uniFixtureProvider = FutureProvider.family<UniFixture?, String>((
       ? null
       : UniFixture.fromJson((row as Map).cast<String, dynamic>());
 });
+
+/// Winner prediction summary for one fixture: the signed-in manager's pick
+/// plus the crowd counts, or null if the RPC is unavailable.
+final uniMatchPredictionProvider =
+    FutureProvider.family<UniMatchPrediction?, String>((ref, fixtureId) async {
+      final raw = await ref
+          .watch(uniDbProvider)
+          .rpc('uni_match_prediction', params: {'p_fixture': fixtureId});
+      if (raw is Map) {
+        return UniMatchPrediction.fromJson(raw.cast<String, dynamic>());
+      }
+      return null;
+    });
 
 /// Invalidate every cache that belongs to the signed-in manager.
 ///
