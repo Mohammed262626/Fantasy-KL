@@ -32,6 +32,7 @@ class ReplacementScreen extends ConsumerStatefulWidget {
     required this.ownedIds,
     required this.maxPrice,
     required this.clubCounts,
+    required this.clubLimits,
   });
 
   final UniSquadPlayer out;
@@ -40,6 +41,9 @@ class ReplacementScreen extends ConsumerStatefulWidget {
 
   /// Club counts after every staged move, with [out] already sold.
   final Map<String, int> clubCounts;
+
+  /// Server-computed per-club caps (4 normally, 6 for finalists in the final).
+  final Map<String, int> clubLimits;
 
   @override
   ConsumerState<ReplacementScreen> createState() => _ReplacementScreenState();
@@ -404,7 +408,10 @@ class _ReplacementScreenState extends ConsumerState<ReplacementScreen> {
     if (!p.isActive) return s.t('Unavailable');
     if (p.position != widget.out.player.position) return s.t('Wrong position');
     if (p.price > widget.maxPrice + 0.001) return s.t('Over budget');
-    if ((widget.clubCounts[p.clubId] ?? 0) >= 4) return s.t('Max 4/batch');
+    final limit = widget.clubLimits[p.clubId] ?? 4;
+    if ((widget.clubCounts[p.clubId] ?? 0) >= limit) {
+      return limit >= 6 ? s.t('Max 6/batch') : s.t('Max 4/batch');
+    }
     return null;
   }
 

@@ -33,7 +33,6 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   static const _starterQuota = {'GK': 1, 'DEF': 4, 'MID': 4, 'FWD': 2};
   static const _positions = ['GK', 'DEF', 'MID', 'FWD'];
   static const _budget = 100.0;
-  static const _maxPerClub = 4;
 
   final List<UniPlayer> _picked = [];
   String _pos = 'ALL';
@@ -66,6 +65,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   String _t(String key) => AppStrings.of(context).t(key);
 
+  Map<String, int> get _clubLimits =>
+      ref.read(uniClubLimitsProvider).value ?? const <String, int>{};
+
+  int _limitFor(Map<String, int> limits, String clubId) =>
+      limits[clubId] ?? 4;
+
   void _toggle(UniPlayer p) {
     final existing = _picked.indexWhere((e) => e.id == p.id);
     if (existing >= 0) {
@@ -80,8 +85,9 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       return _toast('${_t('You already have')} ${_quota[p.position]} ${p.position} ${_t('players')}.');
     }
     final fromClub = _picked.where((e) => e.clubId == p.clubId).length;
-    if (fromClub >= _maxPerClub) {
-      return _toast('${_t('Max')} $_maxPerClub ${_t('players from one club.')}');
+    final limit = _limitFor(_clubLimits, p.clubId);
+    if (fromClub >= limit) {
+      return _toast('${_t('Max')} $limit ${_t('players from one club.')}');
     }
     if (_spent + p.price > _budget + 0.001) {
       return _toast(_t('That would take you over the 100.0m budget.'));
@@ -113,11 +119,12 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
           ..sort((a, b) => a.price.compareTo(b.price)),
     };
 
+    final limits = _clubLimits;
     List<UniPlayer>? picked;
     for (var attempt = 0; attempt < 400 && picked == null; attempt++) {
-      picked = _randomDraw(byPos, rng);
+      picked = _randomDraw(byPos, rng, limits);
     }
-    picked ??= _cheapestDraw(byPos);
+    picked ??= _cheapestDraw(byPos, limits);
 
     setState(() {
       _picked
@@ -130,11 +137,13 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
   }
 
   /// A random but legal 15: every position quota filled, ≤ £100.0m spent and
-  /// at most 4 players per club. Returns null when the draw runs out of room,
-  /// so the caller can retry with a different shuffle.
+  /// at most 4 players per club (6 for finalists in the final). Returns null
+  /// when the draw runs out of room, so the caller can retry with a
+  /// different shuffle.
   List<UniPlayer>? _randomDraw(
     Map<String, List<UniPlayer>> byPos,
     Random rng,
+    Map<String, int> limits,
   ) {
     final order = [..._positions]..shuffle(rng);
     final counts = {for (final p in _positions) p: 0};
@@ -147,7 +156,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       for (final p in pool) {
         if (counts[pos]! >= _quota[pos]!) break;
         final cc = clubCounts[p.clubId] ?? 0;
-        if (cc >= _maxPerClub) continue;
+        if (cc >= _limitFor(limits, p.clubId)) continue;
         if (spent + p.price > _budget + 0.001) continue;
         picked.add(p);
         counts[pos] = counts[pos]! + 1;
@@ -160,7 +169,10 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
 
   /// The deterministic safe fill — cheapest legal players, spending as little
   /// as possible. Used only when no random draw lands on a complete 15.
-  List<UniPlayer> _cheapestDraw(Map<String, List<UniPlayer>> byPos) {
+  List<UniPlayer> _cheapestDraw(
+    Map<String, List<UniPlayer>> byPos,
+    Map<String, int> limits,
+  ) {
     final counts = {for (final p in _positions) p: 0};
     final clubCounts = <String, int>{};
     final picked = <UniPlayer>[];
@@ -169,7 +181,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
       for (final p in byPos[pos]!) {
         if (counts[pos]! >= _quota[pos]!) break;
         final cc = clubCounts[p.clubId] ?? 0;
-        if (cc >= _maxPerClub) continue;
+        if (cc >= _limitFor(limits, p.clubId)) continue;
         if (spent + p.price > _budget + 0.001) continue;
         picked.add(p);
         counts[pos] = counts[pos]! + 1;
@@ -345,6 +357,7 @@ class _SquadScreenState extends ConsumerState<SquadScreen> {
         'quota_mid' => _t('Pick exactly 5 midfielders.'),
         'quota_fwd' => _t('Pick exactly 3 forwards.'),
         'max_4_per_club' => _t('Max 4 players from one club.'),
+        'max_6_per_club' => _t('Max 6 players from one club.'),
         'max_3_per_club' => _t('Max 4 players from one club.'),
         'invalid_formation' => _t('Starters must line up 1-4-4-2.'),
         'invalid_bench' => _t('Bench needs one GK, DEF, MID and FWD.'),

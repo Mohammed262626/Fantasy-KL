@@ -386,6 +386,7 @@ class AppStrings {
     'The deadline has passed.': 'انتهى الموعد.',
     'Deals exceed your bank.': 'الانتقالات تتجاوز رصيدك.',
     'Max 4 players from one club.': 'بحد أقصى 4 لاعبين من نادٍ واحد.',
+    'Max 6 players from one club.': 'بحد أقصى 6 لاعبين من نادٍ واحد.',
     'Replacement must play the same position.':
         'يجب أن يلعب البديل في المركز نفسه.',
     'That player is already in your squad.': 'هذا اللاعب في تشكيلتك بالفعل.',
@@ -418,6 +419,7 @@ class AppStrings {
     'Wrong position': 'مركز خاطئ',
     'Over budget': 'يتجاوز الرصيد',
     'Max 4/batch': 'بحد أقصى 4/نادٍ',
+    'Max 6/batch': 'بحد أقصى 6/نادٍ',
 
     // ---- squad selection ----
     'Squad is full — remove someone first.':
@@ -641,6 +643,8 @@ class AppStrings {
         'نزّل ملف APK الجديد مباشرة. سيسألك أندرويد مرة واحدة عن السماح '
         'بالتثبيت من هذا التطبيق.',
     'What is new': 'الجديد',
+    "What's new": 'ما الجديد',
+    'Got it': 'تمام',
     'No release notes were provided.': 'لم تُقدَّم ملاحظات إصدار.',
     'Open the releases page': 'افتح صفحة الإصدارات',
     'This release has no APK attached — open the releases page instead.':

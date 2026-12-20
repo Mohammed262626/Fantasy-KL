@@ -39,6 +39,8 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     final s = AppStrings.of(context);
     final squadAsync = ref.watch(uniSquadProvider);
     final gw = ref.watch(uniCurrentGameweekProvider).value;
+    final clubLimits =
+        ref.watch(uniClubLimitsProvider).value ?? const <String, int>{};
 
     return squadAsync.when(
       loading: () =>
@@ -141,7 +143,12 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
                         availableHeight: pitchHeight,
                         onTap: locked
                             ? null
-                            : (sp) => _pickReplacement(context, squad, sp),
+                            : (sp) => _pickReplacement(
+                                context,
+                                squad,
+                                sp,
+                                clubLimits,
+                              ),
                       ),
                       if (_pending.isNotEmpty) ...[
                         const SizedBox(height: 12),
@@ -168,6 +175,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
     BuildContext context,
     UniSquad squad,
     UniSquadPlayer out,
+    Map<String, int> clubLimits,
   ) async {
     if (_pending.any((p) => p.out.player.id == out.player.id)) {
       _snack(_t('That transfer is already staged — undo it below.'));
@@ -198,6 +206,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
           ownedIds: {...squadIds, ...pendingIn},
           maxPrice: maxPrice,
           clubCounts: counts,
+          clubLimits: clubLimits,
         ),
       ),
     );
@@ -522,6 +531,7 @@ class _TransfersTabState extends ConsumerState<TransfersTab> {
         'no_squad' => t('No squad found. Reload and try again.'),
         'over_budget' => t('Deals exceed your bank.'),
         'max_4_per_club' => t('Max 4 players from one club.'),
+        'max_6_per_club' => t('Max 6 players from one club.'),
         'max_3_per_club' => t('Max 4 players from one club.'),
         'position_mismatch' => t('Replacement must play the same position.'),
         'player_already_owned' => t('That player is already in your squad.'),

@@ -76,6 +76,25 @@ final uniCurrentGameweekProvider = FutureProvider<UniGameweek?>((ref) async {
   return gws.last;
 });
 
+/// Maximum players allowed from each club, computed by the server:
+/// 4 normally, or 6 for the two finalists in the final round.
+/// Empty map (and the 4-player fallback) when offline or unavailable.
+final uniClubLimitsProvider = FutureProvider<Map<String, int>>((ref) async {
+  try {
+    final rows = await ref.watch(uniDbProvider).rpc('uni_club_limits');
+    final limits = <String, int>{};
+    for (final row in (rows as List? ?? const [])) {
+      final m = (row as Map).cast<String, dynamic>();
+      final clubId = m['club_id'] as String?;
+      final max = m['max_players'];
+      if (clubId != null && max is num) limits[clubId] = max.toInt();
+    }
+    return limits;
+  } catch (_) {
+    return const {};
+  }
+});
+
 /// Last gameweek whose results are in (Points tab).
 final uniLastFinishedGameweekProvider = FutureProvider<UniGameweek?>((
   ref,

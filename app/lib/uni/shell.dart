@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../l10n/app_strings.dart';
 import 'providers.dart';
 import 'theme.dart';
 import 'update/update_banner.dart';
+import 'update/whats_new.dart';
 
 /// Bottom-nav destinations in display order (path, label, icon).
 const List<(String, String, IconData)> kUniNavItems = [
@@ -25,16 +28,30 @@ const Key kUniNavCapsuleKey = ValueKey('uni-nav-capsule');
 ///
 /// The nav is a floating capsule (0.75rem from the edges) with a soft shadow,
 /// the active tab tinted with the accent at 16%.
-class UniShell extends ConsumerWidget {
+class UniShell extends ConsumerStatefulWidget {
   const UniShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UniShell> createState() => _UniShellState();
+}
+
+class _UniShellState extends ConsumerState<UniShell> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(maybeShowUniWhatsNew(context, ref));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final hasUpdate =
         ref.watch(uniPendingUpdateProvider).asData?.value != null;
     final notifUnread = ref.watch(uniUnreadCountProvider).value ?? 0;
+    final navigationShell = widget.navigationShell;
 
     return Scaffold(
       backgroundColor: Uni.bg,
