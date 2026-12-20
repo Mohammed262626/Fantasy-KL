@@ -626,6 +626,8 @@ class AppStrings {
         'تعذّر تغيير كلمة المرور. تحقّق من اتصالك.',
     'managers': 'مدراء',
     'No managers yet.': 'لا يوجد مدراء بعد.',
+    'No managers match your search.': 'لا يوجد مدراء يطابقون البحث.',
+    'Search by email or team name…': 'ابحث بالبريد الإلكتروني أو اسم الفريق…',
     'TEMP PASSWORD': 'كلمة مؤقتة',
     'manager': 'مدير',
     'Issue temporary password': 'إصدار كلمة مرور مؤقتة',

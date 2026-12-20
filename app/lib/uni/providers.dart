@@ -304,35 +304,24 @@ final uniPasswordChangerProvider = Provider<UniPasswordChanger>((ref) {
 /// The current window size for Admin > Managers.
 final uniManagersPageProvider = StateProvider<int>((ref) => uniListPageSize);
 
-/// Admin > Managers: managers, with a flag for a pending reset. Loaded a page
-/// at a time; the pending-reset lookup only covers the managers in the window.
+/// Search query for Admin > Managers (email or team name).
+final uniManagersSearchProvider = StateProvider<String>((ref) => '');
+
+/// Admin > Managers: managers with email, team name and a pending-reset flag.
+/// Searches every manager on the server so matches outside the loaded page
+/// are found too.
 final uniManagersProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
   final limit = ref.watch(uniManagersPageProvider);
+  final search = ref.watch(uniManagersSearchProvider).trim();
   final db = ref.watch(uniDbProvider);
-  final managers = await db
-      .from('profiles')
-      .select('id, username, display_name, batch, role')
-      .eq('role', 'manager')
-      .order('display_name')
-      .limit(limit);
-  final ids = managers.map((m) => m['id'] as String).toList();
-  final pendingIds = <String>{};
-  if (ids.isNotEmpty) {
-    final pending = await db
-        .from('uni_password_resets')
-        .select('user_id')
-        .isFilter('used_at', null)
-        .inFilter('user_id', ids);
-    pendingIds.addAll(pending.map((r) => r['user_id'] as String));
-  }
-  return managers
-      .map(
-        (m) =>
-            Map<String, dynamic>.from(m as Map)
-              ..['pending_reset'] = pendingIds.contains(m['id']),
-      )
+  final rows = await db.rpc(
+    'uni_admin_managers',
+    params: {'p_limit': limit, 'p_search': search.isEmpty ? null : search},
+  );
+  return (rows as List? ?? const [])
+      .map((r) => Map<String, dynamic>.from(r as Map))
       .toList();
 });
 
