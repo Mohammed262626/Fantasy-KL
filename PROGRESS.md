@@ -52,6 +52,23 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
 
 ## ما تم
 
+- **GW4 نصف النهائي + حد 6 لاعبين للفريقين المتأهلين + «ما الجديد» (2026-12-20)**:
+  - migration `0069_uni_final_round.sql` (مطبّقة حيّاً ومسجّلة في `schema_migrations`):
+    `uni_final_club_ids(gw)` (ناديا النهائي فقط عند وجود مباراتين بناديين مختلفين تماماً)،
+    `uni_club_limit_for_gw`، `uni_club_limits()` RPC (6 للناديين المتأهلين في النهائي، و4 لغيرهم)،
+    وتحديث `uni_create_squad`/`uni_apply_transfers` لفرض الحد ديناميكياً (`max_6_per_club`/`max_4_per_club`).
+    جدول `public.uni_release_notes` + RPC `uni_whats_new(p_version, p_lang)` مع ملاحظات **2.7.0** بالعربية/الإنجليزية.
+  - GW4 أُنشئ (`5b0164ac-511c-4f68-a919-bfebb8007e6b`، deadline `2026-12-21 12:30 UTC`، `is_current=true`):
+    B33 × B31 (`2026-12-21 13:30 UTC`) وB30 × B34 (`2026-12-22 13:30 UTC`) على `ملعب جامعة كسلا`،
+    مع +1 انتقال مجاني لكل الفرق (`free_transfers` 1..5). الحد الحالي 4 لكل الأندية (لا نهائي بعد).
+    اختُبر الحد 6 داخل معاملة مع rollback (قبول 5 و6 ورفض السابع بـ`max_6_per_club`) ثم تأكيد بقاء المباريات والفرق.
+  - التطبيق: بروفايدر `uniClubLimitsProvider` من `uni_club_limits()` واستخدامه في `transfers_tab`/`replacement_screen`/`squad_screen`
+    (مع رسائل `max_6_per_club`/`Max 6/batch`)، وشاشة «ما الجديد» (`app/lib/uni/update/whats_new.dart`) تُعرض مرة واحدة لكل إصدار
+    من `UniShell.initState` بعد الإطار الأول وبعد تخطي بوابة التشكيلة. `flutter analyze` نظيف واختبار `uni_whats_new_test.dart` ينجح.
+  - commit `d14fd73` مدفوع؛ CI: `android.yml` (v2.7.0 full publish) ✅ ونشر `v2.7.0` (APK arm64) ✅، و`web.yml` ✅.
+    فشل CI للـpush هو دَين pgTAP المعروف (17 فشلاً في 5 ملفات). أُرسل إشعار التحديث `update:2.7.0` لـ**108** مدراء.
+    (`build_apk.sh` يمرّر `--build-name=2.7.0`، لذا `PackageInfo.version` في APK v2.7.0 يساوي `2.7.0` وتطابق ملاحظات الخادم).
+
 - **الترحيل إلى Supabase السحابي `KPL` (2026-12-19)**: أُنشئت dump ملفات (`pg_dump --inserts`
   لأن Management API يرفض COPY المضمّن) وفُصلت schema/data، ورُتّبت بحسب الاعتماديات:
   `app_s_core` → `pub_s_core` → `app_s_view`/`pub_s_view` → `app_s_fk`/`pub_s_fk` →
@@ -1768,6 +1785,11 @@ Matches · News · Reports — كل مهمة في مكان واحد. (ب) مرح
   عربية عامة؛ رسائل الأخطاء المعروفة (deadline/over_budget/…) تُخطَّط كما هي.
 
 ## المهمة التالية
+
+- **تحقق المستخدم من v2.7.0 (2026-12-20)**: تثبيت `uni-v2.7.0-arm64.apk` على الجهاز والتأكد من ظهور شاشة «ما الجديد» مرة واحدة،
+  ومن ظهور مباريات نصف النهائي (B33×B31 وB30×B34) ضمن GW4 (الموعد النهائي 2026-12-21 12:30 UTC)، وأنه لا يمكن اختيار أكثر من 4 من أي نادٍ الآن.
+  ملاحظة: حد 6 للفريقين المتأهلين يُطبَّق تلقائياً عند إنشاء GW5 بمباراتين بين ناديين مختلفين (النهائي). أسئلة مفتوحة أقدم (APK 2.6.9/الجهاز،
+  حذف المستخدم التجريبي، `dev-site`، `fail2ban`، التنظيف، pgTAP، إضافة B31×B35 المؤجلة إن لزم) ما زالت قائمة.
 
 - **التحقق من الترحيل السحابي `KPL` (2026-12-19)**: (1) انتظار نتائج CI لبناء الويب
   (`web.yml`) وبناء APK تجريبي (`android.yml -f publish=false`) والتحقق من البريد/الدخول
